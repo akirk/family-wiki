@@ -68,11 +68,17 @@
 			return el( 'div', blockProps,
 				el( blockEditor.InspectorControls, {},
 					el( components.PanelBody, { title: __( 'Branch', 'family-wiki' ) },
+						el( components.ToggleControl, {
+							label: __( 'Choose a starting person automatically', 'family-wiki' ),
+							checked: !! attributes.automatic,
+							onChange: function ( value ) { setAttributes( { automatic: value, root: 0 } ); },
+							__nextHasNoMarginBottom: true
+						} ),
 						el( PersonPicker, {
 							value: attributes.root,
 							view: attributes.view,
 							onChange: function ( value ) {
-								setAttributes( { root: value ? parseInt( value, 10 ) : 0 } );
+								setAttributes( { root: value ? parseInt( value, 10 ) : 0, automatic: value ? false : attributes.automatic } );
 							}
 						} ),
 						el( components.SelectControl, {
