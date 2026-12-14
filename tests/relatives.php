@@ -144,5 +144,74 @@ namespace {
 	}
 	$_POST = array();
 
+	// Exercise the Add Person submission, including the default stub option.
+	class Saved_Person_Redirect extends \Exception {}
+	function wp_safe_redirect( $url ) { throw new Saved_Person_Redirect( $url ); }
+	function sanitize_textarea_field( $value ) { return trim( strip_tags( $value ) ); }
+	function get_current_user_id() { return 1; }
+	function set_transient( $key, $value, $expiration ) { $GLOBALS['notices'][$key] = $value; }
+	define( 'MINUTE_IN_SECONDS', 60 );
+	function submit_person( $values ) {
+		$_POST = array_merge( array( 'familypedia_action' => Editor::ACTION, 'post_title' => 'Alex Kirk', 'sex' => 'Male' ), $values );
+		try {
+			( new Editor() )->maybe_save();
+			throw new \Exception( 'Expected a saved-person redirect' );
+		} catch ( Saved_Person_Redirect $redirect ) {
+			check( $GLOBALS['nonce_action'] === Editor::ACTION . '_0', 'New person nonce verified' );
+		}
+		$_POST = array();
+	}
+	$GLOBALS['people'] = array();
+	$GLOBALS['meta'] = array();
+	submit_person( array(
+		'create_relative_stubs' => '1',
+		'father' => 'Father Kirk',
+		'mother' => 'Mother Kirk',
+		'children' => array( 'Child One', 'Child Two', 'Child One', '' ),
+		'marriages' => array( array( 'spouse' => 'Partner Kirk', 'relationship_type' => 'partnership', 'marriage_year' => '2000' ) ),
+	) );
+	check( count( $GLOBALS['people'] ) === 6, 'Add Person creates exactly one page per named relative' );
+	check( ! Person::field( 'is_stub', 1 ), 'Main person is not marked as a stub' );
+	foreach ( array( 2, 3, 4, 5, 6 ) as $relative ) {
+		check( Person::field( 'is_stub', $relative ), 'Each new relative is a stub' );
+	}
+	check( Person::field( 'father', 1 )->ID === 2 && Person::field( 'mother', 1 )->ID === 3, 'Main person links both parents' );
+	check( Person::to_ids( Person::field( 'children', 2 ) ) === array( 1 ) && Person::to_ids( Person::field( 'children', 3 ) ) === array( 1 ), 'Both parents link their child' );
+	check( Person::to_ids( Person::field( 'children', 1 ) ) === array( 4, 5 ), 'Children linked without duplicates' );
+	check( Person::field( 'father', 4 )->ID === 1 && Person::field( 'father', 5 )->ID === 1, 'Child stubs link their known father' );
+	check( ! Person::field( 'mother', 4 ) && ! Person::field( 'children', 6 ), 'Unchecked co-parent option links children only to this person' );
+	check( Person::field( 'marriages', 1 )[0]['spouse'] === 6 && Person::field( 'marriages', 6 )[0]['spouse'] === 1, 'Partner linked in both directions' );
+	check( Person::field( 'marriages', 6 )[0]['relationship_type'] === 'partnership' && Person::field( 'marriages', 6 )[0]['marriage_year'] === '2000', 'Reciprocal partnership keeps details' );
+	check( $GLOBALS['notices'][Editor::NOTICE_TRANSIENT . '1']['type'] === 'success', 'All entered relatives saved successfully' );
+	// Both-partners option links the child list even when the partner's sex is unknown.
+	$GLOBALS['people'] = array();
+	$GLOBALS['meta'] = array();
+	submit_person( array( 'create_relative_stubs' => '1', 'children_of_both_partners' => '1', 'children' => array( 'Shared child' ), 'marriages' => array( array( 'spouse' => 'Co-parent' ) ) ) );
+	check( Person::to_ids( Person::field( 'children', 3 ) ) === array( 2 ), 'Checked co-parent option links new partner to child' );
+	check( Person::field( 'father', 2 )->ID === 1 && ! Person::field( 'mother', 2 ), 'Unknown-sex co-parent does not invent a mother or overwrite father' );
+	$GLOBALS['people'] = array();
+	$GLOBALS['meta'] = array();
+	$coparent = wp_insert_post( array( 'post_title' => 'Known Co-parent' ) );
+	Person::update( 'sex', 'Female', $coparent );
+	submit_person( array( 'create_relative_stubs' => '1', 'children_of_both_partners' => '1', 'children' => array( 'Shared child' ), 'marriages' => array( array( 'spouse' => 'Known Co-parent' ) ) ) );
+	check( Person::field( 'mother', 3 )->ID === $coparent && Person::field( 'father', 3 )->ID === 2, 'Known co-parent fills the correct parent field' );
+	check( Person::to_ids( Person::field( 'children', $coparent ) ) === array( 3 ), 'Existing co-parent also links the child' );
+	$GLOBALS['people'] = array();
+	$GLOBALS['meta'] = array();
+	submit_person( array( 'create_relative_stubs' => '1', 'children_of_both_partners' => '1', 'children' => array( 'Child' ), 'marriages' => array( array( 'spouse' => 'First partner' ), array( 'spouse' => 'Second partner' ) ) ) );
+	check( ! Person::field( 'children', 3 ) && ! Person::field( 'children', 4 ), 'Multiple partners do not silently become co-parents' );
+	$GLOBALS['people'] = array();
+	$GLOBALS['meta'] = array();
+	submit_person( array( 'father' => 'Father Kirk', 'children' => array( 'Child One' ), 'marriages' => array( array( 'spouse' => 'Partner Kirk' ) ) ) );
+	check( count( $GLOBALS['people'] ) === 1, 'Unchecked option creates no relative pages' );
+	check( Person::field( 'father_name', 1 ) === 'Father Kirk' && Person::field( 'marriages', 1 )[0]['spouse_name'] === 'Partner Kirk', 'Opt-out preserves plain names' );
+	check( $GLOBALS['notices'][Editor::NOTICE_TRANSIENT . '1']['type'] === 'warning', 'Unlinked names reported to the editor' );
+	$GLOBALS['people'] = array();
+	$GLOBALS['meta'] = array();
+	$existing = wp_insert_post( array( 'post_title' => 'Existing Parent' ) );
+	submit_person( array( 'create_relative_stubs' => '1', 'father' => 'Existing Parent', 'children' => array( 'Alex Kirk' ) ) );
+	check( count( $GLOBALS['people'] ) === 2 && Person::field( 'father', 2 )->ID === $existing, 'Existing person reused and self-reference does not create a duplicate' );
+	check( ! Person::field( 'is_stub', $existing ), 'Existing person is not changed to a stub' );
+
 	echo "Relative creation and stub checks passed.\n";
 }
