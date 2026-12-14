@@ -45,8 +45,6 @@ class App extends BaseApp {
 		new Homepage();
 
 		add_action( 'init', array( $this, 'register_post_types' ) );
-		add_action( 'admin_enqueue_scripts', array( Assets::class, 'enqueue_menu_style' ) );
-		add_action( 'wp_enqueue_scripts', array( Assets::class, 'enqueue_menu_style' ) );
 		add_action( 'wp_app_admin_bar_menu', array( $this, 'add_edit_link' ) );
 	}
 
@@ -172,11 +170,11 @@ class App extends BaseApp {
 		}
 
 		if ( Editor::can_create() ) {
-			$this->app->add_menu_item( 'new', __( 'Add Person', 'family-wiki' ), home_url( '/' . self::URL_PATH . '/new/' ), array( 'class' => 'familypedia-menu-section-start' ) );
+			$this->app->add_menu_item( 'new', __( 'Add Person', 'family-wiki' ), home_url( '/' . self::URL_PATH . '/new/' ), array( 'separator_before' => true ) );
 		}
 
 		// Keep management alongside browsing and creation in WpApp's single menu.
-		$manage_args = array( 'class' => 'familypedia-menu-section-start' );
+		$manage_args = array( 'separator_before' => true );
 		if ( Editor::can_edit() ) {
 			$this->app->add_menu_item( 'stubs', __( 'Stubs', 'family-wiki' ), Stubs::url(), $manage_args );
 			$manage_args = array();
