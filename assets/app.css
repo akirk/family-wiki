@@ -221,6 +221,12 @@ body.familypedia ::placeholder {
 	text-align: center;
 }
 
+.familypedia-link-legend {
+	color: var(--familypedia-muted);
+	font-size: 0.875rem;
+	margin-block: 0 1.5rem;
+}
+
 .familypedia-front-page__actions {
 	border-top: 1px solid var(--familypedia-border);
 	clear: both;
