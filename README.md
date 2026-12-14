@@ -4,7 +4,7 @@
 - Tags: family, wiki, genealogy, wpapps
 - Requires at least: 6.0
 - Requires PHP: 7.4
-- Tested up to: 7.1
+- Tested up to: 7.2
 - License: GPL-2.0-or-later
 - License URI: https://www.gnu.org/licenses/gpl-2.0.html
 - Stable tag: 2.0.0

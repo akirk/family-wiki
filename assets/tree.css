@@ -206,3 +206,10 @@ a.familypedia-link--stub {
 	text-decoration-style: dashed;
 	text-underline-offset: 0.2em;
 }
+
+.familypedia-family-intro__cards {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 1rem;
+	margin-block: 1rem;
+}

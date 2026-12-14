@@ -64,6 +64,10 @@ class Tree {
 				'editor_script'   => 'familypedia-tree-block',
 				'style'           => 'familypedia-tree-block',
 				'attributes'      => array(
+					'automatic'   => array(
+						'type'    => 'boolean',
+						'default' => false,
+					),
 					'view'        => array(
 						'type'    => 'string',
 						'default' => 'outline',
@@ -144,6 +148,7 @@ class Tree {
 		$attributes = wp_parse_args(
 			is_array( $attributes ) ? $attributes : array(),
 			array(
+				'automatic'   => false,
 				'view'        => 'outline',
 				'root'        => 0,
 				'maxDepth'    => 0,
@@ -154,6 +159,17 @@ class Tree {
 
 		$root   = (int) $attributes['root'];
 		$people = self::get_people();
+
+		if ( $attributes['automatic'] && ! $root && Front_Page::has_tree() ) {
+			return '';
+		}
+
+		if ( $attributes['automatic'] && ! isset( $people[ $root ] ) ) {
+			$root = self::default_root();
+			if ( ! $root ) {
+				return Front_Page::render_people();
+			}
+		}
 
 		if ( ! $root || ! isset( $people[ $root ] ) ) {
 			if ( ! current_user_can( 'edit_pages' ) ) {
@@ -380,6 +396,36 @@ class Tree {
 		}
 
 		return $count;
+	}
+
+	/** Choose the descendant outline containing the most linked relatives. */
+	public static function default_root() {
+		$people = self::get_people();
+		$best = 0;
+		$largest = 0;
+		foreach ( $people as $id => $person ) {
+			$seen = array();
+			$pending = array( $id );
+			while ( $pending ) {
+				$current = array_pop( $pending );
+				if ( isset( $seen[ $current ] ) || ! isset( $people[ $current ] ) ) {
+					continue;
+				}
+				$seen[ $current ] = true;
+				foreach ( $people[ $current ]['partners'] as $partner ) {
+					if ( isset( $people[ $partner['id'] ] ) ) {
+						$seen[ $partner['id'] ] = true;
+					}
+				}
+				$pending = array_merge( $pending, self::household_children( $current, array_column( $people[ $current ]['partners'], 'id' ) ) );
+			}
+			$count = count( $seen );
+			if ( $count > 1 && ( $count > $largest || ( $count === $largest && strcasecmp( $person['title'], $people[ $best ]['title'] ) < 0 ) ) ) {
+				$best = $id;
+				$largest = $count;
+			}
+		}
+		return $best;
 	}
 
 	private static function has_family_data( $person ) {

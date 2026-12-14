@@ -4,8 +4,7 @@
  * The form for a person's facts and relationships.
  *
  * Relatives are entered by name. A name that matches somebody on the wiki
- * becomes a link to them; one that does not is kept as plain text, so a
- * grandmother can be recorded before anyone writes her page.
+ * becomes a link to them; unmatched relatives become stub pages when requested.
  *
  * @package Familypedia
  */
@@ -211,7 +210,7 @@ $familypedia_value = function ( $field ) use ( $familypedia_id ) {
 
 	<fieldset data-familypedia-repeat="children">
 		<legend><?php esc_html_e( 'Children', 'family-wiki' ); ?></legend>
-		<p class="familypedia-field__hint"><?php esc_html_e( 'Children need a page of their own before they can be linked here.', 'family-wiki' ); ?></p>
+		<p class="familypedia-field__hint"><?php esc_html_e( 'Enter each child’s name. Missing pages can be created as stubs when you save.', 'family-wiki' ); ?></p>
 
 		<div data-familypedia-rows>
 			<?php foreach ( $familypedia_children as $familypedia_child_label ) : ?>
@@ -223,6 +222,10 @@ $familypedia_value = function ( $field ) use ( $familypedia_id ) {
 		</div>
 
 		<p><button type="button" class="familypedia-button" data-familypedia-add><?php esc_html_e( 'Add child', 'family-wiki' ); ?></button></p>
+		<p class="familypedia-field familypedia-field--check">
+			<label><input type="checkbox" name="children_of_both_partners" value="1" checked /> <?php esc_html_e( 'These children are also this partner’s children', 'family-wiki' ); ?></label>
+			<span class="familypedia-field__hint"><?php esc_html_e( 'When one partner is listed below, link these children to that partner too. Uncheck to link them only to this person.', 'family-wiki' ); ?></span>
+		</p>
 	</fieldset>
 
 	<fieldset data-familypedia-repeat="marriages">
@@ -308,6 +311,13 @@ $familypedia_value = function ( $field ) use ( $familypedia_id ) {
 
 		<p><button type="button" class="familypedia-button" data-familypedia-add><?php esc_html_e( 'Add marriage or partnership', 'family-wiki' ); ?></button></p>
 	</fieldset>
+
+	<?php if ( Editor::can_create() ) : ?>
+		<p class="familypedia-field familypedia-field--check">
+			<label><input type="checkbox" name="create_relative_stubs" value="1" checked /> <?php esc_html_e( 'Create stub pages for relatives who don’t have a page yet', 'family-wiki' ); ?></label>
+			<span class="familypedia-field__hint"><?php esc_html_e( 'Parents, children and partners will be linked to this person. Existing pages will be reused.', 'family-wiki' ); ?></span>
+		</p>
+	<?php endif; ?>
 
 	<p class="familypedia-form__actions">
 		<button type="submit" class="familypedia-button familypedia-button--primary"><?php esc_html_e( 'Save', 'family-wiki' ); ?></button>

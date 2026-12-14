@@ -2022,6 +2022,14 @@ class Gedcom {
 	 * @return string What to add to the notice, empty when nothing was added.
 	 */
 	private function front_page_tree_notice( $xrefs, $id_map ) {
+		// Import writes are the baseline; subsequent edits belong in recent activity.
+		foreach ( array_unique( array_values( $id_map ) ) as $id ) {
+			$person = get_post( $id );
+			if ( $person ) {
+				update_post_meta( $id, '_familypedia_import_modified', $person->post_modified_gmt );
+			}
+		}
+
 		$roots = array();
 		foreach ( array_filter( explode( ',', (string) $xrefs ) ) as $xref ) {
 			if ( ! empty( $id_map[ $xref ] ) ) {

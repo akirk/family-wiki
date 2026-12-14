@@ -8,9 +8,8 @@
  *
  * People are referred to by name rather than picked from a list of every person
  * on the wiki: a name is what an editor knows, a select box with ten thousand
- * options is not. A name that matches nobody is kept as a plain name, which is
- * what the father_name, mother_name and spouse_name fields are for, so a person
- * can be recorded before their page exists.
+ * options is not. Unmatched relatives can be created as linked stub pages,
+ * or kept as names when the editor opts out of creating pages.
  *
  * @package Familypedia
  */
@@ -52,14 +51,17 @@ class Editor {
 			}
 			$result = self::add_relative( $id, $relationship, $name, $years );
 			$results[] = array(
-				'key' => (string) $key,
-				'saved' => ! is_wp_error( $result ),
+				'key'     => (string) $key,
+				'saved'   => ! is_wp_error( $result ),
 				'message' => is_wp_error( $result ) ? $result->get_error_message() : $name,
-				'url' => is_wp_error( $result ) ? '' : Person::url( $result ),
+				'url'     => is_wp_error( $result ) ? '' : Person::url( $result ),
 			);
 		}
 		if ( '1' === self::post_text( 'familypedia_ajax' ) ) {
-			$response = array( 'results' => $results, 'graph' => Family_Graph::render( $id, true ) );
+			$response = array(
+				'results' => $results,
+				'graph'   => Family_Graph::render( $id, true ),
+			);
 			if ( '1' === self::post_text( 'familypedia_tree' ) ) {
 				Tree::reset_expanded();
 				$response['tree'] = Tree::render_list( $id );
@@ -172,7 +174,16 @@ class Editor {
 			}
 		}
 		if ( ! $relative ) {
-			$relative = wp_insert_post( wp_slash( array( 'post_type' => Person::POST_TYPE, 'post_status' => 'publish', 'post_title' => $name ) ), true );
+			$relative = wp_insert_post(
+				wp_slash(
+					array(
+						'post_type'   => Person::POST_TYPE,
+						'post_status' => 'publish',
+						'post_title'  => $name,
+					)
+				),
+				true
+			);
 			if ( is_wp_error( $relative ) ) {
 				return $relative;
 			}
@@ -234,13 +245,21 @@ class Editor {
 		}
 		foreach ( Person::field( 'spouse', $id ) as $legacy ) {
 			if ( ! in_array( (int) $legacy->ID, $known, true ) ) {
-				$rows[] = array( 'spouse' => $legacy->ID, 'marriage_date' => Person::field( 'marriage_date', $id ), 'marriage_place' => Person::field( 'marriage_place', $id ) );
+				$rows[] = array(
+					'spouse'         => $legacy->ID,
+					'marriage_date'  => Person::field( 'marriage_date', $id ),
+					'marriage_place' => Person::field( 'marriage_place', $id ),
+				);
 				$known[] = (int) $legacy->ID;
 			}
 		}
 		$legacy_name = Person::field( 'spouse_name', $id );
 		if ( $legacy_name && ! in_array( $legacy_name, $names, true ) ) {
-			$rows[] = array( 'spouse_name' => $legacy_name, 'marriage_date' => Person::field( 'marriage_date', $id ), 'marriage_place' => Person::field( 'marriage_place', $id ) );
+			$rows[] = array(
+				'spouse_name'    => $legacy_name,
+				'marriage_date'  => Person::field( 'marriage_date', $id ),
+				'marriage_place' => Person::field( 'marriage_place', $id ),
+			);
 		}
 		if ( ! in_array( (int) $spouse, $known, true ) ) {
 			$rows[] = array( 'spouse' => $spouse );
@@ -341,7 +360,7 @@ class Editor {
 			self::set_notice(
 				sprintf(
 					// translators: %s is a comma-separated list of names.
-					__( 'Saved. These names did not match a person and were kept as plain text: %s', 'family-wiki' ),
+					__( 'Saved. These relatives could not be linked: %s', 'family-wiki' ),
 					implode( ', ', $unmatched )
 				),
 				'warning'
@@ -361,6 +380,7 @@ class Editor {
 	 */
 	private static function save_fields( $post_id ) {
 		$unmatched = array();
+		$created = array();
 
 		// Only change the photo when the media field was available in the form.
 		if ( current_user_can( 'upload_files' ) && isset( $_POST['photo_id'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing
@@ -392,15 +412,18 @@ class Editor {
 		// A parent is either a person on the wiki or, failing that, a name.
 		foreach ( array( 'father', 'mother' ) as $parent ) {
 			$entered = self::post_text( $parent );
-			$related = self::resolve_person( $entered, $post_id );
+			$related = self::resolve_form_relative( $entered, $post_id, $created );
 
 			Person::update( $parent, $related, $post_id );
 			Person::update( $parent . '_name', $related ? '' : $entered, $post_id );
+			if ( $entered && ! $related ) {
+				$unmatched[] = $entered;
+			}
 		}
 
 		$children = array();
 		foreach ( self::post_list( 'children' ) as $entered ) {
-			$child = self::resolve_person( $entered, $post_id );
+			$child = self::resolve_form_relative( $entered, $post_id, $created );
 			if ( $child ) {
 				$children[] = $child;
 			} else {
@@ -411,7 +434,10 @@ class Editor {
 
 		$marriages = array();
 		foreach ( self::post_marriages() as $row ) {
-			$spouse = self::resolve_person( $row['spouse'], $post_id );
+			$spouse = self::resolve_form_relative( $row['spouse'], $post_id, $created );
+			if ( $row['spouse'] && ! $spouse ) {
+				$unmatched[] = $row['spouse'];
+			}
 
 			$marriages[] = array(
 				'spouse'            => $spouse,
@@ -427,7 +453,111 @@ class Editor {
 		}
 		Person::update( 'marriages', $marriages, $post_id );
 
+		// Only new stubs need reciprocal writes; existing people's facts stay intact.
+		foreach ( $created as $relative ) {
+			foreach ( array(
+				'father' => 'Male',
+				'mother' => 'Female',
+			) as $field => $sex ) {
+				$parent = Person::field( $field, $post_id );
+				if ( $parent && (int) $parent->ID === $relative ) {
+					Person::update( 'sex', $sex, $relative );
+					Person::update( 'children', array( $post_id ), $relative );
+				}
+			}
+			if ( in_array( $relative, $children, true ) ) {
+				$sex = Person::field( 'sex', $post_id );
+				if ( in_array( $sex, array( 'Male', 'Female' ), true ) ) {
+					Person::update( 'Male' === $sex ? 'father' : 'mother', $post_id, $relative );
+				}
+			}
+			$reverse = array();
+			foreach ( $marriages as $marriage ) {
+				if ( $relative === $marriage['spouse'] ) {
+					$marriage['spouse'] = $post_id;
+					$reverse[] = $marriage;
+				}
+			}
+			if ( $reverse ) {
+				Person::update( 'marriages', $reverse, $relative );
+			}
+			Main::flush_family_data_cache( $relative );
+		}
+
+		if ( '1' === self::post_text( 'children_of_both_partners' ) ) {
+			$partners = array();
+			foreach ( $marriages as $marriage ) {
+				if ( $marriage['spouse'] || $marriage['spouse_name'] ) {
+					$key = $marriage['spouse'] ? 'p' . $marriage['spouse'] : 'n' . $marriage['spouse_name'];
+					$partners[ $key ] = $marriage['spouse'];
+				}
+			}
+			$partners = array_values( $partners );
+			// Multiple partners need an explicit choice of co-parent.
+			if ( 1 === count( $partners ) && $partners[0] && self::can_edit( $partners[0] ) ) {
+				$partner = $partners[0];
+				$partner_children = Person::to_ids( Person::field( 'children', $partner ) );
+				foreach ( array_unique( $children ) as $child ) {
+					if ( $child === $partner || ! self::can_edit( $child ) ) {
+						continue;
+					}
+					$sex = Person::field( 'sex', $partner );
+					if ( in_array( $sex, array( 'Male', 'Female' ), true ) ) {
+						$field = 'Male' === $sex ? 'father' : 'mother';
+						$existing = Person::field( $field, $child );
+						if ( $existing && ! in_array( (int) $existing->ID, array( $post_id, $partner ), true ) ) {
+							$unmatched[] = get_the_title( $child );
+							continue;
+						}
+						if ( ! $existing ) {
+							Person::update( $field, $partner, $child );
+							Person::update( $field . '_name', '', $child );
+						}
+					}
+					$partner_children[] = $child;
+					Main::flush_family_data_cache( $child );
+				}
+				Person::update( 'children', $partner_children, $partner );
+				Main::flush_family_data_cache( $partner );
+			}
+		}
+
 		return array_values( array_unique( $unmatched ) );
+	}
+
+	/** Resolve an entered relative, optionally creating a published stub. */
+	private static function resolve_form_relative( $name, $post_id, &$created ) {
+		$relative = self::resolve_person( $name, $post_id );
+		if ( $relative ) {
+			return Wiki_Page::is_page( get_post( $relative ) ) ? 0 : $relative;
+		}
+		$name = trim( $name );
+		if ( ! $name || '1' !== self::post_text( 'create_relative_stubs' ) || ! self::can_create() || ! self::can_edit( $post_id ) ) {
+			return 0;
+		}
+		// Self references and ambiguous names must not silently create duplicates.
+		foreach ( Person::get_all() as $person ) {
+			if ( self::name_key( get_the_title( $person ) ) === self::name_key( $name ) ) {
+				return 0;
+			}
+		}
+		$relative = wp_insert_post(
+			wp_slash(
+				array(
+					'post_type'   => Person::POST_TYPE,
+					'post_status' => 'publish',
+					'post_title'  => $name,
+				)
+			),
+			true
+		);
+		if ( is_wp_error( $relative ) || ! $relative ) {
+			return 0;
+		}
+		$relative = (int) $relative;
+		Person::update( 'is_stub', true, $relative );
+		$created[] = $relative;
+		return $relative;
 	}
 
 	private static function post_text( $key ) {

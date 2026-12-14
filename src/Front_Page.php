@@ -24,13 +24,13 @@ class Front_Page {
 	const BLOCK_RECENT = 'familypedia/recent';
 
 	/**
-	 * What a fresh front page holds, and what is rendered when the post is
-	 * missing: the page as it looked before it could be edited, with the
-	 * list of what changed most recently underneath.
+	 * Recognize untouched homepages so they receive the improved default layout.
 	 */
-	const DEFAULT_CONTENT = '<!-- wp:familypedia/highlights /-->' . "\n\n" . '<!-- wp:familypedia/recent /-->';
+	const LEGACY_CONTENT = '<!-- wp:familypedia/highlights /-->' . "\n\n" . '<!-- wp:familypedia/recent /-->';
 
-	const RECENT_LIMIT = 10;
+	const DEFAULT_CONTENT = '<!-- wp:familypedia/highlights /-->' . "\n\n" . '<!-- wp:family-wiki/tree {"automatic":true,"showDates":true} /-->' . "\n\n" . '<!-- wp:familypedia/recent /-->';
+
+	const RECENT_LIMIT = 5;
 
 	public function __construct() {
 		add_action( 'init', array( __CLASS__, 'register_post_type' ) );
@@ -170,6 +170,15 @@ class Front_Page {
 	public static function ensure_post() {
 		$post = self::get_post();
 		if ( $post ) {
+			if ( self::LEGACY_CONTENT === trim( $post->post_content ) ) {
+				wp_update_post(
+					array(
+						'ID'           => $post->ID,
+						'post_content' => self::DEFAULT_CONTENT,
+					)
+				);
+				$post = get_post( $post->ID );
+			}
 			return $post;
 		}
 
@@ -199,7 +208,7 @@ class Front_Page {
 		$post    = self::get_post();
 		$content = $post ? $post->post_content : '';
 
-		if ( '' === trim( $content ) ) {
+		if ( '' === trim( $content ) || self::LEGACY_CONTENT === trim( $content ) ) {
 			$content = self::DEFAULT_CONTENT;
 		}
 
@@ -220,7 +229,20 @@ class Front_Page {
 			$content = self::DEFAULT_CONTENT;
 		}
 
-		return false !== strpos( $content, 'wp:' . Tree::BLOCK_NAME . ' ' );
+		return self::blocks_have_tree( parse_blocks( $content ) );
+	}
+
+	/** Explicit trees take precedence over the automatic homepage placeholder. */
+	private static function blocks_have_tree( $blocks ) {
+		foreach ( $blocks as $block ) {
+			if ( Tree::BLOCK_NAME === $block['blockName'] && ( empty( $block['attrs']['automatic'] ) || ! empty( $block['attrs']['root'] ) ) ) {
+				return true;
+			}
+			if ( ! empty( $block['innerBlocks'] ) && self::blocks_have_tree( $block['innerBlocks'] ) ) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	/**
@@ -250,6 +272,8 @@ class Front_Page {
 			// would quietly drop the blocks the page was showing.
 			$content = self::DEFAULT_CONTENT;
 		}
+
+		$content = str_replace( '<!-- wp:family-wiki/tree {"automatic":true,"showDates":true} /-->', '', $content );
 
 		$trees = array();
 		foreach ( $roots as $root ) {
@@ -307,13 +331,30 @@ class Front_Page {
 			. '</p>';
 	}
 
+	/** A welcoming view until the first relationships are recorded. */
+	public static function render_people() {
+		$people = array_slice( array_keys( Tree::get_people() ), 0, 5 );
+		if ( ! $people ) {
+			return '';
+		}
+		$out = '<section class="familypedia-family-intro"><h2>' . esc_html__( 'Your family', 'family-wiki' ) . '</h2><div class="familypedia-family-intro__cards">';
+		foreach ( $people as $id ) {
+			$out .= Family_Graph::card( $id );
+		}
+		$out .= '</div><p><a href="' . esc_url( home_url( '/' . App::URL_PATH . '/all/' ) ) . '">' . esc_html__( 'List all pages', 'family-wiki' ) . '</a></p>';
+		if ( Editor::can_create() ) {
+			$out .= '<p>' . esc_html__( 'Open a person’s page to connect parents, partners or children and start your family tree.', 'family-wiki' ) . '</p>';
+		}
+		return $out . '</section>';
+	}
+
 	public function render_recent( $attributes ) {
 		$count = isset( $attributes['count'] ) ? (int) $attributes['count'] : self::RECENT_LIMIT;
 		$count = max( 1, min( 50, $count ) );
 
 		$recent = Person::get_all(
 			array(
-				'posts_per_page' => $count,
+				'posts_per_page' => -1,
 				'orderby'        => 'modified',
 				'order'          => 'DESC',
 			)
@@ -349,6 +390,20 @@ class Front_Page {
 
 			return $return . '</section>';
 		}
+
+		$recent = array_values(
+			array_filter(
+				$recent,
+				function ( $person ) {
+					$baseline = get_post_meta( $person->ID, '_familypedia_import_modified', true );
+					return $person->post_modified_gmt > ( $baseline ? $baseline : $person->post_date_gmt );
+				}
+			)
+		);
+		if ( ! $recent ) {
+			return '';
+		}
+		$recent = array_slice( $recent, 0, $count );
 
 		$return .= '<ul class="familypedia-person-list">';
 		foreach ( $recent as $person ) {
