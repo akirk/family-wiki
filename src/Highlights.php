@@ -267,6 +267,32 @@ class Highlights {
 	 * The same person for everyone for an hour, rather than a different one on
 	 * every page load: a page that changes under you is not a page you can share.
 	 */
+	public static function family_history_widget(): array {
+		$person = self::get_random_person();
+		if ( ! $person ) {
+			$people = Person::get_all(
+				array(
+					'post_parent'    => 0,
+					'posts_per_page' => 1,
+					'orderby'        => 'modified',
+					'order'          => 'DESC',
+					'has_password'   => false,
+				)
+			);
+			$person = $people[0] ?? null;
+		}
+		if ( ! $person || Wiki_Page::is_page( $person ) || Reunion::is_reunion( $person ) || ! current_user_can( 'read_post', $person->ID ) || post_password_required( $person ) ) {
+			return array();
+		}
+		$bio = $person->post_excerpt ?: strip_shortcodes( $person->post_content );
+		return array(
+			'title' => get_the_title( $person ),
+			'url'   => Person::url( $person ),
+			'image' => get_the_post_thumbnail_url( $person, 'thumbnail' ) ?: '',
+			'text'  => wp_trim_words( $bio ?: self::render_bio_snippet( $person ), 24, '…' ),
+		);
+	}
+
 	private static function get_random_person() {
 		$people = self::get_people_with_dates();
 		if ( empty( $people ) ) {
