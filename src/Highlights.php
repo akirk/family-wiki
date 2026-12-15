@@ -267,6 +267,51 @@ class Highlights {
 	 * The same person for everyone for an hour, rather than a different one on
 	 * every page load: a page that changes under you is not a page you can share.
 	 */
+	public static function upcoming_birthdays( array $events ): array {
+		if ( ! current_user_can( 'edit_others_pages' ) ) {
+			return $events;
+		}
+		foreach ( self::get_upcoming_events( 'birth' ) as $event ) {
+			$person = $event['person'];
+			if ( ! current_user_can( 'read_post', $person->ID ) || post_password_required( $person ) ) {
+				continue;
+			}
+			$events[] = array(
+				'when'  => $event['next']->format( 'Y-m-d' ),
+				/* translators: %s: Person's name. */
+				'title' => sprintf( __( 'Birthday of %s', 'family-wiki' ), get_the_title( $person ) ),
+				'url'   => Person::url( $person ),
+			);
+		}
+		return $events;
+	}
+
+	public static function family_history_widget(): array {
+		$person = self::get_random_person();
+		if ( ! $person ) {
+			$people = Person::get_all(
+				array(
+					'post_parent'    => 0,
+					'posts_per_page' => 1,
+					'orderby'        => 'modified',
+					'order'          => 'DESC',
+					'has_password'   => false,
+				)
+			);
+			$person = $people[0] ?? null;
+		}
+		if ( ! $person || Wiki_Page::is_page( $person ) || Reunion::is_reunion( $person ) || ! current_user_can( 'read_post', $person->ID ) || post_password_required( $person ) ) {
+			return array();
+		}
+		$bio = $person->post_excerpt ?: strip_shortcodes( $person->post_content );
+		return array(
+			'title' => get_the_title( $person ),
+			'url'   => Person::url( $person ),
+			'image' => get_the_post_thumbnail_url( $person, 'thumbnail' ) ?: '',
+			'text'  => wp_trim_words( $bio ?: self::render_bio_snippet( $person ), 24, '…' ),
+		);
+	}
+
 	private static function get_random_person() {
 		$people = self::get_people_with_dates();
 		if ( empty( $people ) ) {
@@ -282,7 +327,7 @@ class Highlights {
 
 	private static function get_upcoming_events( $type ) {
 		$events = array();
-		$now    = new \DateTime( 'today' );
+		$now    = new \DateTime( 'today', wp_timezone() );
 
 		foreach ( self::get_people_with_dates() as $person ) {
 			$date = self::get_person_date( $person->ID, $type );
@@ -294,7 +339,7 @@ class Highlights {
 				continue;
 			}
 
-			$next = \DateTime::createFromFormat( 'Y-m-d', $now->format( 'Y' ) . '-' . $date->format( 'm-d' ) );
+			$next = \DateTime::createFromFormat( '!Y-m-d', $now->format( 'Y' ) . '-' . $date->format( 'm-d' ), $now->getTimezone() );
 			if ( ! $next ) {
 				continue;
 			}
@@ -312,7 +357,7 @@ class Highlights {
 			$events[] = array(
 				'person'     => $person,
 				'next'       => $next,
-				'date_label' => date_i18n( 'M j', $next->format( 'U' ) ),
+				'date_label' => wp_date( 'M j', $next->getTimestamp() ),
 				'note'       => $note,
 			);
 		}

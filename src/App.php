@@ -46,6 +46,20 @@ class App extends BaseApp {
 
 		add_action( 'init', array( $this, 'register_post_types' ) );
 		add_action( 'wp_app_admin_bar_menu', array( $this, 'add_edit_link' ) );
+		add_filter( 'my_apps_upcoming_familypedia', array( Highlights::class, 'upcoming_birthdays' ) );
+		add_filter( 'my_apps_widgets', array( $this, 'register_launcher_widgets' ) );
+	}
+
+	public function register_launcher_widgets( array $widgets ): array {
+		if ( current_user_can( 'edit_others_pages' ) ) {
+			$widgets['familypedia-history'] = array(
+				'app'      => 'familypedia',
+				'name'     => __( 'Family history', 'family-wiki' ),
+				'layout'   => 'feature',
+				'callback' => array( Highlights::class, 'family_history_widget' ),
+			);
+		}
+		return $widgets;
 	}
 
 	/** Add the current page's editor to the masterbar. */

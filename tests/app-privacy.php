@@ -16,7 +16,7 @@ namespace Family_Wiki {
 	class Homepage {}
 }
 namespace {
-	function add_action( ...$args ) {}
+	require __DIR__ . '/privacy-hooks.php';
 	function get_option( $key, $default = false ) { return $GLOBALS['app_privacy_options'][ $key ] ?? $default; }
 	function verify_app_privacy( $condition, $message ) { if ( ! $condition ) { throw new RuntimeException( $message ); } }
 	require __DIR__ . '/../src/Person.php';
