@@ -46,6 +46,7 @@ class App extends BaseApp {
 
 		add_action( 'init', array( $this, 'register_post_types' ) );
 		add_action( 'wp_app_admin_bar_menu', array( $this, 'add_edit_link' ) );
+		add_filter( 'my_apps_upcoming_familypedia', array( Highlights::class, 'upcoming_birthdays' ) );
 		add_filter( 'my_apps_widgets', array( $this, 'register_launcher_widgets' ) );
 	}
 
