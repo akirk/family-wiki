@@ -286,23 +286,29 @@ class Highlights {
 		return $events;
 	}
 
-	public static function family_history_widget(): array {
-		$person = self::get_random_person();
-		if ( ! $person ) {
-			$people = Person::get_all(
-				array(
-					'post_parent'    => 0,
-					'posts_per_page' => 1,
-					'orderby'        => 'modified',
-					'order'          => 'DESC',
-					'has_password'   => false,
-				)
-			);
-			$person = $people[0] ?? null;
-		}
-		if ( ! $person || Wiki_Page::is_page( $person ) || Reunion::is_reunion( $person ) || ! current_user_can( 'read_post', $person->ID ) || post_password_required( $person ) ) {
+	public static function family_history_widget( array $settings = array() ): array {
+		$people = Person::get_all(
+			array(
+				'post_parent'  => 0,
+				'orderby'      => 'modified',
+				'order'        => 'DESC',
+				'has_password' => false,
+			)
+		);
+		$people = array_values( array_filter( $people, static function ( $person ) use ( $settings ) {
+			return ! Wiki_Page::is_page( $person ) && ! Reunion::is_reunion( $person )
+				&& current_user_can( 'read_post', $person->ID ) && ! post_password_required( $person )
+				&& ( 'yes' === ( $settings['show_stubs'] ?? 'no' ) || ! Person::field( 'is_stub', $person->ID ) )
+				&& ( 'no' === ( $settings['images_only'] ?? 'yes' ) || has_post_thumbnail( $person ) );
+		} ) );
+		if ( ! $people ) {
 			return array();
 		}
+		$dated = array_values( array_filter( $people, static function ( $person ) {
+			return self::get_person_date( $person->ID, 'birth' ) || self::get_person_date( $person->ID, 'death' );
+		} ) );
+		$hour = (int) floor( time() / HOUR_IN_SECONDS );
+		$person = $dated ? $dated[ crc32( get_current_blog_id() . ':' . $hour ) % count( $dated ) ] : $people[0];
 		$bio = $person->post_excerpt ?: strip_shortcodes( $person->post_content );
 		return array(
 			'title' => get_the_title( $person ),
