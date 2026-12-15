@@ -4,8 +4,7 @@
 $GLOBALS['privacy_hooks'] = array();
 function get_option( $key ) { return 'blog_public' === $key ? $GLOBALS['privacy_option'] : ( $GLOBALS['privacy_saved'][ $key ] ?? false ); }
 function add_option( $key, $value, ...$args ) { $GLOBALS['privacy_saved'][ $key ] = $value; }
-function add_action( $hook, $callback, ...$args ) { $GLOBALS['privacy_hooks'][ $hook ] = $callback; }
-function add_filter( $hook, $callback, ...$args ) { add_action( $hook, $callback, ...$args ); }
+require __DIR__ . '/privacy-hooks.php';
 function checked( $actual, $expected ) { if ( (string) $actual === (string) $expected ) { echo 'checked="checked"'; } }
 function esc_html_e( $text, $domain ) { echo htmlspecialchars( $text, ENT_QUOTES ); }
 function get_current_blog_id() { return $GLOBALS['privacy_blog']; }
