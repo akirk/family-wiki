@@ -201,7 +201,7 @@
 	white-space: nowrap;
 }
 
-a.familypedia-link--stub {
+.familypedia-link--stub {
 	text-decoration-line: underline;
 	text-decoration-style: dashed;
 	text-underline-offset: 0.2em;
