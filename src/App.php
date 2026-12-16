@@ -152,6 +152,8 @@ class App extends BaseApp {
 		$this->app->route( 'interviews', 'interview-index.php' );
 		$this->app->route( 'new', 'edit.php' );
 		$this->app->route( 'new-page', 'edit-page.php' );
+		$this->app->route( 'interactive-tree', 'interactive-tree.php' );
+		$this->app->route( 'interactive-tree/(?P<person>.+)', 'interactive-tree.php', array( 'person' ) );
 		$this->app->route( 'tree', 'tree.php' );
 		$this->app->route( 'tree/(?P<person>.+)', 'tree.php', array( 'person' ) );
 		$this->app->route( Gedcom::URL_PATH, 'import-export.php' );

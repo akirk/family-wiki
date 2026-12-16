@@ -214,28 +214,120 @@
 	margin-block: 1rem;
 }
 
-/* Interactive generation cards; native scrolling also works with a keyboard. */
-.familypedia-explorer { margin-block: 1rem; }
+/* The explorer has its own canvas and a persistent selected-person panel. */
+.familypedia-explorer {
+	--tree-ink: #3d6072;
+	--tree-paper: #fffef7;
+	--tree-accent: #efb000;
+	margin-block: 1rem;
+}
 .familypedia-explorer [hidden] { display: none !important; }
-.familypedia-explorer__tools { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-bottom: .75rem; }
+.familypedia-explorer__tools {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: .75rem;
+	padding: 1rem;
+	background: var(--tree-ink);
+	color: white;
+}
 .familypedia-explorer__tools select { max-width: 20rem; }
-.familypedia-explorer__body { display: flex; border: 1px solid var(--familypedia-border, #ccc); }
-.familypedia-explorer__viewport { overflow: auto; height: 650px; min-width: 0; flex: 1; background: var(--familypedia-background, #f1f5f4); }
+.familypedia-explorer__tools button { border-radius: 4px; padding: .5rem .75rem; }
+.familypedia-explorer__body { display: flex; border: 1px solid #c7d2d3; }
+.familypedia-explorer__viewport {
+	overflow: auto;
+	height: 720px;
+	min-width: 0;
+	flex: 1;
+	background: #e4ebea;
+	cursor: grab;
+}
+.familypedia-explorer__viewport:active { cursor: grabbing; }
 .familypedia-explorer__canvas, .familypedia-explorer__stage { position: relative; }
 .familypedia-explorer__stage { transform-origin: top left; }
 .familypedia-explorer svg { position: absolute; inset: 0; pointer-events: none; }
-.familypedia-explorer path { stroke: var(--familypedia-primary, #3858e9); stroke-width: 1.5; fill: none; }
-.familypedia-explorer__card { position: absolute; width: 160px; height: 155px; padding: 10px; box-sizing: border-box; border: 1px solid var(--familypedia-border, #ccc); border-top: 3px solid var(--familypedia-primary, #3858e9); background: var(--familypedia-surface, white); border-radius: 5px; display: flex; flex-direction: column; gap: 5px; }
+.familypedia-explorer path { stroke: var(--tree-ink); stroke-width: 1.5; fill: none; }
+.familypedia-explorer__card {
+	position: absolute;
+	width: 160px;
+	height: 155px;
+	padding: 10px;
+	box-sizing: border-box;
+	border: 1px solid #b9c9cc;
+	border-top: 3px solid var(--tree-ink);
+	background: var(--tree-paper);
+	border-radius: 3px;
+	box-shadow: 0 2px 3px #29495720;
+	display: flex;
+	flex-direction: column;
+	gap: 5px;
+	text-align: center;
+}
 .familypedia-explorer button { cursor: pointer; }
-.familypedia-explorer__card button { white-space: normal; }
-.familypedia-explorer__card [data-person] { font-weight: 600; flex: 1; overflow: auto; }
-.familypedia-explorer__card [aria-pressed="true"] { outline: 2px solid var(--familypedia-primary, #3858e9); }
-.familypedia-explorer__card small { text-align: center; }
-.familypedia-explorer__details { flex: 0 0 260px; padding: 1rem; overflow: auto; max-height: 650px; box-sizing: border-box; }
-.familypedia-explorer__details button, .familypedia-explorer__details a { display: block; margin-block: .5rem; }
+.familypedia-explorer__card [data-person] {
+	font: inherit;
+	font-size: .85rem;
+	font-weight: 650;
+	line-height: 1.3;
+	flex: 1;
+	overflow: auto;
+	border: 0;
+	background: transparent;
+	color: #263a44;
+	padding: 0;
+}
+.familypedia-explorer__card:has([aria-pressed="true"]) { outline: 3px solid var(--tree-accent); }
+.familypedia-explorer__avatar {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 42px;
+	height: 42px;
+	margin: 0 auto 8px;
+	border: 1px solid #bac9cc;
+	border-radius: 50%;
+	background: #e5e9e9;
+	color: var(--tree-ink);
+}
+.familypedia-explorer__card small { color: var(--tree-ink); font-size: .75rem; }
+.familypedia-explorer__branch {
+	position: absolute;
+	width: 160px;
+	border: 1px solid var(--tree-ink);
+	border-radius: 999px;
+	background: var(--tree-paper);
+	color: var(--tree-ink);
+	font-size: 11px;
+	font-weight: 650;
+	padding: 3px 8px;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+.familypedia-explorer__details {
+	flex: 0 0 36%;
+	min-width: 290px;
+	max-width: 440px;
+	overflow: auto;
+	max-height: 720px;
+	box-sizing: border-box;
+	background: var(--tree-paper);
+	color: #263a44;
+}
+.familypedia-explorer__person-header { padding: 1.5rem; border-bottom: 4px solid var(--tree-accent); background: #edf2f1; }
+.familypedia-explorer__person-header h2 { font-size: 1.6rem; margin: 0 1.5rem .5rem 0; }
+.familypedia-explorer__person-header > button:first-child { float: right; border: 0; background: transparent; font-size: 1.5rem; }
+.familypedia-explorer__person-header p { color: var(--tree-ink); }
+.familypedia-explorer__person-body { padding: 1.5rem; line-height: 1.7; }
+.familypedia-explorer__person-body h3 { text-transform: uppercase; letter-spacing: .08em; color: #788b91; font-size: .85rem; border-bottom: 1px solid #d5dfdf; padding-bottom: .5rem; margin-top: 1.5rem; }
+.familypedia-explorer__person-body dl { display: grid; grid-template-columns: auto 1fr; gap: 1rem; }
+.familypedia-explorer__person-body dt { color: #788b91; }
+.familypedia-explorer__person-body dd { margin: 0; }
+.familypedia-explorer__person-body dd button { display: block; border: 0; border-bottom: 1px solid #c7d2d3; background: transparent; padding: 0; text-align: left; font: inherit; color: inherit; }
+.familypedia-explorer__person-body small { display: block; color: #788b91; margin-bottom: .75rem; }
 @media (max-width: 700px) {
 	.familypedia-explorer__body { flex-direction: column; }
 	.familypedia-explorer__viewport { flex: auto; height: 450px; }
-	.familypedia-explorer__details { flex: auto; max-height: 300px; }
+	.familypedia-explorer__details { flex: auto; min-width: 0; max-width: none; max-height: 420px; }
 	.familypedia-explorer__tools select { max-width: 100%; }
 }
