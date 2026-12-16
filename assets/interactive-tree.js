@@ -98,7 +98,7 @@
 			var rows = {};
 			queue.forEach( function ( id ) { ( rows[levels[id]] = rows[levels[id]] || [] ).push( id ); } );
 			var minimum = Math.min.apply( null, Object.keys( rows ).map( Number ) );
-			var width = Math.max( 700, Math.max.apply( null, Object.values( rows ).map( function ( row ) { return row.length; } ) ) * 200 + 60 );
+			var width = Math.max( 700, viewport.clientWidth / scale, Math.max.apply( null, Object.values( rows ).map( function ( row ) { return row.length; } ) ) * 200 + 60 );
 			var height = ( Math.max.apply( null, Object.keys( rows ).map( Number ) ) - minimum + 1 ) * 250 + 100;
 			canvas.replaceChildren();
 			canvas.style.width = width * scale + 'px';
@@ -184,5 +184,8 @@
 		viewport.addEventListener( 'pointerup', function () { drag = null; } );
 		viewport.addEventListener( 'pointercancel', function () { drag = null; } );
 		reroot( root );
+		if ( typeof ResizeObserver !== 'undefined' ) {
+			new ResizeObserver( function () { draw(); center(); } ).observe( viewport );
+		}
 	} );
 }() );
