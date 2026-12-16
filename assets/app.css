@@ -1253,3 +1253,100 @@ body.familypedia .familypedia-reunion-filter .familypedia-button {
 	font-size: inherit;
 	padding: 0.35rem 0.5rem;
 }
+
+/* The dedicated tree is a workspace; embedded trees retain their own sizing. */
+.familypedia--tree-workspace .familypedia-page {
+	display: flex;
+	flex-direction: column;
+	width: 100%;
+	max-width: none;
+	height: calc(100dvh - var(--wp-admin--admin-bar--height, 0px));
+	min-height: 32rem;
+	margin: 0;
+	padding: 0;
+}
+
+.familypedia--tree-workspace .familypedia-masthead {
+	flex-shrink: 0;
+	margin: 0;
+	padding: .6rem 1rem;
+}
+
+.familypedia--tree-workspace .familypedia-main {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	min-height: 0;
+}
+
+.familypedia-tree-heading {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: .5rem 1rem;
+	padding: .6rem 1rem;
+}
+
+.familypedia-tree-heading h1,
+.familypedia-tree-heading p {
+	margin: 0;
+}
+
+.familypedia-tree-heading h1 {
+	font-size: 1.15rem;
+}
+
+.familypedia--tree-workspace .familypedia-explorer {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	min-height: 0;
+	margin: 0;
+}
+
+.familypedia--tree-workspace .familypedia-explorer__tools {
+	flex-shrink: 0;
+	padding: .65rem 1rem;
+}
+
+.familypedia--tree-workspace .familypedia-explorer__body {
+	flex: 1;
+	min-height: 0;
+	border: 0;
+}
+
+.familypedia--tree-workspace .familypedia-explorer__viewport {
+	height: auto;
+	min-height: 0;
+}
+
+.familypedia--tree-workspace .familypedia-explorer__details {
+	max-height: none;
+	border-left: 1px solid #c7d2d3;
+}
+
+.familypedia--tree-workspace .familypedia-footer {
+	flex-shrink: 0;
+	margin: 0;
+	padding: .5rem 1rem;
+	font-size: .8rem;
+}
+
+.familypedia--tree-workspace [data-tree-fallback] {
+	overflow: auto;
+	padding: 1rem;
+}
+
+@media (max-width: 700px) {
+	.familypedia--tree-workspace .familypedia-explorer__details {
+		flex: 0 1 45%;
+		min-height: 0;
+		border-left: 0;
+		border-top: 1px solid #c7d2d3;
+	}
+
+	.familypedia--tree-workspace .familypedia-search {
+		display: none;
+	}
+}

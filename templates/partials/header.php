@@ -41,7 +41,7 @@ $familypedia_breadcrumb_section = App::breadcrumb_section( $wp_app_route['templa
 	<title><?php wp_app_the_title( $familypedia_page_title ); ?></title>
 	<?php wp_app_head(); ?>
 </head>
-<body class="familypedia">
+<body class="familypedia<?php echo ! empty( $familypedia_tree_workspace ) ? ' familypedia--tree-workspace' : ''; ?>">
 	<?php wp_app_body_open(); ?>
 
 	<div class="familypedia-page">
