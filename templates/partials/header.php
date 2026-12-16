@@ -55,8 +55,8 @@ $familypedia_breadcrumb_section = App::breadcrumb_section( $wp_app_route['templa
 				</ol>
 			</nav>
 			<form class="familypedia-search" role="search" method="get" action="<?php echo esc_url( home_url( '/' . App::URL_PATH . '/all/' ) ); ?>">
-				<label class="screen-reader-text" for="familypedia-search-field"><?php esc_html_e( 'Search Familypedia', 'family-wiki' ); ?></label>
-				<input id="familypedia-search-field" type="search" name="s" value="<?php echo esc_attr( isset( $_GET['s'] ) ? sanitize_text_field( wp_unslash( $_GET['s'] ) ) : '' ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended ?>" placeholder="<?php esc_attr_e( 'Search Familypedia', 'family-wiki' ); ?>" />
+				<label class="screen-reader-text" for="familypedia-search-field"><?php esc_html_e( 'Search your Familypedia', 'family-wiki' ); ?></label>
+				<input id="familypedia-search-field" type="search" name="s" value="<?php echo esc_attr( isset( $_GET['s'] ) ? sanitize_text_field( wp_unslash( $_GET['s'] ) ) : '' ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended ?>" placeholder="<?php esc_attr_e( 'Search your Familypedia', 'family-wiki' ); ?>" />
 				<button type="submit" class="familypedia-button"><?php esc_html_e( 'Search', 'family-wiki' ); ?></button>
 			</form>
 		</header>
