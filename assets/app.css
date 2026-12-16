@@ -1356,13 +1356,6 @@ body.familypedia .familypedia-reunion-filter .familypedia-button {
 	margin-block: 2rem;
 }
 
-.familypedia-welcome__eyebrow {
-	color: var(--familypedia-muted);
-	font-size: 0.875rem;
-	font-weight: 600;
-	margin-bottom: 0.5rem;
-}
-
 .familypedia-welcome > h2 {
 	font-size: clamp(1.75rem, 4vw, 2.5rem);
 	line-height: 1.2;

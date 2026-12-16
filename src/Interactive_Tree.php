@@ -13,8 +13,6 @@ class Interactive_Tree {
 			return '';
 		}
 		$mode = 'parents' === $mode || empty( $people[ $root ]['children'] ) ? 'parents' : 'children';
-		wp_enqueue_script( 'familypedia-interactive-tree', Assets::url( 'interactive-tree.js' ), array(), Assets::version( 'interactive-tree.js' ), true );
-		wp_app_enqueue_script( 'familypedia-interactive-tree', Assets::url( 'interactive-tree.js' ), array(), Assets::version( 'interactive-tree.js' ), true, App::URL_PATH );
 		$data = array();
 		foreach ( $people as $id => $person ) {
 			$data[ $id ] = array(
@@ -28,9 +26,46 @@ class Interactive_Tree {
 				'partners' => array_values( array_filter( array_column( $person['partners'], 'id' ) ) ),
 			);
 		}
+		Tree::reset_expanded();
+		return self::render_data( $data, $root, $mode, Tree::render_list( $root ) );
+	}
+
+	/** Render generic relationships with the same explorer as saved people. */
+	public static function render_example() {
+		$family = array(
+			'father'        => array( __( 'Father', 'family-wiki' ), array(), array( 'you' ), array( 'mother' ) ),
+			'mother'        => array( __( 'Mother', 'family-wiki' ), array(), array( 'you' ), array( 'father' ) ),
+			'you'           => array( __( 'You', 'family-wiki' ), array( 'father', 'mother' ), array( 'daughter', 'son' ), array() ),
+			'daughter'      => array( __( 'Daughter', 'family-wiki' ), array( 'you' ), array( 'granddaughter' ), array() ),
+			'son'           => array( __( 'Son', 'family-wiki' ), array( 'you' ), array( 'grandson' ), array() ),
+			'granddaughter' => array( __( 'Granddaughter', 'family-wiki' ), array( 'daughter' ), array(), array() ),
+			'grandson'      => array( __( 'Grandson', 'family-wiki' ), array( 'son' ), array(), array() ),
+		);
+		$data = array();
+		$fallback = '<ul>';
+		foreach ( $family as $id => $person ) {
+			$data[ $id ] = array(
+				'title'     => $person[0],
+				'parents'   => $person[1],
+				'children'  => $person[2],
+				'partners'  => $person[3],
+				'years'     => '',
+				'story'     => '',
+				'url'       => '',
+				'tree_url'  => '',
+			);
+			$fallback .= '<li>' . esc_html( $person[0] ) . '</li>';
+		}
+		return self::render_data( $data, 'you', 'children', $fallback . '</ul>', true );
+	}
+
+	/** Shared markup and assets for real and example trees. */
+	private static function render_data( $data, $root, $mode, $fallback, $example = false ) {
+		wp_enqueue_script( 'familypedia-interactive-tree', Assets::url( 'interactive-tree.js' ), array(), Assets::version( 'interactive-tree.js' ), true );
+		wp_app_enqueue_script( 'familypedia-interactive-tree', Assets::url( 'interactive-tree.js' ), array(), Assets::version( 'interactive-tree.js' ), true, App::URL_PATH );
 		ob_start();
 		?>
-		<div class="familypedia-explorer" data-tree-explorer data-root="<?php echo esc_attr( $root ); ?>" data-mode="<?php echo esc_attr( $mode ); ?>">
+		<div class="familypedia-explorer" data-tree-explorer data-example="<?php echo $example ? 'true' : 'false'; ?>" data-root="<?php echo esc_attr( $root ); ?>" data-mode="<?php echo esc_attr( $mode ); ?>">
 			<script type="application/json" data-tree-data><?php echo wp_json_encode( $data, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT ); ?></script>
 			<div class="familypedia-explorer__tools" hidden>
 				<label><?php esc_html_e( 'Find a person', 'family-wiki' ); ?> <select data-tree-search><option value=""><?php esc_html_e( 'Choose a person', 'family-wiki' ); ?></option></select></label>
@@ -44,8 +79,7 @@ class Interactive_Tree {
 			</div>
 			<template data-tree-labels data-parents="<?php esc_attr_e( 'Parents', 'family-wiki' ); ?>" data-children="<?php esc_attr_e( 'Children', 'family-wiki' ); ?>" data-partners="<?php esc_attr_e( 'Partners', 'family-wiki' ); ?>" data-center="<?php esc_attr_e( 'Center tree here', 'family-wiki' ); ?>" data-open="<?php esc_attr_e( 'Read story and full profile', 'family-wiki' ); ?>" data-close="<?php esc_attr_e( 'Close details', 'family-wiki' ); ?>" data-story="<?php esc_attr_e( 'Story', 'family-wiki' ); ?>" data-family="<?php esc_attr_e( 'Family', 'family-wiki' ); ?>"></template>
 			<div data-tree-fallback><?php
-			Tree::reset_expanded();
-			echo Tree::render_list( $root ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped by renderer.
+			echo $fallback; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped by renderer.
 			?></div>
 		</div>
 		<?php

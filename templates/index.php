@@ -25,7 +25,7 @@ require __DIR__ . '/partials/header.php';
 $familypedia_edit_url = Front_Page::can_edit() ? Front_Page::edit_url() : '';
 ?>
 
-<h1 class="screen-reader-text"><?php echo esc_html( get_bloginfo( 'name' ) ); ?></h1>
+<h1 class="screen-reader-text"><?php esc_html_e( 'Familypedia', 'family-wiki' ); ?></h1>
 
 <?php if ( Front_Page::has_people() ) : ?>
 <p class="familypedia-link-legend">

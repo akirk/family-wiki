@@ -12,7 +12,6 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 ?>
 <section class="familypedia-welcome">
-	<p class="familypedia-welcome__eyebrow"><?php esc_html_e( 'Welcome to Familypedia', 'family-wiki' ); ?></p>
 	<h2><?php esc_html_e( 'Every family has stories. Start yours here.', 'family-wiki' ); ?></h2>
 	<p><?php esc_html_e( 'Bring together the people, memories and connections that make up your family’s history.', 'family-wiki' ); ?></p>
 	<?php if ( Gedcom::can_import() || Editor::can_create() ) : ?>

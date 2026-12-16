@@ -7,7 +7,9 @@
 		var initial = String( explorer.dataset.root );
 		var root = initial;
 		var mode = explorer.dataset.mode;
-		var expanded = new Set();
+		var example = explorer.dataset.example === 'true';
+		var exampleBranches = ['you:parents', 'daughter:children', 'son:children'];
+		var expanded = new Set( example ? exampleBranches : [] );
 		var viewport = explorer.querySelector( '.familypedia-explorer__viewport' );
 		var canvas = explorer.querySelector( '.familypedia-explorer__canvas' );
 		var panel = explorer.querySelector( 'aside' );
@@ -37,6 +39,17 @@
 			url.searchParams.set( 'tree_mode', view );
 			return url.href;
 		}
+		function navigate( id ) {
+			if ( example ) {
+				root = id;
+				mode = people[id].children.length ? 'children' : 'parents';
+				panel.hidden = true;
+				selected = id;
+				draw(); center();
+			} else {
+				window.location.assign( treeLink( id, 'children' ) );
+			}
+		}
 		function center() {
 			var point = positions[root];
 			if ( point ) {
@@ -58,13 +71,17 @@
 			header.appendChild( close );
 			header.appendChild( element( 'h2', people[id].title ) );
 			header.appendChild( element( 'p', people[id].years ) );
-			var recenter = element( 'a', labels.center ); recenter.href = treeLink( id, 'children' ); header.appendChild( recenter );
+			var recenter = example ? button( labels.center, function () { navigate( id ); } ) : element( 'a', labels.center );
+			if ( ! example ) { recenter.href = treeLink( id, 'children' ); }
+			header.appendChild( recenter );
 			panel.appendChild( header );
 			var body = element( 'div', '', 'familypedia-explorer__person-body' );
-			body.appendChild( element( 'h3', labels.story ) );
-			body.appendChild( element( 'p', people[id].story ) );
-			var link = element( 'a', labels.open ); link.href = people[id].url;
-			body.appendChild( link );
+			if ( ! example ) {
+				body.appendChild( element( 'h3', labels.story ) );
+				body.appendChild( element( 'p', people[id].story ) );
+				var link = element( 'a', labels.open ); link.href = people[id].url;
+				body.appendChild( link );
+			}
 			body.appendChild( element( 'h3', labels.family ) );
 			var family = element( 'dl' );
 			['parents', 'partners', 'children'].forEach( function ( group ) {
@@ -217,11 +234,11 @@
 		Object.keys( people ).sort( function ( a, b ) { return people[a].title.localeCompare( people[b].title ); } ).forEach( function ( id ) {
 			var option = element( 'option', people[id].title ); option.value = id; search.appendChild( option );
 		} );
-		search.addEventListener( 'change', function () { if ( people[search.value] ) { window.location.assign( treeLink( search.value, 'children' ) ); } } );
+		search.addEventListener( 'change', function () { if ( people[search.value] ) { navigate( search.value ); } } );
 		explorer.querySelectorAll( '[data-tree-zoom]' ).forEach( function ( control ) {
 			control.addEventListener( 'click', function () { scale = Math.max( 0.4, Math.min( 1.6, scale + Number( control.dataset.treeZoom ) * 0.2 ) ); draw(); center(); } );
 		} );
-		explorer.querySelector( '[data-tree-reset]' ).addEventListener( 'click', function () { scale = 1; search.value = ''; panel.hidden = true; selected = initial; expanded.clear(); draw(); center(); } );
+		explorer.querySelector( '[data-tree-reset]' ).addEventListener( 'click', function () { scale = 1; search.value = ''; panel.hidden = true; selected = initial; root = initial; mode = explorer.dataset.mode; expanded = new Set( example ? exampleBranches : [] ); draw(); center(); } );
 		explorer.querySelector( '.familypedia-explorer__tools' ).hidden = false;
 		explorer.querySelector( '.familypedia-explorer__body' ).hidden = false;
 		explorer.querySelector( '[data-tree-fallback]' ).hidden = true;
