@@ -319,7 +319,16 @@ class Front_Page {
 		return (string) get_edit_post_link( $post->ID, '' );
 	}
 
+	/** Whether there are visible people to show on the homepage. */
+	public static function has_people() {
+		return (bool) Person::get_all( array( 'posts_per_page' => 1, 'fields' => 'ids' ) );
+	}
+
 	public function render_highlights() {
+		if ( ! self::has_people() ) {
+			return '';
+		}
+
 		$box = Highlights::render();
 
 		if ( $box || ! current_user_can( 'edit_pages' ) ) {
@@ -363,32 +372,9 @@ class Front_Page {
 		$return = '<section class="familypedia-recent"><h2>' . esc_html__( 'Recently updated', 'family-wiki' ) . '</h2>';
 
 		if ( empty( $recent ) ) {
-			$return .= '<p>' . esc_html__( 'This wiki has no people yet.', 'family-wiki' ) . '</p>';
-
-			// Somebody arriving with a family tree app's export should not have
-			// to find Import at the far end of the menu: a GEDCOM is the usual
-			// starting point, so it is offered first, and adding by hand second.
-			$actions = array();
-			if ( Gedcom::can_import() ) {
-				$actions[] = '<a class="familypedia-button familypedia-button--primary" href="'
-					. esc_url( Gedcom::get_page_url() ) . '">'
-					. esc_html__( 'Import a GEDCOM file', 'family-wiki' ) . '</a>';
-			}
-			if ( Editor::can_create() ) {
-				$actions[] = '<a class="familypedia-button' . ( $actions ? '' : ' familypedia-button--primary' ) . '" href="'
-					. esc_url( home_url( '/' . App::URL_PATH . '/new/' ) ) . '">'
-					. esc_html__( 'Add the first person', 'family-wiki' ) . '</a>';
-			}
-			if ( $actions ) {
-				$return .= '<p class="familypedia-recent__actions">' . implode( ' ', $actions ) . '</p>';
-			}
-			if ( Gedcom::can_import() ) {
-				$return .= '<p class="familypedia-field__hint">'
-					. esc_html__( 'GEDCOM is the file format Ancestry, MyHeritage, FamilySearch, Gramps and most other family tree apps export to.', 'family-wiki' )
-					. '</p>';
-			}
-
-			return $return . '</section>';
+			ob_start();
+			require dirname( __DIR__ ) . '/templates/partials/welcome.php';
+			return ob_get_clean();
 		}
 
 		$recent = array_values(
