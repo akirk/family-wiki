@@ -1387,24 +1387,3 @@ body.familypedia .familypedia-reunion-filter .familypedia-button {
 .familypedia-welcome__option .familypedia-button {
 	margin-top: auto;
 }
-
-.familypedia-tree-example {
-	text-align: center;
-	margin-block: 2rem;
-}
-
-.familypedia-tree-example > p {
-	color: var(--familypedia-muted);
-}
-
-.familypedia-tree-example__actions {
-	display: flex;
-	flex-wrap: wrap;
-	justify-content: center;
-	gap: 0.75rem;
-	margin-top: 1rem;
-}
-
-.familypedia-tree-example .familypedia-explorer {
-	text-align: start;
-}
