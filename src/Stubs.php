@@ -54,9 +54,9 @@ class Stubs {
 			$facts['photo'] = array( 'label' => __( 'Photo', 'family-wiki' ), 'value' => __( 'Attached to the person’s page', 'family-wiki' ) );
 		}
 		// Strip block markup and shortcodes rather than counting generated biographies.
-		$text = trim( html_entity_decode( wp_strip_all_tags( strip_shortcodes( self::without_placeholder( $person->post_content ) ) ), ENT_QUOTES, 'UTF-8' ) );
+		$text = trim( html_entity_decode( wp_strip_all_tags( strip_shortcodes( preg_replace( '~<figure\b[^>]*>.*?</figure>|\[caption\b[^\]]*\].*?\[/caption\]~is', '', self::without_placeholder( $person->post_content ) ) ) ), ENT_QUOTES, 'UTF-8' ) );
 		preg_match_all( '/[\p{L}\p{N}]+(?:[’\x{0027}-][\p{L}\p{N}]+)*/u', $text, $words );
-		return array( 'facts' => count( $facts ), 'fact_details' => $facts, 'words' => count( $words[0] ), 'biography' => $text, 'sparse' => count( $facts ) < 2 && count( $words[0] ) < 40 );
+		return array( 'facts' => count( $facts ), 'fact_details' => $facts, 'words' => count( $words[0] ), 'biography' => $text, 'sparse' => count( $words[0] ) < 40 );
 	}
 
 	/** Exclude the imported handwritten-tree stub note, retaining actual family notes. */

@@ -27,10 +27,12 @@ $familypedia_edit_url = Front_Page::can_edit() ? Front_Page::edit_url() : '';
 
 <h1 class="screen-reader-text"><?php echo esc_html( get_bloginfo( 'name' ) ); ?></h1>
 
+<?php if ( Front_Page::has_people() ) : ?>
 <p class="familypedia-link-legend">
 	<span class="familypedia-link--stub"><?php esc_html_e( 'Dashed underline', 'family-wiki' ); ?></span>
 	<?php esc_html_e( 'marks a stub: a person’s page that still needs stories or details.', 'family-wiki' ); ?>
 </p>
+<?php endif; ?>
 
 <div class="familypedia-front-page">
 	<?php

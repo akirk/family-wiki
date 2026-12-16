@@ -46,7 +46,7 @@ require __DIR__ . '/partials/header.php';
 </nav>
 <?php if ( $familypedia_review ) : ?>
 	<aside class="familypedia-stubs-explanation">
-		<p><?php esc_html_e( 'This check suggests marking a person as a stub if they have fewer than two personal facts and less than 40 words of biography. It suggests clearing the flag otherwise. Personal facts are birth/death dates and places, birth name, citizenship and a photo. Sex and family links do not count.', 'family-wiki' ); ?></p>
+		<p><?php esc_html_e( 'This check suggests marking a person as a stub if they have fewer than 40 words of written biography, even if they have photos or personal facts. It suggests clearing the flag otherwise. Photos, captions, generated biographies and imported placeholder notes do not count as biography.', 'family-wiki' ); ?></p>
 		<p><?php esc_html_e( 'These are suggestions, not a definition of completeness. Only selected people will change when you apply them. People whose flags already match are omitted.', 'family-wiki' ); ?></p>
 	</aside>
 <?php endif; ?>

@@ -1350,3 +1350,47 @@ body.familypedia .familypedia-reunion-filter .familypedia-button {
 		display: none;
 	}
 }
+
+/* Give new families a useful starting point before there is activity to show. */
+.familypedia-welcome {
+	margin-block: 2rem;
+}
+
+.familypedia-welcome__eyebrow {
+	color: var(--familypedia-muted);
+	font-size: 0.875rem;
+	font-weight: 600;
+	margin-bottom: 0.5rem;
+}
+
+.familypedia-welcome > h2 {
+	font-size: clamp(1.75rem, 4vw, 2.5rem);
+	line-height: 1.2;
+	margin-block: 0 1rem;
+	max-width: 24ch;
+}
+
+.familypedia-welcome__options {
+	display: grid;
+	gap: 1rem;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+	margin-top: 2rem;
+}
+
+.familypedia-welcome__option {
+	background: var(--familypedia-surface);
+	border: 1px solid var(--familypedia-border);
+	border-radius: var(--familypedia-radius);
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	padding: 1.5rem;
+}
+
+.familypedia-welcome__option h3 {
+	margin: 0;
+}
+
+.familypedia-welcome__option .familypedia-button {
+	margin-top: auto;
+}
