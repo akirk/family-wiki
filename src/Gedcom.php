@@ -3786,10 +3786,10 @@ class Gedcom {
 
 	/**
 	 * Apply a content file to the people it matches. Never creates a
-	 * person and never touches anything but post_content — and, when
-	 * asked, a person's photo. Used for the no-JS whole-file path only; a
-	 * batched GEDCOM import applies each item as its own person is
-	 * resolved.
+	 * person. Updates post_content and clears the stub flag when biography
+	 * text is saved; when asked, also updates a person's photo. Used for the
+	 * no-JS whole-file path only; a batched GEDCOM import applies each item
+	 * as its own person is resolved.
 	 *
 	 * @param string $contents        The content file.
 	 * @param bool   $download_images Whether to fetch each matched person's
@@ -3986,14 +3986,20 @@ class Gedcom {
 		$content_ns = $item->children( 'http://purl.org/rss/1.0/modules/content/' );
 		$content    = isset( $content_ns->encoded ) ? (string) $content_ns->encoded : '';
 
-		wp_update_post(
+		$result = wp_update_post(
 			wp_slash(
 				array(
 					'ID'           => $post_id,
 					'post_content' => $content,
 				)
-			)
+			),
+			true
 		);
+
+		$biography = trim( html_entity_decode( wp_strip_all_tags( strip_shortcodes( Stubs::without_placeholder( $content ) ) ), ENT_QUOTES, 'UTF-8' ) );
+		if ( ! is_wp_error( $result ) && $result && '' !== $biography ) {
+			Person::update( 'is_stub', false, $post_id );
+		}
 
 		if ( ! $download_images ) {
 			return array();

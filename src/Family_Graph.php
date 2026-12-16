@@ -29,7 +29,7 @@ class Family_Graph {
 		if ( ! $person || 'publish' !== $person->post_status ) {
 			return '';
 		}
-		$class = Person::field( 'is_stub', $id ) ? ' class="familypedia-link--stub" title="' . esc_attr__( 'Stub: this person’s page still needs stories or details.', 'family-wiki' ) . '"' : '';
+		$class = Person::field( 'is_stub', $id ) ? ' class="familypedia-link--stub" title="' . esc_attr__( 'Stub: this person’s page still needs stories or details.', 'family-wiki' ) . '"' : ' class="familypedia-link--complete"';
 		$out = '<div class="familypedia-family-card"><a' . $class . ' href="' . esc_url( Person::url( $id ) ) . '">' . esc_html( get_the_title( $id ) ) . '</a>';
 		if ( $show_dates ) {
 			$birth = substr( (string) Person::field( 'birth_date', $id ), 0, 4 );
