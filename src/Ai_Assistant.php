@@ -47,7 +47,7 @@ class Ai_Assistant {
 			$domains = array();
 		}
 
-		$domains[ self::CATEGORY ] = 'family wiki, family tree, genealogy, ancestors, descendants, relatives, siblings, parents, children, spouse, marriage, family history, birthdays, family calendar, wiki pages';
+		$domains[ self::CATEGORY ] = 'family wiki, family tree, genealogy, ancestors, descendants, relatives, siblings, parents, children, spouse, marriage, family history, birthdays, family calendar, wiki pages, stubs, unfinished biographies';
 
 		return $domains;
 	}
@@ -250,7 +250,7 @@ class Ai_Assistant {
 			'familypedia/update-person',
 			array(
 				'label'               => __( 'Update Person', 'family-wiki' ),
-				'description'         => __( "Updates an existing person's recorded facts, parents, children, and spouses. To record a husband or wife, use marriages with a spouse entry; wedding details are optional. For unmarried partners use marriages with relationship_type partnership. Only the fields provided are changed; children and marriages, when provided, replace the full list rather than appending to it.", 'family-wiki' ),
+				'description'         => __( "Updates an existing person's recorded facts, parents, children, spouses, and explicit is_stub flag. To record a husband or wife, use marriages with a spouse entry; wedding details are optional. For unmarried partners use marriages with relationship_type partnership. Only the fields provided are changed; children and marriages, when provided, replace the full list rather than appending to it.", 'family-wiki' ),
 				'category'            => self::CATEGORY,
 				'input_schema'        => self::person_facts_input_schema( false ),
 				'output_schema'       => self::person_write_output_schema(),
@@ -262,6 +262,37 @@ class Ai_Assistant {
 					true,
 					__( 'Use familypedia/get-person first to see the current children or marriages before replacing them, unless the user is deliberately clearing a list.', 'family-wiki' )
 				),
+			)
+		);
+
+		$this->register_ability(
+			'familypedia/list-stubs',
+			array(
+				'label'               => __( 'Review Stubs', 'family-wiki' ),
+				'description'         => __( 'Lists saved stubs, or suggested stub flag changes when review is true. Includes saved is_stub, suggested_is_stub, written biography, word count and personal facts. Photos and facts do not replace biography; fewer than 40 biography words suggests a stub. This only previews; use update-person with is_stub to apply selected changes.', 'family-wiki' ),
+				'category'            => self::CATEGORY,
+				'input_schema'        => array(
+					'type'                 => 'object',
+					'properties'           => array(
+						'review' => array( 'type' => 'boolean', 'default' => false ),
+						'search' => array( 'type' => 'string' ),
+						'limit'  => array( 'type' => 'integer', 'minimum' => 1, 'maximum' => 100, 'default' => 50 ),
+						'offset' => array( 'type' => 'integer', 'minimum' => 0, 'default' => 0 ),
+					),
+					'additionalProperties' => false,
+				),
+				'output_schema'       => array(
+					'type'       => 'object',
+					'properties' => array(
+						'people' => array( 'type' => 'array', 'items' => self::person_detail_schema() ),
+						'total'  => array( 'type' => 'integer' ),
+						'limit'  => array( 'type' => 'integer' ),
+						'offset' => array( 'type' => 'integer' ),
+					),
+				),
+				'execute_callback'    => array( $this, 'ability_list_stubs' ),
+				'permission_callback' => array( $this, 'can_read' ),
+				'meta'                => self::ability_meta( true, false, true, __( 'Review every page of suggestions before editing. Suggestions are not saved flags. Use update-person with explicit is_stub values only for the people the user wants changed. Applying changes alters the suggestion list; gather IDs before writing rather than paginating while editing.', 'family-wiki' ) ),
 			)
 		);
 
@@ -542,6 +573,21 @@ class Ai_Assistant {
 		return array(
 			'people' => array_map( array( $this, 'prepare_person_summary' ), $page ),
 			'total'  => $total,
+			'limit'  => $limit,
+			'offset' => $offset,
+		);
+	}
+
+	/** List saved stubs or preview suggested flag changes without writing. */
+	public function ability_list_stubs( $input ) {
+		$input  = is_array( $input ) ? $input : array();
+		$search = sanitize_text_field( $input['search'] ?? '' );
+		$people = $this->input_bool( $input, 'review', false ) ? Stubs::suggestions( $search ) : Stubs::people( $search );
+		$limit  = $this->clamp_int( $input['limit'] ?? 50, 1, 100 );
+		$offset = max( 0, (int) ( $input['offset'] ?? 0 ) );
+		return array(
+			'people' => array_map( array( $this, 'prepare_person_data' ), array_slice( $people, $offset, $limit ) ),
+			'total'  => count( $people ),
 			'limit'  => $limit,
 			'offset' => $offset,
 		);
@@ -847,6 +893,9 @@ class Ai_Assistant {
 	 */
 	private function apply_person_fields( $post_id, array $input ) {
 		$unmatched = array();
+		if ( array_key_exists( 'is_stub', $input ) ) {
+			Person::update( 'is_stub', $this->input_bool( $input, 'is_stub', false ), $post_id );
+		}
 
 		foreach ( array( 'born_as', 'birth_place', 'death_place', 'citizenships' ) as $field ) {
 			if ( array_key_exists( $field, $input ) ) {
@@ -1003,6 +1052,7 @@ class Ai_Assistant {
 			'edit_url'    => Person::edit_url( $post ),
 			'sex'         => (string) Person::field( 'sex', $post->ID ),
 			'alive'       => (bool) Person::field( 'alive', $post->ID ),
+			'is_stub'     => (bool) Person::field( 'is_stub', $post->ID ),
 			'birth_date'  => (string) Person::field( 'birth_date', $post->ID ),
 			'birth_place' => (string) Person::field( 'birth_place', $post->ID ),
 			'death_date'  => (string) Person::field( 'death_date', $post->ID ),
@@ -1027,6 +1077,11 @@ class Ai_Assistant {
 		$data['exact_birth_date_unknown'] = (bool) Person::field( 'exact_birth_date_unknown', $post->ID );
 		$data['exact_death_date_unknown'] = (bool) Person::field( 'exact_death_date_unknown', $post->ID );
 		$data['bio']                      = wp_strip_all_tags( Bio::render( $post->ID ) );
+			$detail                           = Stubs::detail( $post );
+			$data['biography']                = $detail['biography'];
+			$data['biography_words']          = $detail['words'];
+			$data['suggested_is_stub']        = $detail['sparse'];
+			$data['personal_facts']           = array_values( $detail['fact_details'] );
 		$data['father']                   = $father ? $this->person_ref( $father ) : null;
 		$data['father_name']              = (string) Person::field( 'father_name', $post->ID );
 		$data['mother']                   = $mother ? $this->person_ref( $mother ) : null;
@@ -1151,6 +1206,7 @@ class Ai_Assistant {
 	 */
 	private static function person_facts_input_schema( $creating ) {
 		$properties = array(
+			'is_stub' => array( 'type' => 'boolean', 'description' => __( 'Explicit stub flag. Set true for unfinished biographies, false to mark complete. Omitted leaves the saved flag unchanged.', 'family-wiki' ) ),
 			'title'                    => array(
 				'type'        => 'string',
 				'description' => __( "Person's name.", 'family-wiki' ),
@@ -1359,6 +1415,7 @@ class Ai_Assistant {
 				'edit_url'    => array( 'type' => 'string' ),
 				'sex'         => array( 'type' => 'string' ),
 				'alive'       => array( 'type' => 'boolean' ),
+				'is_stub'     => array( 'type' => 'boolean' ),
 				'birth_date'  => array( 'type' => 'string' ),
 				'birth_place' => array( 'type' => 'string' ),
 				'death_date'  => array( 'type' => 'string' ),
@@ -1378,6 +1435,10 @@ class Ai_Assistant {
 			'properties' => array_merge(
 				self::person_summary_schema()['properties'],
 				array(
+					'biography' => array( 'type' => 'string' ),
+					'biography_words' => array( 'type' => 'integer' ),
+					'suggested_is_stub' => array( 'type' => 'boolean' ),
+					'personal_facts' => array( 'type' => 'array', 'items' => array( 'type' => 'object' ) ),
 					'born_as'                  => array( 'type' => 'string' ),
 					'citizenships'             => array( 'type' => 'string' ),
 					'exact_birth_date_unknown' => array( 'type' => 'boolean' ),
