@@ -208,8 +208,15 @@ namespace {
 	if ( 'C' !== $GLOBALS['meta'][10]['_family_wiki_gedcom_xref'] || 'A Child' !== $GLOBALS['created'][10]['post_title'] ) {
 		throw new RuntimeException( 'Missing person was not created with GEDCOM facts.' );
 	}
+	if ( true !== ( $GLOBALS['meta'][10]['is_stub'] ?? null ) ) {
+		throw new RuntimeException( 'New GEDCOM people must be marked as stubs.' );
+	}
+	\Family_Wiki\Person::update( 'is_stub', false, 10 );
 	if ( 0 !== $import_missing->invoke( $gedcom, $adjacent_records, array( 'C' ) ) ) {
 		throw new RuntimeException( 'A person matched since review must not be imported again.' );
+	}
+	if ( false !== $GLOBALS['meta'][10]['is_stub'] ) {
+		throw new RuntimeException( 'Reimporting must preserve an existing person’s stub status.' );
 	}
 	if ( 1 !== $import_missing->invoke( $gedcom, $adjacent_records, array( 'P' ), array( 'P' => array( 'post_title', 'alive', 'sex' ) ), array( 'P' => array( 'post_title' => 'Custom Parent', 'alive' => '0', 'sex' => 'invalid', 'father' => '1' ) ) ) ) {
 		throw new RuntimeException( 'A selected missing person should accept valid overrides.' );
