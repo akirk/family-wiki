@@ -291,6 +291,9 @@
 }
 .familypedia-explorer__card small { color: var(--tree-ink); font-size: .75rem; }
 .familypedia-explorer__branch {
+	box-sizing: border-box;
+	text-align: center;
+	text-decoration: none;
 	position: absolute;
 	width: 160px;
 	border: 1px solid var(--tree-ink);
