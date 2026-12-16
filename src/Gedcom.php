@@ -890,6 +890,7 @@ class Gedcom {
 			if ( is_wp_error( $result ) ) {
 				continue;
 			}
+			Person::update( 'is_stub', true, $result );
 			$claimed[ $result ] = true;
 			update_post_meta( $result, self::XREF_META, $person['xref'] );
 			unset( $values['post_title'] );
@@ -2651,6 +2652,7 @@ class Gedcom {
 
 		if ( ! $existed ) {
 			$post_id = $result;
+			Person::update( 'is_stub', true, $post_id );
 		}
 
 		$claimed[ $post_id ] = true;
