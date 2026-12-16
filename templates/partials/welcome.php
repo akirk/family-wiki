@@ -12,7 +12,13 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 ?>
 <section class="familypedia-welcome">
-	<h2><?php esc_html_e( 'Every family has stories. Start yours here.', 'family-wiki' ); ?></h2>
+	<h2><?php
+		if ( ! empty( $familypedia_welcome_tree ) ) {
+			esc_html_e( 'Your family tree starts with one person.', 'family-wiki' );
+		} else {
+			esc_html_e( 'Every family has stories. Start yours here.', 'family-wiki' );
+		}
+		?></h2>
 	<p><?php esc_html_e( 'Bring together the people, memories and connections that make up your family’s history.', 'family-wiki' ); ?></p>
 	<?php if ( Gedcom::can_import() || Editor::can_create() ) : ?>
 		<div class="familypedia-welcome__options">
