@@ -213,3 +213,29 @@
 	gap: 1rem;
 	margin-block: 1rem;
 }
+
+/* Interactive generation cards; native scrolling also works with a keyboard. */
+.familypedia-explorer { margin-block: 1rem; }
+.familypedia-explorer [hidden] { display: none !important; }
+.familypedia-explorer__tools { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-bottom: .75rem; }
+.familypedia-explorer__tools select { max-width: 20rem; }
+.familypedia-explorer__body { display: flex; border: 1px solid var(--familypedia-border, #ccc); }
+.familypedia-explorer__viewport { overflow: auto; height: 650px; min-width: 0; flex: 1; background: var(--familypedia-background, #f1f5f4); }
+.familypedia-explorer__canvas, .familypedia-explorer__stage { position: relative; }
+.familypedia-explorer__stage { transform-origin: top left; }
+.familypedia-explorer svg { position: absolute; inset: 0; pointer-events: none; }
+.familypedia-explorer path { stroke: var(--familypedia-primary, #3858e9); stroke-width: 1.5; fill: none; }
+.familypedia-explorer__card { position: absolute; width: 160px; height: 155px; padding: 10px; box-sizing: border-box; border: 1px solid var(--familypedia-border, #ccc); border-top: 3px solid var(--familypedia-primary, #3858e9); background: var(--familypedia-surface, white); border-radius: 5px; display: flex; flex-direction: column; gap: 5px; }
+.familypedia-explorer button { cursor: pointer; }
+.familypedia-explorer__card button { white-space: normal; }
+.familypedia-explorer__card [data-person] { font-weight: 600; flex: 1; overflow: auto; }
+.familypedia-explorer__card [aria-pressed="true"] { outline: 2px solid var(--familypedia-primary, #3858e9); }
+.familypedia-explorer__card small { text-align: center; }
+.familypedia-explorer__details { flex: 0 0 260px; padding: 1rem; overflow: auto; max-height: 650px; box-sizing: border-box; }
+.familypedia-explorer__details button, .familypedia-explorer__details a { display: block; margin-block: .5rem; }
+@media (max-width: 700px) {
+	.familypedia-explorer__body { flex-direction: column; }
+	.familypedia-explorer__viewport { flex: auto; height: 450px; }
+	.familypedia-explorer__details { flex: auto; max-height: 300px; }
+	.familypedia-explorer__tools select { max-width: 100%; }
+}

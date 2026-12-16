@@ -44,6 +44,9 @@ Tree::reset_expanded();
 		require __DIR__ . '/partials/add-relative.php';
 		?>
 	<?php endif; ?>
+	<details><summary><?php esc_html_e( 'Interactive tree', 'family-wiki' ); ?></summary>
+		<?php echo Interactive_Tree::render( $familypedia_root->ID ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped by renderer. ?>
+	</details>
 	<div class="familypedia-tree" data-family-descendants>
 		<?php
 		// Built from escaped parts.
