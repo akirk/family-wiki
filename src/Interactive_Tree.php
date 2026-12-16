@@ -7,11 +7,12 @@
 namespace Family_Wiki;
 
 class Interactive_Tree {
-	public static function render( $root, $show_dates = true ) {
+	public static function render( $root, $show_dates = true, $mode = 'children' ) {
 		$people = Tree::get_people();
 		if ( ! isset( $people[ $root ] ) ) {
 			return '';
 		}
+		$mode = 'parents' === $mode || empty( $people[ $root ]['children'] ) ? 'parents' : 'children';
 		wp_enqueue_script( 'familypedia-interactive-tree', Assets::url( 'interactive-tree.js' ), array(), Assets::version( 'interactive-tree.js' ), true );
 		wp_app_enqueue_script( 'familypedia-interactive-tree', Assets::url( 'interactive-tree.js' ), array(), Assets::version( 'interactive-tree.js' ), true, App::URL_PATH );
 		$data = array();
@@ -20,6 +21,7 @@ class Interactive_Tree {
 				'title'    => $person['title'],
 				'story'    => wp_trim_words( wp_strip_all_tags( strip_shortcodes( get_post_field( 'post_content', $id ) ) ), 90 ),
 				'url'      => $person['url'],
+				'tree_url' => home_url( '/' . App::URL_PATH . '/interactive-tree/' . Person::path( $id ) . '/' ),
 				'years'    => $show_dates ? trim( $person['birth'] . ( $person['death'] ? '–' . $person['death'] : '' ) ) : '',
 				'parents'  => $person['parents'],
 				'children' => $person['children'],
@@ -28,7 +30,7 @@ class Interactive_Tree {
 		}
 		ob_start();
 		?>
-		<div class="familypedia-explorer" data-tree-explorer data-root="<?php echo esc_attr( $root ); ?>">
+		<div class="familypedia-explorer" data-tree-explorer data-root="<?php echo esc_attr( $root ); ?>" data-mode="<?php echo esc_attr( $mode ); ?>">
 			<script type="application/json" data-tree-data><?php echo wp_json_encode( $data, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT ); ?></script>
 			<div class="familypedia-explorer__tools" hidden>
 				<label><?php esc_html_e( 'Find a person', 'family-wiki' ); ?> <select data-tree-search><option value=""><?php esc_html_e( 'Choose a person', 'family-wiki' ); ?></option></select></label>
