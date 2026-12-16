@@ -40,11 +40,11 @@ class Interactive_Tree {
 				<div class="familypedia-explorer__viewport" tabindex="0" aria-label="<?php esc_attr_e( 'Family tree. Scroll to explore; select a card for details.', 'family-wiki' ); ?>"><div class="familypedia-explorer__canvas"></div></div>
 				<aside class="familypedia-explorer__details" aria-label="<?php esc_attr_e( 'Person details', 'family-wiki' ); ?>" hidden></aside>
 			</div>
-			<template data-tree-labels data-parents="<?php esc_attr_e( 'Parents', 'family-wiki' ); ?>" data-children="<?php esc_attr_e( 'Children', 'family-wiki' ); ?>" data-partners="<?php esc_attr_e( 'Partners', 'family-wiki' ); ?>" data-center="<?php esc_attr_e( 'Center tree here', 'family-wiki' ); ?>" data-open="<?php esc_attr_e( 'Read story and full profile', 'family-wiki' ); ?>" data-close="<?php esc_attr_e( 'Close details', 'family-wiki' ); ?>" data-expand="<?php esc_attr_e( 'Show relatives', 'family-wiki' ); ?>" data-collapse="<?php esc_attr_e( 'Hide relatives', 'family-wiki' ); ?>"></template>
-			<details open data-tree-fallback><summary><?php esc_html_e( 'Descendant outline', 'family-wiki' ); ?></summary><?php
+			<template data-tree-labels data-parents="<?php esc_attr_e( 'Parents', 'family-wiki' ); ?>" data-children="<?php esc_attr_e( 'Children', 'family-wiki' ); ?>" data-partners="<?php esc_attr_e( 'Partners', 'family-wiki' ); ?>" data-center="<?php esc_attr_e( 'Center tree here', 'family-wiki' ); ?>" data-open="<?php esc_attr_e( 'Read story and full profile', 'family-wiki' ); ?>" data-close="<?php esc_attr_e( 'Close details', 'family-wiki' ); ?>" data-story="<?php esc_attr_e( 'Story', 'family-wiki' ); ?>" data-family="<?php esc_attr_e( 'Family', 'family-wiki' ); ?>"></template>
+			<div data-tree-fallback><?php
 			Tree::reset_expanded();
 			echo Tree::render_list( $root ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped by renderer.
-			?></details>
+			?></div>
 		</div>
 		<?php
 		return ob_get_clean();
