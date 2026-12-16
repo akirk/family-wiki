@@ -184,7 +184,7 @@ class App extends BaseApp {
 		$this->app->add_menu_item( 'all', __( 'All Pages', 'family-wiki' ), home_url( '/' . self::URL_PATH . '/all/' ) );
 		$this->app->add_menu_item( 'reunions', __( 'Reunions and visits', 'family-wiki' ), Reunion::url() );
 
-		$this->app->add_menu_item( 'tree', __( 'Family Tree', 'family-wiki' ), home_url( '/' . self::URL_PATH . '/tree/' ) );
+		$this->app->add_menu_item( 'interactive-tree', __( 'Family Tree', 'family-wiki' ), home_url( '/' . self::URL_PATH . '/interactive-tree/' ) );
 
 		if ( Calendar::is_calendar_enabled() ) {
 			$this->app->add_menu_item( 'calendar', __( 'Calendar', 'family-wiki' ), Calendar::get_calendar_url() );
