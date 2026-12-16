@@ -1,0 +1,244 @@
+/* Interactive cards are progressive enhancement; the outline works without JS. */
+( function () {
+	'use strict';
+	document.querySelectorAll( '[data-tree-explorer]' ).forEach( function ( explorer ) {
+		var people = JSON.parse( explorer.querySelector( '[data-tree-data]' ).textContent );
+		var labels = explorer.querySelector( '[data-tree-labels]' ).dataset;
+		var initial = String( explorer.dataset.root );
+		var root = initial;
+		var mode = explorer.dataset.mode;
+		var expanded = new Set();
+		var viewport = explorer.querySelector( '.familypedia-explorer__viewport' );
+		var canvas = explorer.querySelector( '.familypedia-explorer__canvas' );
+		var panel = explorer.querySelector( 'aside' );
+		var search = explorer.querySelector( '[data-tree-search]' );
+		var scale = 1;
+		var selected = root;
+		var positions = {};
+		var lastCard;
+
+		function element( tag, text, className ) {
+			var node = document.createElement( tag );
+			if ( text ) { node.textContent = text; }
+			if ( className ) { node.className = className; }
+			return node;
+		}
+		function button( text, action ) {
+			var node = element( 'button', text );
+			node.type = 'button';
+			node.addEventListener( 'click', action );
+			return node;
+		}
+		function ids( id, group ) {
+			return people[id][group].map( String ).filter( function ( key ) { return people[key]; } );
+		}
+		function treeLink( id, view ) {
+			var url = new URL( people[id].tree_url, window.location.href );
+			url.searchParams.set( 'tree_mode', view );
+			return url.href;
+		}
+		function center() {
+			var point = positions[root];
+			if ( point ) {
+				viewport.scrollLeft = ( point.x + 80 ) * scale - viewport.clientWidth / 2;
+				viewport.scrollTop = Math.max( 0, point.y * scale - 150 );
+			}
+		}
+		function details( id, card ) {
+			selected = id;
+			lastCard = card || lastCard;
+			canvas.querySelectorAll( '[data-person]' ).forEach( function ( node ) {
+				node.setAttribute( 'aria-pressed', String( node.dataset.person === id ) );
+			} );
+			panel.replaceChildren();
+			panel.hidden = false;
+			var header = element( 'header', '', 'familypedia-explorer__person-header' );
+			var close = button( '×', function () { panel.hidden = true; if ( lastCard && lastCard.isConnected ) { lastCard.focus(); } } );
+			close.setAttribute( 'aria-label', labels.close );
+			header.appendChild( close );
+			header.appendChild( element( 'h2', people[id].title ) );
+			header.appendChild( element( 'p', people[id].years ) );
+			var recenter = element( 'a', labels.center ); recenter.href = treeLink( id, 'children' ); header.appendChild( recenter );
+			panel.appendChild( header );
+			var body = element( 'div', '', 'familypedia-explorer__person-body' );
+			body.appendChild( element( 'h3', labels.story ) );
+			body.appendChild( element( 'p', people[id].story ) );
+			var link = element( 'a', labels.open ); link.href = people[id].url;
+			body.appendChild( link );
+			body.appendChild( element( 'h3', labels.family ) );
+			var family = element( 'dl' );
+			['parents', 'partners', 'children'].forEach( function ( group ) {
+				var ids = people[id][group].map( String ).filter( function ( key ) { return people[key]; } );
+				if ( ! ids.length ) { return; }
+				family.appendChild( element( 'dt', labels[group] ) );
+				var values = element( 'dd' );
+				ids.forEach( function ( key ) {
+					values.appendChild( button( people[key].title, function () { details( key ); } ) );
+					values.appendChild( element( 'small', people[key].years ) );
+				} );
+				family.appendChild( values );
+			} );
+			body.appendChild( family ); panel.appendChild( body );
+
+		}
+		function draw() {
+			// Each parent group owns its own columns. A person may appear in more
+			// than one group, so separate partnerships never share connector buses.
+			var units = [];
+			if ( mode === 'parents' && ids( root, 'parents' ).length ) {
+				var parents = ids( root, 'parents' );
+				var signature = parents.slice().sort().join( ',' );
+				var siblings = ids( parents[0], 'children' ).filter( function ( id ) {
+					return ids( id, 'parents' ).sort().join( ',' ) === signature;
+				} );
+				units.push( { parents: parents, children: siblings.includes( root ) ? siblings : [root] } );
+			} else {
+				var groups = {};
+				ids( root, 'children' ).forEach( function ( child ) {
+					var parents = ids( child, 'parents' ).filter( function ( id ) { return id !== root; } );
+					var key = parents.slice().sort().join( ',' );
+					if ( ! groups[key] ) { groups[key] = { parents: [root].concat( parents ), children: [] }; }
+					groups[key].children.push( child );
+				} );
+				units = Object.values( groups );
+				ids( root, 'partners' ).forEach( function ( partner ) {
+					if ( ! units.some( function ( unit ) { return unit.parents.includes( partner ); } ) ) { units.push( { parents: [root, partner], children: [] } ); }
+				} );
+				if ( ! units.length ) { units.push( { parents: [root], children: [] } ); }
+			}
+			function families( id ) {
+				var groups = {};
+				ids( id, 'children' ).forEach( function ( child ) {
+					var parents = ids( child, 'parents' ).filter( function ( parent ) { return parent !== id; } );
+					var key = parents.slice().sort().join( ',' );
+					if ( ! groups[key] ) { groups[key] = { parents: [id].concat( parents ), children: [] }; }
+					groups[key].children.push( child );
+				} );
+				return Object.values( groups );
+			}
+			function branch( id, direction, trail ) {
+				var repeated = trail.includes( id );
+				var next = trail.concat( id );
+				var open = ! repeated && expanded.has( id + ':' + direction );
+				var nodes;
+				if ( direction === 'children' && open ) {
+					nodes = families( id ).map( function ( unit ) {
+						var children = unit.children.flatMap( function ( child ) { return branch( child, direction, next ); } );
+						return { row: unit.parents, children: children, direction: direction, repeated: false };
+					} );
+				} else {
+					nodes = [{ row: [id], children: open ? ids( id, direction ).flatMap( function ( parent ) { return branch( parent, direction, next ); } ) : [], direction: direction, repeated: repeated }];
+				}
+				nodes.forEach( measure );
+				return nodes;
+			}
+			function measure( node ) {
+				node.width = Math.max( node.row.length * 200, node.children.reduce( function ( total, child ) { return total + child.width; }, 0 ) );
+				node.depth = 1 + Math.max( 0, ...node.children.map( function ( child ) { return child.depth; } ) );
+			}
+			units.forEach( function ( unit ) {
+				unit.above = unit.parents.flatMap( function ( id ) { return branch( id, 'parents', [] ); } );
+				unit.below = unit.children.flatMap( function ( id ) { return branch( id, 'children', unit.parents ); } );
+				unit.width = Math.max( ...[unit.above, unit.below].map( function ( nodes ) { return nodes.reduce( function ( total, node ) { return total + node.width; }, 0 ); } ) );
+			} );
+			var above = Math.max( 1, ...units.flatMap( function ( unit ) { return unit.above.map( function ( node ) { return node.depth; } ); } ) );
+			var below = Math.max( 1, ...units.flatMap( function ( unit ) { return unit.below.map( function ( node ) { return node.depth; } ); } ) );
+			var required = units.reduce( function ( total, unit ) { return total + unit.width + 80; }, 0 );
+			var width = Math.max( viewport.clientWidth / scale, required, 700 );
+			var height = ( above + below ) * 280 + 80;
+			canvas.replaceChildren();
+			canvas.style.width = width * scale + 'px'; canvas.style.height = height * scale + 'px';
+			var stage = element( 'div', '', 'familypedia-explorer__stage' );
+			stage.style.width = width + 'px'; stage.style.height = height + 'px'; stage.style.transform = 'scale(' + scale + ')';
+			canvas.appendChild( stage );
+			var svg = document.createElementNS( 'http://www.w3.org/2000/svg', 'svg' );
+			svg.setAttribute( 'width', width ); svg.setAttribute( 'height', height ); svg.setAttribute( 'aria-hidden', 'true' );
+			stage.appendChild( svg ); positions = {};
+			function path( d ) {
+				var line = document.createElementNS( svg.namespaceURI, 'path' ); line.setAttribute( 'd', d ); svg.appendChild( line );
+			}
+			function card( id, point, direction, repeated ) {
+				if ( ! positions[id] ) { positions[id] = point; }
+				var card = element( 'div', '', 'familypedia-explorer__card' );
+				card.style.left = point.x + 'px'; card.style.top = point.y + 'px';
+				var select = button( people[id].title, function () { details( id, select ); } );
+				select.dataset.person = id; select.setAttribute( 'aria-pressed', String( selected === id ) );
+				var initials = people[id].title.split( /\s+/ ).map( function ( word ) { return word[0]; } ).slice( 0, 2 ).join( '' );
+				select.prepend( element( 'span', initials, 'familypedia-explorer__avatar' ) );
+				card.appendChild( select ); card.appendChild( element( 'small', people[id].years ) ); stage.appendChild( card );
+				if ( repeated || ! ids( id, direction ).length ) { return; }
+				var key = id + ':' + direction;
+				var toggle = button( ( direction === 'parents' ? '↑ ' : '' ) + labels[direction] + ( expanded.has( key ) ? ' −' : ' +' ), function () {
+					var old = positions[id]; var left = viewport.scrollLeft; var top = viewport.scrollTop;
+					if ( expanded.has( key ) ) { expanded.delete( key ); } else { expanded.add( key ); }
+					draw();
+					viewport.scrollLeft = left + ( positions[id].x - old.x ) * scale;
+					viewport.scrollTop = top + ( positions[id].y - old.y ) * scale;
+					var replacement = canvas.querySelector( '[data-owner="' + id + '"][data-branch="' + direction + '"]' );
+					if ( replacement ) { replacement.focus( { preventScroll: true } ); }
+				} );
+				toggle.className = 'familypedia-explorer__branch'; toggle.dataset.owner = id; toggle.dataset.branch = direction;
+				toggle.setAttribute( 'aria-expanded', String( expanded.has( key ) ) );
+				toggle.style.left = point.x + 'px'; toggle.style.top = ( point.y + ( direction === 'parents' ? -29 : 168 ) ) + 'px'; stage.appendChild( toggle );
+			}
+			function bus( parents, children ) {
+				if ( ! parents.length || ! children.length ) { return; }
+								var y = children[0].y - 50;
+				parents.forEach( function ( point ) { path( 'M' + ( point.x + 80 ) + ',' + ( point.y + 155 ) + ' V' + y ); } );
+				var xs = parents.concat( children ).map( function ( point ) { return point.x + 80; } );
+				path( 'M' + Math.min( ...xs ) + ',' + y + ' H' + Math.max( ...xs ) );
+				children.forEach( function ( point ) { path( 'M' + ( point.x + 80 ) + ',' + y + ' V' + point.y ); } );
+			}
+			function forest( nodes, x, y, space ) {
+				var total = nodes.reduce( function ( sum, node ) { return sum + node.width; }, 0 );
+				var offset = x + ( space - total ) / 2;
+				return nodes.map( function ( node ) {
+					var points = node.row.map( function ( id, index ) {
+						var point = { x: offset + ( node.width - node.row.length * 200 ) / 2 + index * 200, y: y };
+						card( id, point, node.direction, node.repeated || index > 0 ); return point;
+					} );
+					if ( points.length > 1 ) { path( 'M' + ( points[0].x + 80 ) + ',' + ( y + 75 ) + ' H' + ( points[points.length - 1].x + 80 ) ); }
+					var outward = forest( node.children, offset, y + ( node.direction === 'parents' ? -280 : 280 ), node.width );
+					if ( node.direction === 'parents' ) { bus( outward, points ); } else { bus( points, outward ); }
+					offset += node.width;
+					return points[0];
+				} );
+			}
+			var offset = ( width - required ) / 2;
+			units.forEach( function ( unit ) {
+				var y = 55 + ( above - 1 ) * 280;
+				var parents = forest( unit.above, offset, y, unit.width );
+				var children = forest( unit.below, offset, y + 280, unit.width );
+				if ( parents.length > 1 ) { path( 'M' + ( parents[0].x + 80 ) + ',' + ( y + 75 ) + ' H' + ( parents[parents.length - 1].x + 80 ) ); }
+				bus( parents, children ); offset += unit.width + 80;
+			} );
+		}
+
+		Object.keys( people ).sort( function ( a, b ) { return people[a].title.localeCompare( people[b].title ); } ).forEach( function ( id ) {
+			var option = element( 'option', people[id].title ); option.value = id; search.appendChild( option );
+		} );
+		search.addEventListener( 'change', function () { if ( people[search.value] ) { window.location.assign( treeLink( search.value, 'children' ) ); } } );
+		explorer.querySelectorAll( '[data-tree-zoom]' ).forEach( function ( control ) {
+			control.addEventListener( 'click', function () { scale = Math.max( 0.4, Math.min( 1.6, scale + Number( control.dataset.treeZoom ) * 0.2 ) ); draw(); center(); } );
+		} );
+		explorer.querySelector( '[data-tree-reset]' ).addEventListener( 'click', function () { scale = 1; search.value = ''; panel.hidden = true; selected = initial; expanded.clear(); draw(); center(); } );
+		explorer.querySelector( '.familypedia-explorer__tools' ).hidden = false;
+		explorer.querySelector( '.familypedia-explorer__body' ).hidden = false;
+		explorer.querySelector( '[data-tree-fallback]' ).hidden = true;
+		var drag;
+		viewport.addEventListener( 'pointerdown', function ( event ) {
+			if ( event.button !== 0 || event.target.closest( 'button, a' ) ) { return; }
+			drag = { x: event.clientX, y: event.clientY, left: viewport.scrollLeft, top: viewport.scrollTop };
+			viewport.setPointerCapture( event.pointerId );
+		} );
+		viewport.addEventListener( 'pointermove', function ( event ) {
+			if ( drag ) { viewport.scrollLeft = drag.left - event.clientX + drag.x; viewport.scrollTop = drag.top - event.clientY + drag.y; }
+		} );
+		viewport.addEventListener( 'pointerup', function () { drag = null; } );
+		viewport.addEventListener( 'pointercancel', function () { drag = null; } );
+		draw(); center();
+		if ( typeof ResizeObserver !== 'undefined' ) {
+			new ResizeObserver( function () { draw(); center(); } ).observe( viewport );
+		}
+	} );
+}() );

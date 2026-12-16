@@ -130,7 +130,7 @@ require __DIR__ . '/partials/header.php';
 
 	<?php if ( isset( Tree::get_people()[ $familypedia_person->ID ] ) ) : ?>
 		<p class="familypedia-person__tree-link">
-			<a href="<?php echo esc_url( home_url( '/' . App::URL_PATH . '/tree/' . rawurlencode( $familypedia_person->post_name ) . '/' ) ); ?>"><?php esc_html_e( 'Show the descendant tree from here', 'family-wiki' ); ?></a>
+			<a href="<?php echo esc_url( home_url( '/' . App::URL_PATH . '/interactive-tree/' . Person::path( $familypedia_person ) . '/' ) ); ?>"><?php esc_html_e( 'Show the family tree from here', 'family-wiki' ); ?></a>
 		</p>
 	<?php endif; ?>
 </article>

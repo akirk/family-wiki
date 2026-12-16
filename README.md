@@ -21,6 +21,7 @@ Who is in that old photograph? How did your grandparents meet? What do you remem
 
 - **Put stories beside the facts.** Give each person a biography, portrait and structured family facts. Add related pages for the memories and stories that deserve more room.
 - **See how everyone connects.** Follow relationships between relatives and explore descendant trees to put names and generations in context.
+- **Explore connected family cards.** Family Tree links open the interactive view at `/familypedia/interactive-tree/`, or choose Interactive tree in the Family Tree block. Expand Parents and Children branches across generations, pan and zoom, and select a person for a short story and links to their family. The descendant outline remains available without JavaScript.
 - **Keep family occasions close.** Browse birthdays and wedding anniversaries in the calendar, and collect reunions and visits alongside the people who took part.
 - **Capture memories while you can.** Use guided interviews, notes and audio recordings to preserve your relatives' memories and turn their conversations into biographies.
 - **Build on research you already have.** Bring in an existing family tree, exchange discoveries with relatives using other genealogy tools, and take your biographies and stories with you through content exports.

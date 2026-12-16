@@ -152,6 +152,8 @@ class App extends BaseApp {
 		$this->app->route( 'interviews', 'interview-index.php' );
 		$this->app->route( 'new', 'edit.php' );
 		$this->app->route( 'new-page', 'edit-page.php' );
+		$this->app->route( 'interactive-tree', 'interactive-tree.php' );
+		$this->app->route( 'interactive-tree/(?P<person>.+)', 'interactive-tree.php', array( 'person' ) );
 		$this->app->route( 'tree', 'tree.php' );
 		$this->app->route( 'tree/(?P<person>.+)', 'tree.php', array( 'person' ) );
 		$this->app->route( Gedcom::URL_PATH, 'import-export.php' );
@@ -182,7 +184,7 @@ class App extends BaseApp {
 		$this->app->add_menu_item( 'all', __( 'All Pages', 'family-wiki' ), home_url( '/' . self::URL_PATH . '/all/' ) );
 		$this->app->add_menu_item( 'reunions', __( 'Reunions and visits', 'family-wiki' ), Reunion::url() );
 
-		$this->app->add_menu_item( 'tree', __( 'Family Tree', 'family-wiki' ), home_url( '/' . self::URL_PATH . '/tree/' ) );
+		$this->app->add_menu_item( 'interactive-tree', __( 'Family Tree', 'family-wiki' ), home_url( '/' . self::URL_PATH . '/interactive-tree/' ) );
 
 		if ( Calendar::is_calendar_enabled() ) {
 			$this->app->add_menu_item( 'calendar', __( 'Calendar', 'family-wiki' ), Calendar::get_calendar_url() );

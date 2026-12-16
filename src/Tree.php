@@ -58,7 +58,7 @@ class Tree {
 			array(
 				'api_version'     => 3,
 				'title'           => __( 'Family Tree', 'family-wiki' ),
-				'description'     => __( 'A descendant outline or family cards centered on one person.', 'family-wiki' ),
+				'description'     => __( 'A descendant outline, family cards or an interactive family tree.', 'family-wiki' ),
 				'category'        => 'widgets',
 				'icon'            => 'networking',
 				'editor_script'   => 'familypedia-tree-block',
@@ -179,6 +179,10 @@ class Tree {
 			return '<div ' . get_block_wrapper_attributes( array( 'class' => 'familypedia-tree' ) ) . '><p class="familypedia-tree__notice">'
 				. esc_html__( 'Family Tree: pick the person to start this branch from.', 'family-wiki' )
 				. '</p></div>';
+		}
+
+		if ( 'interactive' === $attributes['view'] ) {
+			return Interactive_Tree::render( $root, (bool) $attributes['showDates'] );
 		}
 
 		if ( 'cards' === $attributes['view'] ) {

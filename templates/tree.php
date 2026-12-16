@@ -29,6 +29,7 @@ Tree::reset_expanded();
 ?>
 
 <h1><?php echo esc_html( $familypedia_page_title ); ?></h1>
+<p><a href="<?php echo esc_url( home_url( '/' . App::URL_PATH . '/interactive-tree/' . ( $familypedia_root ? Person::path( $familypedia_root ) . '/' : '' ) ) ); ?>"><?php esc_html_e( 'Interactive tree', 'family-wiki' ); ?></a></p>
 
 <?php if ( $familypedia_root && isset( $familypedia_people[ $familypedia_root->ID ] ) ) : ?>
 	<p id="person-actions" class="familypedia-tree__intro">
@@ -44,6 +45,7 @@ Tree::reset_expanded();
 		require __DIR__ . '/partials/add-relative.php';
 		?>
 	<?php endif; ?>
+
 	<div class="familypedia-tree" data-family-descendants>
 		<?php
 		// Built from escaped parts.

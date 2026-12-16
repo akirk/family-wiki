@@ -23,7 +23,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 				<?php if ( Calendar::is_birthdays_enabled() ) : ?>
 					<a href="<?php echo esc_url( Calendar::get_birthdays_url() ); ?>"><?php esc_html_e( 'Birthdays', 'family-wiki' ); ?></a>
 				<?php endif; ?>
-				<a href="<?php echo esc_url( home_url( '/' . App::URL_PATH . '/tree/' ) ); ?>"><?php esc_html_e( 'Tree', 'family-wiki' ); ?></a>
+				<a href="<?php echo esc_url( home_url( '/' . App::URL_PATH . '/interactive-tree/' ) ); ?>"><?php esc_html_e( 'Tree', 'family-wiki' ); ?></a>
 				<?php if ( Editor::can_create() ) : ?>
 					<a href="<?php echo esc_url( home_url( '/' . App::URL_PATH . '/new/' ) ); ?>"><?php esc_html_e( 'Add Person', 'family-wiki' ); ?></a>
 				<?php endif; ?>
