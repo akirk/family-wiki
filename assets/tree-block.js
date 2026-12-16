@@ -44,7 +44,7 @@
 
 		return el( components.ComboboxControl, {
 			label: __( 'Start from', 'family-wiki' ),
-			help: props.view === 'cards'
+			help: props.view !== 'outline'
 				? __( 'Center the cards on this person, with their parents, spouses, siblings and children.', 'family-wiki' )
 				: __( 'The person this branch descends from. Their partner is added automatically.', 'family-wiki' ),
 			value: props.value || null,
@@ -56,7 +56,7 @@
 
 	blocks.registerBlockType( 'family-wiki/tree', {
 		title: __( 'Family Tree', 'family-wiki' ),
-		description: __( 'A descendant outline or family cards centered on one person.', 'family-wiki' ),
+		description: __( 'A descendant outline, family cards or an interactive family tree.', 'family-wiki' ),
 		icon: 'networking',
 		category: 'widgets',
 
@@ -85,13 +85,14 @@
 							label: __( 'View', 'family-wiki' ),
 							value: attributes.view || 'outline',
 							options: [
+								{ label: __( 'Interactive tree', 'family-wiki' ), value: 'interactive' },
 								{ label: __( 'Descendant outline', 'family-wiki' ), value: 'outline' },
 								{ label: __( 'Family cards — parents, spouses, siblings and children', 'family-wiki' ), value: 'cards' }
 							],
 							onChange: function ( value ) { setAttributes( { view: value } ); },
 							__nextHasNoMarginBottom: true
 						} ),
-						attributes.view !== 'cards' && el( components.RangeControl, {
+						( ! attributes.view || attributes.view === 'outline' ) && el( components.RangeControl, {
 							label: __( 'Maximum depth', 'family-wiki' ),
 							help: __( 'Generations to show. 0 shows all of them; deeper people get a link instead.', 'family-wiki' ),
 							value: attributes.maxDepth,
@@ -110,7 +111,7 @@
 							},
 							__nextHasNoMarginBottom: true
 						} ),
-						attributes.view !== 'cards' && el( components.ToggleControl, {
+						( ! attributes.view || attributes.view === 'outline' ) && el( components.ToggleControl, {
 							label: __( 'Expand fully', 'family-wiki' ),
 							help: __( 'Repeat people already shown by an earlier tree on this page instead of linking back to them.', 'family-wiki' ),
 							checked: !! attributes.expandFully,
