@@ -231,6 +231,38 @@ class Editor {
 		return $relative;
 	}
 
+	/** Share edited marriage rows, including removals, with editable spouses. */
+	private static function sync_marriages( $post_id, $previous, $marriages ) {
+		$spouses = array();
+		foreach ( array_merge( $previous, $marriages ) as $row ) {
+			if ( ! empty( $row['spouse'] ) ) {
+				$spouses[] = (int) $row['spouse'];
+			}
+		}
+		foreach ( array_unique( $spouses ) as $spouse ) {
+			if ( $spouse === $post_id || ! self::can_edit( $spouse ) ) {
+				continue;
+			}
+			// Bring legacy relationships into the list before adding a new row.
+			self::record_spouse( $spouse, $post_id );
+			$reverse = array();
+			foreach ( Person::field( 'marriages', $spouse ) as $row ) {
+				if ( empty( $row['spouse'] ) || (int) $row['spouse'] !== $post_id ) {
+					$reverse[] = $row;
+				}
+			}
+			foreach ( $marriages as $row ) {
+				if ( (int) $row['spouse'] === $spouse ) {
+					$row['spouse'] = $post_id;
+					$row['spouse_name'] = '';
+					$reverse[] = $row;
+				}
+			}
+			Person::update( 'marriages', $reverse, $spouse );
+			Main::flush_family_data_cache( $spouse );
+		}
+	}
+
 	/** Add a marriage without replacing details or hiding older spouse records. */
 	private static function record_spouse( $id, $spouse ) {
 		$rows = Person::field( 'marriages', $id );
@@ -432,6 +464,7 @@ class Editor {
 		}
 		Person::update( 'children', $children, $post_id );
 
+		$previous_marriages = Person::field( 'marriages', $post_id );
 		$marriages = array();
 		foreach ( self::post_marriages() as $row ) {
 			$spouse = self::resolve_form_relative( $row['spouse'], $post_id, $created );
@@ -452,8 +485,9 @@ class Editor {
 			);
 		}
 		Person::update( 'marriages', $marriages, $post_id );
+		self::sync_marriages( $post_id, $previous_marriages, $marriages );
 
-		// Only new stubs need reciprocal writes; existing people's facts stay intact.
+		// New parents and children also need reciprocal writes.
 		foreach ( $created as $relative ) {
 			foreach ( array(
 				'father' => 'Male',
@@ -470,16 +504,6 @@ class Editor {
 				if ( in_array( $sex, array( 'Male', 'Female' ), true ) ) {
 					Person::update( 'Male' === $sex ? 'father' : 'mother', $post_id, $relative );
 				}
-			}
-			$reverse = array();
-			foreach ( $marriages as $marriage ) {
-				if ( $relative === $marriage['spouse'] ) {
-					$marriage['spouse'] = $post_id;
-					$reverse[] = $marriage;
-				}
-			}
-			if ( $reverse ) {
-				Person::update( 'marriages', $reverse, $relative );
 			}
 			Main::flush_family_data_cache( $relative );
 		}
