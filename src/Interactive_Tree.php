@@ -16,14 +16,16 @@ class Interactive_Tree {
 		$data = array();
 		foreach ( $people as $id => $person ) {
 			$data[ $id ] = array(
-				'title'    => $person['title'],
-				'story'    => wp_trim_words( wp_strip_all_tags( strip_shortcodes( get_post_field( 'post_content', $id ) ) ), 90 ),
-				'url'      => $person['url'],
-				'tree_url' => home_url( '/' . App::URL_PATH . '/interactive-tree/' . Person::path( $id ) . '/' ),
-				'years'    => $show_dates ? trim( $person['birth'] . ( $person['death'] ? '–' . $person['death'] : '' ) ) : '',
-				'parents'  => $person['parents'],
-				'children' => $person['children'],
-				'partners' => array_values( array_filter( array_column( $person['partners'], 'id' ) ) ),
+				'title'         => $person['title'],
+				'sex'           => $person['sex'],
+				'relationships' => $person['partners'],
+				'story'         => wp_trim_words( wp_strip_all_tags( strip_shortcodes( get_post_field( 'post_content', $id ) ) ), 90 ),
+				'url'           => $person['url'],
+				'tree_url'      => home_url( '/' . App::URL_PATH . '/interactive-tree/' . Person::path( $id ) . '/' ),
+				'years'         => $show_dates ? trim( $person['birth'] . ( $person['death'] ? '–' . $person['death'] : '' ) ) : '',
+				'parents'       => $person['parents'],
+				'children'      => $person['children'],
+				'partners'      => array_values( array_filter( array_column( $person['partners'], 'id' ) ) ),
 			);
 		}
 		Tree::reset_expanded();
@@ -45,14 +47,24 @@ class Interactive_Tree {
 		$fallback = '<ul>';
 		foreach ( $family as $id => $person ) {
 			$data[ $id ] = array(
-				'title'     => $person[0],
-				'parents'   => $person[1],
-				'children'  => $person[2],
-				'partners'  => $person[3],
-				'years'     => '',
-				'story'     => '',
-				'url'       => '',
-				'tree_url'  => '',
+				'title'         => $person[0],
+				'parents'       => $person[1],
+				'children'      => $person[2],
+				'partners'      => $person[3],
+				'sex'           => '',
+				'relationships' => array_map(
+					static function ( $id ) {
+						return array(
+							'id'  => $id,
+							'wed' => false,
+						);
+					},
+					$person[3]
+				),
+				'years'         => '',
+				'story'         => '',
+				'url'           => '',
+				'tree_url'      => '',
 			);
 			$fallback .= '<li>' . esc_html( $person[0] ) . '</li>';
 		}
@@ -61,16 +73,54 @@ class Interactive_Tree {
 
 	/** Shared markup and assets for real and example trees. */
 	private static function render_data( $data, $root, $mode, $fallback, $example = false ) {
-		wp_enqueue_script( 'familypedia-interactive-tree', Assets::url( 'interactive-tree.js' ), array(), Assets::version( 'interactive-tree.js' ), true );
-		wp_app_enqueue_script( 'familypedia-interactive-tree', Assets::url( 'interactive-tree.js' ), array(), Assets::version( 'interactive-tree.js' ), true, App::URL_PATH );
+		$scripts = array(
+			'familypedia-kinship'          => array( 'lib/agentree/agentree.js', array() ),
+			'familypedia-related-model'    => array( 'related-model.js', array( 'familypedia-kinship' ) ),
+			'familypedia-related-view'     => array( 'related-view.js', array( 'familypedia-related-model' ) ),
+			'familypedia-interactive-tree' => array( 'interactive-tree.js', array( 'familypedia-related-view' ) ),
+		);
+		foreach ( $scripts as $handle => $script ) {
+			wp_enqueue_script( $handle, Assets::url( $script[0] ), $script[1], Assets::version( $script[0] ), true );
+			wp_app_enqueue_script( $handle, Assets::url( $script[0] ), $script[1], Assets::version( $script[0] ), true, App::URL_PATH );
+		}
+		$related_labels = array(
+			'title'                => __( 'How are they related?', 'family-wiki' ),
+			'first'                => __( 'First person', 'family-wiki' ),
+			'second'               => __( 'Second person', 'family-wiki' ),
+			'choose'               => __( 'Choose a person', 'family-wiki' ),
+			'close'                => __( 'Close', 'family-wiki' ),
+			'copy'                 => __( 'Copy link', 'family-wiki' ),
+			'copied'               => __( 'Link copied', 'family-wiki' ),
+			'link'                 => __( 'Link to these two people:', 'family-wiki' ),
+			'pick'                 => __( 'Choose two people to see how they are connected.', 'family-wiki' ),
+			'none'                 => __( 'No connection in the recorded family tree.', 'family-wiki' ),
+			'same'                 => __( 'This is the same person.', 'family-wiki' ),
+			// translators: %s: names of the recorded shared ancestors.
+			'ancestor'             => __( 'Shared ancestor: %s', 'family-wiki' ),
+			// translators: 1: generations from the first person, 2: generations from the second.
+			'generations'          => __( 'Generations to the shared ancestor: %1$s / %2$s.', 'family-wiki' ),
+			// translators: 1: parent name, 2: child name.
+			'parent_sentence'      => __( '%1$s is a parent of %2$s.', 'family-wiki' ),
+			// translators: 1: grandparent name, 2: grandchild name.
+			'grandparent_sentence' => __( '%1$s is a grandparent of %2$s.', 'family-wiki' ),
+			// translators: 1 and 2: names of the two siblings.
+			'sibling_sentence'     => __( '%1$s and %2$s are siblings.', 'family-wiki' ),
+			// translators: 1 and 2: names, 3: cousin degree, 4: number of generations removed.
+			'cousin_sentence'      => __( '%1$s and %2$s are cousins (degree %3$s, removed %4$s).', 'family-wiki' ),
+			'married'              => __( 'Married', 'family-wiki' ),
+			'partner'              => __( 'Partners / co-parents', 'family-wiki' ),
+			'connected'            => __( 'Connected through partners or marriages', 'family-wiki' ),
+		);
 		ob_start();
 		?>
 		<div class="familypedia-explorer" data-tree-explorer data-example="<?php echo $example ? 'true' : 'false'; ?>" data-root="<?php echo esc_attr( $root ); ?>" data-mode="<?php echo esc_attr( $mode ); ?>">
+			<script type="application/json" data-related-labels><?php echo wp_json_encode( $related_labels, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT ); ?></script>
 			<script type="application/json" data-tree-data><?php echo wp_json_encode( $data, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT ); ?></script>
 			<div class="familypedia-explorer__tools" hidden>
 				<label><?php esc_html_e( 'Find a person', 'family-wiki' ); ?> <select data-tree-search><option value=""><?php esc_html_e( 'Choose a person', 'family-wiki' ); ?></option></select></label>
 				<button type="button" data-tree-zoom="-1" aria-label="<?php esc_attr_e( 'Zoom out', 'family-wiki' ); ?>">−</button>
 				<button type="button" data-tree-zoom="1" aria-label="<?php esc_attr_e( 'Zoom in', 'family-wiki' ); ?>">+</button>
+				<button type="button" data-tree-related><?php esc_html_e( 'How are they related?', 'family-wiki' ); ?></button>
 				<button type="button" data-tree-reset><?php esc_html_e( 'Reset view', 'family-wiki' ); ?></button>
 			</div>
 			<div class="familypedia-explorer__body" hidden>
@@ -78,9 +128,11 @@ class Interactive_Tree {
 				<aside class="familypedia-explorer__details" aria-label="<?php esc_attr_e( 'Person details', 'family-wiki' ); ?>" hidden></aside>
 			</div>
 			<template data-tree-labels data-parents="<?php esc_attr_e( 'Parents', 'family-wiki' ); ?>" data-children="<?php esc_attr_e( 'Children', 'family-wiki' ); ?>" data-partners="<?php esc_attr_e( 'Partners', 'family-wiki' ); ?>" data-center="<?php esc_attr_e( 'Center tree here', 'family-wiki' ); ?>" data-open="<?php esc_attr_e( 'Read story and full profile', 'family-wiki' ); ?>" data-close="<?php esc_attr_e( 'Close details', 'family-wiki' ); ?>" data-story="<?php esc_attr_e( 'Story', 'family-wiki' ); ?>" data-family="<?php esc_attr_e( 'Family', 'family-wiki' ); ?>"></template>
-			<div data-tree-fallback><?php
+			<div data-tree-fallback>
+			<?php
 			echo $fallback; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped by renderer.
-			?></div>
+			?>
+			</div>
 		</div>
 		<?php
 		return ob_get_clean();

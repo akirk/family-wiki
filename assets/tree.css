@@ -338,3 +338,25 @@
 	.familypedia-explorer__details { flex: auto; min-width: 0; max-width: none; max-height: 420px; }
 	.familypedia-explorer__tools select { max-width: 100%; }
 }
+
+.familypedia-related { width: min(1000px, calc(100vw - 32px)); max-width: none; max-height: calc(100dvh - 32px); padding: 0; border: 1px solid #bac9c9; border-radius: 8px; background: #fff; color: #23383e; }
+.familypedia-related::backdrop { background: rgb(0 0 0 / 40%); }
+.familypedia-related[open] { display: flex; flex-direction: column; }
+.familypedia-related header { display: flex; align-items: center; flex-wrap: wrap; gap: .75rem; padding: 1rem; border-bottom: 1px solid #d5dfdf; }
+.familypedia-related h2 { flex: 1; margin: 0; font-size: 1.3rem; }
+.familypedia-related__pickers { display: flex; flex-wrap: wrap; gap: 1rem; padding: 1rem; }
+.familypedia-related__pickers label { flex: 1; min-width: 180px; }
+.familypedia-related__pickers select { display: block; width: 100%; max-width: 100%; margin-top: .3rem; font: inherit; }
+.familypedia-related__body { overflow: auto; padding: 1rem; min-height: 180px; }
+.familypedia-related__summary { margin-bottom: 1.5rem; }
+.familypedia-related__summary h3 { margin-top: 0; }
+.familypedia-related__chart { position: relative; margin: auto; }
+.familypedia-related__chart svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.familypedia-related__chart path { fill: none; stroke: #788b91; stroke-width: 1.6; }
+.familypedia-related__chart path.partnership { stroke-dasharray: 5 4; }
+.familypedia-related__card { position: absolute; box-sizing: border-box; width: 160px; height: 74px; padding: .5rem; text-align: left; border: 1px solid #bac9c9; border-top: 3px solid #527b72; border-radius: 4px; background: #f5f8f7; color: inherit; font: inherit; }
+.familypedia-related__card.is-endpoint { background: #e2eee9; border-color: #527b72; }
+.familypedia-related__card strong { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 13px; line-height: 1.2; }
+.familypedia-related__card small { display: block; font-size: 12px; }
+.familypedia-related__partnership { position: absolute; width: 150px; box-sizing: border-box; padding: 0 .4rem; text-align: center; font-size: 12px; }
+@media (max-width: 600px) { .familypedia-related { width: calc(100vw - 16px); max-height: calc(100dvh - 16px); } }

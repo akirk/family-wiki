@@ -18,6 +18,8 @@
 		var selected = root;
 		var positions = {};
 		var lastCard;
+		var related = window.FamilypediaRelatedView( explorer, people, function ( id ) { details( id ); } );
+		explorer.querySelector( '[data-tree-related]' ).addEventListener( 'click', function () { related( root ); } );
 
 		function element( tag, text, className ) {
 			var node = document.createElement( tag );
@@ -74,6 +76,7 @@
 			var recenter = example ? button( labels.center, function () { navigate( id ); } ) : element( 'a', labels.center );
 			if ( ! example ) { recenter.href = treeLink( id, 'children' ); }
 			header.appendChild( recenter );
+			header.appendChild( button( explorer.querySelector( '[data-tree-related]' ).textContent, function () { related( root, id ); } ) );
 			panel.appendChild( header );
 			var body = element( 'div', '', 'familypedia-explorer__person-body' );
 			if ( ! example ) {

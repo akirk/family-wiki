@@ -36,3 +36,8 @@ jobs:
           php tests/relatives.php
           php tests/stubs.php
           php tests/interviews.php
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Run related tree regressions
+        run: node --test tests/related-view.mjs
