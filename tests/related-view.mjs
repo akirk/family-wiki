@@ -44,3 +44,25 @@ test('one recorded parent gives a real ancestral path without inventing another 
  const self = engine.kinLayout(model, engine.kinStretches(model, a, a));
  assert.deepEqual(Array.from(self.cards, card => card.n.id), ['a']);
 });
+
+
+test('uncle and aunt summaries identify the older relative in either selection order', () => {
+ const model = window.FamilypediaRelatedModel({
+  grandparent: person('Grandparent'), parent: person('Parent', ['grandparent']),
+  uncle: person('Morgan', ['grandparent'], [], 'Male'),
+  aunt: person('Jo', ['grandparent'], [], 'Female'),
+  unknown: person('Sam', ['grandparent']), child: person('Robin', ['parent'])
+ });
+ const child = model.byId.get('child');
+ for (const [id, key, name] of [
+  ['uncle', 'uncle_sentence', 'Morgan'], ['aunt', 'aunt_sentence', 'Jo'],
+  ['unknown', 'avuncular_sentence', 'Sam']
+ ]) {
+  const relative = model.byId.get(id);
+  for (const [first, second] of [[relative, child], [child, relative]]) {
+   const summary = window.FamilypediaRelatedSummary(model, first, second);
+   assert.equal(summary.key, key);
+   assert.deepEqual(Array.from(summary.values).slice(0, 2), [name, 'Robin']);
+  }
+ }
+});

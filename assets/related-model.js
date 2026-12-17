@@ -1,6 +1,23 @@
 /* Adapt Familypedia's relationship index to the MIT-licensed Agentree engine. */
 ( function () {
 	'use strict';
+	// Return a translatable sentence key and its ordered substitution values.
+	window.FamilypediaRelatedSummary = function ( model, first, second ) {
+		var blood = model.blood( first, second );
+		if ( ! blood ) { return null; }
+		var key, names = [first.n, second.n];
+		if ( blood.a === 0 || blood.b === 0 ) {
+			var distance = Math.max( blood.a, blood.b );
+			key = distance === 1 ? 'parent_sentence' : distance === 2 ? 'grandparent_sentence' : null;
+			if ( blood.a > 0 ) { names.reverse(); }
+		} else if ( blood.a === 1 && blood.b === 1 ) { key = 'sibling_sentence'; }
+		else if ( ( blood.a === 1 && blood.b === 2 ) || ( blood.a === 2 && blood.b === 1 ) ) {
+			var older = blood.a === 1 ? first : second;
+			key = { m: 'uncle_sentence', f: 'aunt_sentence' }[model.sexOf( older )] || 'avuncular_sentence';
+			if ( older === second ) { names.reverse(); }
+		} else if ( blood.a > 1 && blood.b > 1 ) { key = 'cousin_sentence'; }
+		return key ? { key: key, values: names.concat( [Math.min( blood.a, blood.b ) - 1, Math.abs( blood.a - blood.b )] ) } : null;
+	};
 	window.FamilypediaRelatedModel = function ( people ) {
 		var families = new Map();
 		function family( ids ) {

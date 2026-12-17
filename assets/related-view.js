@@ -63,15 +63,10 @@
 			if ( a === b ) { summary.appendChild( node( 'h3', words.same ) ); }
 			else if ( stretches.length === 1 ) {
 				var blood = model.blood( first, second );
-				var sentence, names = [first.n, second.n];
-				if ( blood.a === 0 || blood.b === 0 ) {
-					var distance = Math.max( blood.a, blood.b );
-					sentence = distance === 1 ? words.parent_sentence : distance === 2 ? words.grandparent_sentence : '';
-					if ( blood.a > 0 ) { names.reverse(); }
-				} else if ( blood.a === 1 && blood.b === 1 ) { sentence = words.sibling_sentence; }
-				else if ( blood.a > 1 && blood.b > 1 ) { sentence = words.cousin_sentence; }
+				var relationship = window.FamilypediaRelatedSummary( model, first, second );
+				var sentence = relationship && words[relationship.key];
 				if ( sentence ) {
-					summary.appendChild( node( 'h3', format( sentence, names.concat( [Math.min( blood.a, blood.b ) - 1, Math.abs( blood.a - blood.b )] ) ) ) );
+					summary.appendChild( node( 'h3', format( sentence, relationship.values ) ) );
 				}
 				// Report the recorded common ancestor and distances, without guessing
 				// half-relationships when a second parent has not been recorded.

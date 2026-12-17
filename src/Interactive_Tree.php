@@ -103,6 +103,12 @@ class Interactive_Tree {
 			'parent_sentence'      => __( '%1$s is a parent of %2$s.', 'family-wiki' ),
 			// translators: 1: grandparent name, 2: grandchild name.
 			'grandparent_sentence' => __( '%1$s is a grandparent of %2$s.', 'family-wiki' ),
+			// translators: 1: uncle name, 2: niece or nephew name.
+			'uncle_sentence'       => __( '%1$s is an uncle of %2$s.', 'family-wiki' ),
+			// translators: 1: aunt name, 2: niece or nephew name.
+			'aunt_sentence'        => __( '%1$s is an aunt of %2$s.', 'family-wiki' ),
+			// translators: 1: aunt or uncle name (sex not recorded), 2: niece or nephew name.
+			'avuncular_sentence'   => __( '%1$s is an aunt or uncle of %2$s.', 'family-wiki' ),
 			// translators: 1 and 2: names of the two siblings.
 			'sibling_sentence'     => __( '%1$s and %2$s are siblings.', 'family-wiki' ),
 			// translators: 1 and 2: names, 3: cousin degree, 4: number of generations removed.
