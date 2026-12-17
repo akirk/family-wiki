@@ -214,4 +214,15 @@ namespace {
 	check( ! Person::field( 'is_stub', $existing ), 'Existing person is not changed to a stub' );
 
 	echo "Relative creation and stub checks passed.\n";
+	// Linking an existing spouse must share the details and keep other marriages.
+	$GLOBALS['people'] = array();
+	$GLOBALS['meta'] = array();
+	$partner = wp_insert_post( array( 'post_title' => 'Existing partner' ) );
+	$other = wp_insert_post( array( 'post_title' => 'Earlier spouse' ) );
+	Person::update( 'marriages', array( array( 'spouse' => $other, 'marriage_year' => '1980' ) ), $partner );
+	submit_person( array( 'marriages' => array( array( 'spouse' => 'Existing partner', 'relationship_type' => 'partnership', 'marriage_year' => '2000', 'ended_reason' => 'separated' ) ) ) );
+	$reverse = Person::field( 'marriages', $partner );
+	check( count( $reverse ) === 2, 'Existing spouse gains reciprocal marriage without losing earlier marriage' );
+	check( $reverse[0]['spouse'] === $other && $reverse[0]['marriage_year'] === '1980', 'Unrelated marriage details preserved' );
+	check( $reverse[1]['spouse'] === 3 && $reverse[1]['relationship_type'] === 'partnership' && $reverse[1]['marriage_year'] === '2000' && $reverse[1]['ended_reason'] === 'separated', 'Existing spouse receives shared relationship details' );
 }
