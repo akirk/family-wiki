@@ -67,6 +67,10 @@ Familypedia no longer requires Advanced Custom Fields (ACF). Migration preserves
 
 Back up your database, then open **Tools → Upgrade Familypedia** to review and select the people and related pages to move together. Ordinary pages you leave unselected stay on your WordPress site, and you can run the migration again later. Existing bio shortcodes and Family Wiki tree/calendar blocks continue to work. To undo a migration, restore your backup.
 
+### Credits
+
+Thanks to Paul Maiorana for [Agentree](https://github.com/pmaiorana/agentree), whose MIT-licensed relationship engine and chart layouts power Familypedia’s relationship diagrams and ancestor fan chart.
+
 ### Development
 
 Development happens on `main`. Dependencies in `vendor/` are ignored by Git; run `composer install --no-dev` before using a source checkout. For development checks, run `composer install` followed by `composer test`. The migration tests use an in-memory fixture and do not connect to WordPress or its database.
@@ -95,7 +99,7 @@ Every push to a source branch builds an installable `dist/<branch>` branch with 
 ## Changelog
 
 ### 2.1.0
-- Add an interactive family tree with expandable family cards, relationship diagrams and an ancestor fan chart.
+- Add an interactive family tree with expandable family cards, plus relationship diagrams and an ancestor fan chart powered by [Agentree](https://github.com/pmaiorana/agentree).
 - Connect your account to a person with “This is me” and explore how relatives are related to you.
 - Add a family history widget with filters for stub pages and portraits.
 - Improve homepage guidance, imported biographies, stub notices and review tools.
