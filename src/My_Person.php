@@ -192,6 +192,48 @@ class My_Person {
 			'parent/sibling/child'      => __( 'Your first cousin', 'family-wiki' ),
 			'parent/parent/child/child' => __( 'Your first cousin', 'family-wiki' ),
 		);
+		// A sibling step abbreviates going up to a shared parent and down again.
+		if ( ! isset( $labels[ $types ] ) && preg_match( '~^((?:parent/)+)(sibling/)?((?:child/)*child)$~', $types, $matches ) ) {
+			$up   = substr_count( $matches[1], 'parent' ) + ( empty( $matches[2] ) ? 0 : 1 );
+			$down = substr_count( $matches[3], 'child' ) + ( empty( $matches[2] ) ? 0 : 1 );
+			if ( min( $up, $down ) > 1 ) {
+				$degree = min( $up, $down ) - 1;
+				$names  = array(
+					1 => __( 'first cousin', 'family-wiki' ),
+					2 => __( 'second cousin', 'family-wiki' ),
+					3 => __( 'third cousin', 'family-wiki' ),
+					4 => __( 'fourth cousin', 'family-wiki' ),
+				);
+				/* translators: %s: cousin degree as a number. */
+				$term = $names[ $degree ] ?? sprintf( __( 'cousin of degree %s', 'family-wiki' ), $degree );
+				$removed = abs( $up - $down );
+				if ( 1 === $removed ) {
+					/* translators: %s: cousin relationship, such as first cousin. */
+					$term = sprintf( __( '%s once removed', 'family-wiki' ), $term );
+				} elseif ( 2 === $removed ) {
+					/* translators: %s: cousin relationship, such as first cousin. */
+					$term = sprintf( __( '%s twice removed', 'family-wiki' ), $term );
+				} elseif ( $removed ) {
+					/* translators: %1$s: cousin relationship, %2$s: generation difference. */
+					$term = sprintf( __( '%1$s %2$s times removed', 'family-wiki' ), $term, $removed );
+				}
+				if ( ! $reverse_perspective ) {
+					/* translators: %s: cousin relationship. */
+					return sprintf( __( 'Your %s', 'family-wiki' ), $term );
+				}
+				$reference_sex = Person::field( 'sex', $path[0]['id'] );
+				if ( 'Male' === $reference_sex ) {
+					/* translators: %s: cousin relationship. */
+					return sprintf( __( 'You are his %s', 'family-wiki' ), $term );
+				}
+				if ( 'Female' === $reference_sex ) {
+					/* translators: %s: cousin relationship. */
+					return sprintf( __( 'You are her %s', 'family-wiki' ), $term );
+				}
+				/* translators: %s: cousin relationship. */
+				return sprintf( __( 'You are their %s', 'family-wiki' ), $term );
+			}
+		}
 		$last       = $path ? $path[ count( $path ) - 1 ] : null;
 		$sex        = $last ? Person::field( 'sex', $last['id'] ) : '';
 		$sex_labels = array();

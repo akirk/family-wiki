@@ -29,6 +29,14 @@ check( My_Person::description( $path ) === 'Your first cousin', 'Cousin path has
 check( array_column( My_Person::connection( $partner, $me ), 'id' ) === array( $partner, $cousin, $aunt, $parent, $me ), 'One-sided parent, sibling and unmarried partner records work in reverse' );
 check( My_Person::connection( $me, $stranger ) === array(), 'Disconnected people return no connection despite graph cycles' );
 
+$cousin_child = wp_insert_post( array( 'post_title' => 'Cousin’s child' ) );
+Person::update( 'mother', $cousin, $cousin_child );
+$removed_path = My_Person::connection( $me, $cousin_child );
+check( My_Person::description( $removed_path ) === 'Your first cousin once removed', 'Cousin’s child is described as a first cousin once removed' );
+check( My_Person::description( My_Person::reverse_connection( $removed_path ) ) === 'Your first cousin once removed', 'Removal works in both generation directions' );
+Person::update( 'sex', 'Female', $cousin_child );
+check( My_Person::description( My_Person::reverse_connection( $removed_path ), true ) === 'You are her first cousin once removed', 'Removed cousin summary supports the reversed perspective' );
+
 // The label must use the destination person's sex, including on reverse paths.
 Person::update( 'sex', 'Female', $me );
 foreach ( array(
