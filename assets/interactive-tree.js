@@ -24,7 +24,19 @@
 		var positions = {};
 		var lastCard;
 		var related = window.FamilypediaRelatedView( explorer, people, function ( id ) { details( id ); } );
-		explorer.querySelector( '[data-tree-related]' ).addEventListener( 'click', function () { related( root, explorer.dataset.me && String( root ) !== explorer.dataset.me ? explorer.dataset.me : undefined ); } );
+		explorer.querySelector( '[data-tree-related]' ).addEventListener( 'click', function () { compare( root ); } );
+
+
+		function compare( id ) {
+			var me = explorer.dataset.me;
+			if ( me && people[me] && String( id ) !== me ) {
+				related( id, me );
+			} else if ( String( id ) !== String( root ) ) {
+				related( root, id );
+			} else {
+				related( id );
+			}
+		}
 
 		function element( tag, text, className ) {
 			var node = document.createElement( tag );
@@ -90,7 +102,7 @@
 			var actions = element( 'div', '', 'familypedia-explorer__person-actions' );
 			recenter.className = 'familypedia-button';
 			actions.appendChild( recenter );
-			var relatedButton = button( explorer.querySelector( '[data-tree-related]' ).textContent, function () { related( root, id ); } );
+			var relatedButton = button( explorer.querySelector( '[data-tree-related]' ).textContent, function () { compare( id ); } );
 			relatedButton.className = 'familypedia-button';
 			actions.appendChild( relatedButton );
 			header.appendChild( actions );
