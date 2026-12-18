@@ -1,0 +1,58 @@
+name: Deploy to WordPress.org
+
+on:
+  release:
+    types: [released]
+  workflow_dispatch:
+    inputs:
+      dry-run:
+        description: Build and diff against SVN without committing
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: wordpress-deployment
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    environment: production
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout release
+        uses: actions/checkout@v6
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          tools: composer
+
+      - name: Validate release version
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: php scripts/check-release-version.php
+
+      - name: Build release archive
+        run: |
+          mkdir -p build/family-wiki
+          git archive HEAD | tar -x -C build/family-wiki
+
+      - name: Install production dependencies
+        working-directory: build/family-wiki
+        run: composer install --no-dev --optimize-autoloader --no-interaction
+
+      - name: Deploy plugin and listing assets
+        uses: 10up/action-wordpress-plugin-deploy@stable
+        with:
+          dry-run: ${{ github.event_name == 'workflow_dispatch' && inputs.dry-run }}
+        env:
+          SVN_USERNAME: ${{ secrets.SVN_USERNAME }}
+          SVN_PASSWORD: ${{ secrets.SVN_PASSWORD }}
+          SLUG: family-wiki
+          VERSION: ${{ github.event.release.tag_name }}
+          BUILD_DIR: build/family-wiki
+          ASSETS_DIR: .wordpress-org
