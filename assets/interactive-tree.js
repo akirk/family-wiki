@@ -240,8 +240,8 @@
 			} );
 		}
 
-		Object.keys( people ).sort( function ( a, b ) { return people[a].title.localeCompare( people[b].title ); } ).forEach( function ( id ) {
-			var option = element( 'option', people[id].title ); option.value = id; search.appendChild( option );
+		Object.keys( people ).sort( function ( a, b ) { return ( people[a].picker_label || people[a].title ).localeCompare( people[b].picker_label || people[b].title ); } ).forEach( function ( id ) {
+			var option = element( 'option', people[id].picker_label || people[id].title ); option.value = id; search.appendChild( option );
 		} );
 		search.addEventListener( 'change', function () { if ( people[search.value] ) { navigate( search.value ); } } );
 		explorer.querySelectorAll( '[data-tree-zoom]' ).forEach( function ( control ) {

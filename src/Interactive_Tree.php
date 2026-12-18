@@ -17,6 +17,7 @@ class Interactive_Tree {
 		foreach ( $people as $id => $person ) {
 			$data[ $id ] = array(
 				'title'         => $person['title'],
+				'picker_label'  => Editor::label_for( $id ),
 				'sex'           => $person['sex'],
 				'relationships' => $person['partners'],
 				'story'         => wp_trim_words( wp_strip_all_tags( strip_shortcodes( get_post_field( 'post_content', $id ) ) ), 90 ),
