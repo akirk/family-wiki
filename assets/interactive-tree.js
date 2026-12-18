@@ -6,7 +6,8 @@
 		var labels = explorer.querySelector( '[data-tree-labels]' ).dataset;
 		var initial = String( explorer.dataset.root );
 		var root = initial;
-		var view = new URL( window.location.href ).searchParams.get( 'tree_view' ) === 'fan' ? 'fan' : 'cards';
+		var params = new URL( window.location.href ).searchParams;
+		var view = ( params.get( 'view' ) || params.get( 'tree_view' ) ) === 'fan' ? 'fan' : 'cards';
 		var viewControl = explorer.querySelector( '[data-tree-view]' );
 		viewControl.value = view;
 		var fanModel = window.FamilypediaRelatedModel( people );
@@ -24,7 +25,19 @@
 		var positions = {};
 		var lastCard;
 		var related = window.FamilypediaRelatedView( explorer, people, function ( id ) { details( id ); } );
-		explorer.querySelector( '[data-tree-related]' ).addEventListener( 'click', function () { related( root ); } );
+		explorer.querySelector( '[data-tree-related]' ).addEventListener( 'click', function () { compare( root ); } );
+
+
+		function compare( id ) {
+			var me = explorer.dataset.me;
+			if ( me && people[me] && String( id ) !== me ) {
+				related( id, me );
+			} else if ( String( id ) !== String( root ) ) {
+				related( root, id );
+			} else {
+				related( id );
+			}
+		}
 
 		function element( tag, text, className ) {
 			var node = document.createElement( tag );
@@ -41,10 +54,22 @@
 		function ids( id, group ) {
 			return people[id][group].map( String ).filter( function ( key ) { return people[key]; } );
 		}
+
+		function setTreeParams( url, id, direction ) {
+			['tree_mode', 'tree_view', 'mode', 'view'].forEach( function ( key ) { url.searchParams.delete( key ); } );
+			if ( direction === 'parents' && people[id].children.length ) { url.searchParams.set( 'mode', 'parents' ); }
+			if ( viewControl.value === 'fan' ) { url.searchParams.set( 'view', 'fan' ); }
+		}
+		function syncViewUrl() {
+			if ( example || document.querySelector( '[data-tree-explorer]' ) !== explorer || ! /\/interactive-tree(?:\/|$)/.test( window.location.pathname ) ) { return; }
+			var url = new URL( window.location.href );
+			setTreeParams( url, root, mode );
+			history.replaceState( null, '', url.href );
+		}
+
 		function treeLink( id, direction ) {
 			var url = new URL( people[id].tree_url, window.location.href );
-			url.searchParams.set( 'tree_mode', direction );
-			url.searchParams.set( 'tree_view', viewControl.value );
+			setTreeParams( url, id, direction );
 			return url.href;
 		}
 		function navigate( id ) {
@@ -90,7 +115,7 @@
 			var actions = element( 'div', '', 'familypedia-explorer__person-actions' );
 			recenter.className = 'familypedia-button';
 			actions.appendChild( recenter );
-			var relatedButton = button( explorer.querySelector( '[data-tree-related]' ).textContent, function () { related( root, id ); } );
+			var relatedButton = button( explorer.querySelector( '[data-tree-related]' ).textContent, function () { compare( id ); } );
 			relatedButton.className = 'familypedia-button';
 			actions.appendChild( relatedButton );
 			header.appendChild( actions );
@@ -281,7 +306,8 @@
 			} );
 		}
 
-		viewControl.addEventListener( 'change', function () { view = viewControl.value; scale = 1; draw(); center(); } );
+		syncViewUrl();
+		viewControl.addEventListener( 'change', function () { view = viewControl.value; syncViewUrl(); scale = 1; draw(); center(); } );
 
 		Object.keys( people ).sort( function ( a, b ) { return ( people[a].picker_label || people[a].title ).localeCompare( people[b].picker_label || people[b].title ); } ).forEach( function ( id ) {
 			var option = element( 'option', people[id].picker_label || people[id].title ); option.value = id; search.appendChild( option );

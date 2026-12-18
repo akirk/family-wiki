@@ -50,15 +50,21 @@ $familypedia_content = Links::filter_content( $familypedia_content );
 
 // Render blocks before wp_head() so their styles and script module imports
 // are available when WordPress prints the head, including the image lightbox.
+wp_app_enqueue_script( 'familypedia-my-person', Assets::url( 'my-person.js' ), array(), Assets::version( 'my-person.js' ), true, App::URL_PATH );
 require __DIR__ . '/partials/header.php';
 ?>
 
 <article class="familypedia-person">
 	<header id="person-actions" class="familypedia-person__header">
 		<h1><?php echo esc_html( $familypedia_title ); ?></h1>
+		<div class="familypedia-person__actions">
+		<?php if ( My_Person::is_person( $familypedia_person->ID ) ) : ?>
+			<?php require __DIR__ . '/partials/my-person.php'; ?>
+		<?php endif; ?>
 		<?php if ( Editor::can_edit( $familypedia_person->ID ) ) : ?>
 			<a class="familypedia-person__edit" href="<?php echo esc_url( Interview::edit_url( $familypedia_person ) ); ?>"><?php esc_html_e( 'Edit', 'family-wiki' ); ?></a>
 		<?php endif; ?>
+		</div>
 	</header>
 
 	<?php if ( ! Wiki_Page::is_page( $familypedia_person ) && Person::field( 'is_stub', $familypedia_person->ID ) ) : ?>

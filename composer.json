@@ -36,6 +36,7 @@
             "php tests/reunion-highlights.php",
             "php tests/settings.php",
             "php tests/relatives.php",
+            "php tests/my-person.php",
             "php tests/stubs.php",
             "php tests/interviews.php",
             "@phpcs"

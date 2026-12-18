@@ -49,7 +49,14 @@
 				var option = node( 'option', people[id].picker_label || people[id].title );
 				option.value = id; input.appendChild( option );
 			} );
-			input.addEventListener( 'change', draw ); label.appendChild( input ); pickers.appendChild( label ); return input;
+			input.addEventListener( 'change', draw ); label.appendChild( input );
+			if ( explorer.dataset.me && people[explorer.dataset.me] ) {
+				var me = button( words.me, function () { input.value = explorer.dataset.me; draw(); } );
+				me.className = 'familypedia-related__me';
+				me.setAttribute( 'aria-label', words.use_me );
+				label.appendChild( me );
+			}
+			pickers.appendChild( label ); return input;
 		} );
 		var swap = button( '', function () {
 			var first = selects[0].value; selects[0].value = selects[1].value; selects[1].value = first; draw();

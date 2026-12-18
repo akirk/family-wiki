@@ -1,6 +1,6 @@
 <?php
 /**
- * Administrator settings inside the Familypedia app.
+ * Personal and administrator settings inside the Familypedia app.
  *
  * @package Familypedia
  */
@@ -12,7 +12,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 $familypedia_page_title = __( 'Settings', 'family-wiki' );
-if ( ! current_user_can( 'manage_options' ) ) {
+if ( ! current_user_can( 'edit_others_pages' ) ) {
 	status_header( 403 );
 	require __DIR__ . '/partials/header.php';
 	?>
@@ -26,5 +26,11 @@ if ( ! current_user_can( 'manage_options' ) ) {
 wp_app_enqueue_style( 'familypedia-settings', Assets::url( 'settings.css' ), array(), Assets::version( 'settings.css' ), App::URL_PATH );
 wp_app_enqueue_script( 'familypedia-settings', Assets::url( 'settings.js' ), array(), Assets::version( 'settings.js' ), true, App::URL_PATH );
 require __DIR__ . '/partials/header.php';
-( new Settings() )->render_page();
+?>
+<h1><?php esc_html_e( 'Settings', 'family-wiki' ); ?></h1>
+<?php
+require __DIR__ . '/partials/my-person-settings.php';
+if ( current_user_can( 'manage_options' ) ) {
+	( new Settings() )->render_page();
+}
 require __DIR__ . '/partials/footer.php';

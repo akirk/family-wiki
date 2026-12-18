@@ -110,7 +110,7 @@ class Settings {
 		$is_multisite  = function_exists( 'is_multisite' ) && is_multisite();
 		?>
 		<div class="familypedia-settings">
-			<h1><?php esc_html_e( 'Familypedia Settings', 'family-wiki' ); ?></h1>
+			<h2><?php esc_html_e( 'Wiki settings', 'family-wiki' ); ?></h2>
 			<form method="post" action="<?php echo esc_url( self::url() ); ?>">
 				<?php
 				wp_nonce_field( 'familypedia_save_settings' );

@@ -12,6 +12,7 @@ class Main {
 	public function __construct() {
 		new Ai_Assistant();
 		new Person();
+		new My_Person();
 		new Bio();
 		new Calendar();
 		new Editor();
