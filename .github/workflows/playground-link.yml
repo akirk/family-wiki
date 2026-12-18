@@ -1,4 +1,4 @@
-name: Add Playground link
+name: Add Playground links
 
 on:
   pull_request:
@@ -12,7 +12,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: playground-link-${{ github.event_name }}-${{ github.ref_name || github.event.ref || github.event.pull_request.head.ref }}
+  group: playground-link-${{ github.event_name }}-${{ github.event.pull_request.number || github.event.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -26,42 +26,97 @@ jobs:
       - name: Add Playground link to PR description
         uses: actions/github-script@v9
         env:
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           HEAD_REF: ${{ github.event.pull_request.head.ref }}
         with:
           script: |
+            const headRepo = process.env.HEAD_REPO;
+            const headSha = process.env.HEAD_SHA;
+            const [headOwner, headName] = headRepo.split('/');
+            const repoUrl = `https://github.com/${context.repo.owner}/${context.repo.repo}`;
+            const headUrl = `https://github.com/${headRepo}`;
+
+            const getJsonFile = async (path) => {
+              const response = await github.rest.repos.getContent({
+                owner: headOwner,
+                repo: headName,
+                path,
+                ref: headSha,
+              });
+
+              if (Array.isArray(response.data) || response.data.type !== 'file' || !response.data.content) {
+                throw new Error(`${path} is not a file`);
+              }
+
+              return JSON.parse(Buffer.from(response.data.content, response.data.encoding || 'base64').toString('utf8'));
+            };
+
+            const pointPluginAtPr = (blueprint) => {
+              const copy = JSON.parse(JSON.stringify(blueprint));
+              for (const step of copy.steps || []) {
+                const pluginData = step.pluginData || {};
+                if (
+                  step.step === 'installPlugin' &&
+                  pluginData.resource === 'git:directory' &&
+                  pluginData.url === repoUrl
+                ) {
+                  pluginData.url = headUrl;
+                  pluginData.ref = `dist/${process.env.HEAD_REF}`;
+                  pluginData.refType = 'branch';
+                }
+              }
+              return copy;
+            };
+
+            const blueprint = pointPluginAtPr(await getJsonFile('blueprint.json'));
+            const minimizeBlueprint = (data) => {
+              const copy = JSON.parse(JSON.stringify(data));
+              delete copy.$schema;
+              delete copy.meta;
+              return copy;
+            };
+            const playgroundUrl = (data) => {
+              const dataUrl = `data:application/json;base64,${Buffer.from(JSON.stringify(minimizeBlueprint(data))).toString('base64')}`;
+              return `https://playground.wordpress.net/?blueprint-url=${encodeURIComponent(dataUrl)}`;
+            };
+            const links = [`[Try this PR](${playgroundUrl(blueprint)})`];
+
+            try {
+              const demo = await getJsonFile('demo.json');
+              links.push(`[Try with demo data](${playgroundUrl(pointPluginAtPr(demo))})`);
+            } catch (error) {
+              if (error.status !== 404) {
+                throw error;
+              }
+            }
+
             const markerStart = '<!-- playground-link:start -->';
             const markerEnd = '<!-- playground-link:end -->';
-            const markerPattern = /<!-- (?:[a-z0-9-]+-)?playground-link:start -->[\s\S]*?<!-- (?:[a-z0-9-]+-)?playground-link:end -->/;
-            const { owner, repo } = context.repo;
-            const pull_number = context.issue.number;
-            const headRef = `dist/${process.env.HEAD_REF}`;
-            const currentBody = context.payload.pull_request.body || '';
-            // An explicit empty directory keeps slashes inside the branch name.
-            const playgroundUrl = `https://akirk.github.io/playground-step-library/?redir=1&step[0]=installPlugin&url[0]=github.com/${owner}/${repo}/tree/${headRef}//&step[1]=setLandingPage&landingPage[1]=/familypedia/`;
             const playgroundSection = [
               markerStart,
-              '## Test this PR in WordPress Playground',
+              '## WordPress Playground',
               '',
-              'You can test this pull request directly in WordPress Playground:',
-              '',
-              `[Launch WordPress Playground](${playgroundUrl})`,
-              '',
-              'This will install and activate the plugin with the changes from this PR.',
+              `Test this PR in WordPress Playground: ${links.join(' · ')}`,
               markerEnd,
             ].join('\n');
 
-            const body = markerPattern.test(currentBody)
-              ? currentBody.replace(markerPattern, playgroundSection)
-              : [currentBody.trimEnd(), playgroundSection].filter(Boolean).join('\n\n');
+            const { owner, repo } = context.repo;
+            const pull_number = context.issue.number;
+            const currentBody = context.payload.pull_request.body || '';
+            // Matches any current or historical marker in this family (e.g. a stale
+            // "demo-playground-link" block from before links were consolidated), so
+            // every run leaves exactly one section behind, however many existed before.
+            const existingSections = /<!-- (?:[a-z0-9-]+-)?playground-link:start -->[\s\S]*?<!-- (?:[a-z0-9-]+-)?playground-link:end -->/g;
+            const withoutSections = currentBody.replace(existingSections, '').replace(/\n{3,}/g, '\n\n').trim();
+            const body = [withoutSections, playgroundSection].filter(Boolean).join('\n\n');
 
-            if (body !== currentBody) {
-              await github.rest.pulls.update({
-                owner,
-                repo,
-                pull_number,
-                body,
-              });
-            }
+            await github.rest.pulls.update({
+              owner,
+              repo,
+              pull_number,
+              body,
+            });
 
   remove-stale-pr-links:
     if: github.event_name == 'delete' && github.event.ref_type == 'branch'
