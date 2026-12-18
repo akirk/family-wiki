@@ -15,6 +15,7 @@ class Main {
 		new My_Person();
 		new Bio();
 		new Calendar();
+		new Contact();
 		new Editor();
 		new Front_Page();
 		new Gedcom();

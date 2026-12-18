@@ -144,6 +144,7 @@ class App extends BaseApp {
 	protected function setup_routes(): void {
 		$this->app->route( '', 'index.php' );
 		$this->app->route( 'all', 'all.php' );
+		$this->app->route( 'contacts', 'contacts.php' );
 		$this->app->route( 'reunions', 'reunions.php' );
 		$this->app->route( 'reunions/(?P<reunion_id>[0-9]+)/edit', 'edit-reunion.php', array( 'reunion_id' ) );
 		$this->app->route( 'new-reunion', 'edit-reunion.php' );
@@ -182,6 +183,7 @@ class App extends BaseApp {
 
 	protected function setup_menu(): void {
 		$this->app->add_menu_item( 'all', __( 'All Pages', 'family-wiki' ), home_url( '/' . self::URL_PATH . '/all/' ) );
+		$this->app->add_menu_item( 'contacts', __( 'Contacts', 'family-wiki' ), Contact::url() );
 		$this->app->add_menu_item( 'reunions', __( 'Reunions and visits', 'family-wiki' ), Reunion::url() );
 
 		$this->app->add_menu_item( 'interactive-tree', __( 'Family Tree', 'family-wiki' ), home_url( '/' . self::URL_PATH . '/interactive-tree/' ) );

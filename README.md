@@ -134,3 +134,9 @@ Every push to a source branch builds an installable `dist/<branch>` branch with 
 
 ### 1.0.0
 - Initial version
+
+### Contact details
+
+Add a **Contact** block to a person’s page for addresses, phone numbers, email, links and notes. Its contents are ordinary paragraphs and lists, with no required fields or format rules. Select existing paragraphs and choose the Contact transform to wrap them.
+
+**Contacts** in the app menu lists contact blocks from published person pages in name order. Search by name or any contact text. Changes on the person’s page appear in the directory automatically. The directory uses the app’s family access requirement and excludes password-protected pages until unlocked.

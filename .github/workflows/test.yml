@@ -33,6 +33,7 @@ jobs:
           php tests/reunions.php
           php tests/reunion-highlights.php
           php tests/settings.php
+          php tests/contacts.php
           php tests/relatives.php
           php tests/my-person.php
           php tests/stubs.php
