@@ -10,6 +10,12 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 $familypedia_root = App::routed_person();
+if ( ! $familypedia_root ) {
+	$familypedia_me = My_Person::get();
+	if ( $familypedia_me && isset( Tree::get_people()[ $familypedia_me ] ) ) {
+		$familypedia_root = get_post( $familypedia_me );
+	}
+}
 $familypedia_root_id = $familypedia_root ? $familypedia_root->ID : Tree::default_root();
 $familypedia_page_title = __( 'Interactive family tree', 'family-wiki' );
 $familypedia_tree_workspace = true;

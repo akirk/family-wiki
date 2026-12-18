@@ -87,6 +87,8 @@ class Interactive_Tree {
 		}
 		$related_labels = array(
 			'title'                                 => __( 'How are they related?', 'family-wiki' ),
+			'me'                                    => __( 'Me', 'family-wiki' ),
+			'use_me'                                => __( 'Use my person page', 'family-wiki' ),
 			'first'                                 => __( 'First person', 'family-wiki' ),
 			'second'                                => __( 'Second person', 'family-wiki' ),
 			'choose_tree'                           => __( 'Choose in tree', 'family-wiki' ),
@@ -197,9 +199,11 @@ class Interactive_Tree {
 			'partner'                               => __( 'Partners / co-parents', 'family-wiki' ),
 			'connected'                             => __( 'Connected through partners or marriages', 'family-wiki' ),
 		);
+		$me = ! $example && is_user_logged_in() && current_user_can( 'edit_others_pages' ) ? My_Person::get() : 0;
+		$me = $me && isset( $data[ $me ] ) ? $me : 0;
 		ob_start();
 		?>
-		<div class="familypedia-explorer" data-tree-explorer data-example="<?php echo $example ? 'true' : 'false'; ?>" data-root="<?php echo esc_attr( $root ); ?>" data-mode="<?php echo esc_attr( $mode ); ?>">
+		<div class="familypedia-explorer" data-tree-explorer data-me="<?php echo esc_attr( $me ); ?>" data-example="<?php echo $example ? 'true' : 'false'; ?>" data-root="<?php echo esc_attr( $root ); ?>" data-mode="<?php echo esc_attr( $mode ); ?>">
 			<script type="application/json" data-related-labels><?php echo wp_json_encode( $related_labels, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT ); ?></script>
 			<script type="application/json" data-tree-data><?php echo wp_json_encode( $data, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT ); ?></script>
 			<div class="familypedia-explorer__tools" hidden>

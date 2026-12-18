@@ -211,7 +211,7 @@ class App extends BaseApp {
 			$this->app->add_menu_item( 'import-export', __( 'Import / Export', 'family-wiki' ), Gedcom::get_page_url(), $manage_args );
 			$manage_args = array();
 		}
-		if ( current_user_can( 'manage_options' ) ) {
+		if ( current_user_can( 'edit_others_pages' ) ) {
 			$this->app->add_menu_item( 'settings', __( 'Settings', 'family-wiki' ), Settings::url(), $manage_args );
 		}
 	}

@@ -405,3 +405,26 @@ body.familypedia .familypedia-explorer__tools select,
 .familypedia-fan text { fill: currentColor; text-anchor: middle; pointer-events: none; }
 .familypedia-fan .fan-t { pointer-events: none; }
 .familypedia-fan .b { font-weight: 600; }
+
+.familypedia-related__pickers label {
+	position: relative;
+}
+
+.familypedia-related__me {
+	background: none;
+	border: 0;
+	color: var(--familypedia-primary);
+	cursor: pointer;
+	font: inherit;
+	font-size: 0.8rem;
+	padding: 0;
+	position: absolute;
+	right: 0;
+	text-decoration: underline;
+	top: 0;
+}
+
+.familypedia-related__me:focus-visible {
+	outline: 2px solid var(--familypedia-focus);
+	outline-offset: 2px;
+}

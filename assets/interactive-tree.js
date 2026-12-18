@@ -24,7 +24,7 @@
 		var positions = {};
 		var lastCard;
 		var related = window.FamilypediaRelatedView( explorer, people, function ( id ) { details( id ); } );
-		explorer.querySelector( '[data-tree-related]' ).addEventListener( 'click', function () { related( root ); } );
+		explorer.querySelector( '[data-tree-related]' ).addEventListener( 'click', function () { related( root, explorer.dataset.me && String( root ) !== explorer.dataset.me ? explorer.dataset.me : undefined ); } );
 
 		function element( tag, text, className ) {
 			var node = document.createElement( tag );
