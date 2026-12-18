@@ -49,7 +49,9 @@ class My_Person {
 			global $wpdb;
 			$users = get_users(
 				array(
+					// phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- Only runs on explicit identity selection; checks one matching account, never on page views.
 					'meta_key'   => $wpdb->get_blog_prefix() . self::OPTION,
+					// phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value -- The selected person ID is required to detect an existing account connection; limited to one ID.
 					'meta_value' => $id,
 					'exclude'    => array( get_current_user_id() ),
 					'number'     => 1,
