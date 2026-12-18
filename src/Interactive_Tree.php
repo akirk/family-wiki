@@ -171,8 +171,26 @@ class Interactive_Tree {
 			'avuncular_sentence'                    => __( '%1$s is an aunt or uncle of %2$s.', 'family-wiki' ),
 			// translators: 1 and 2: names of the two siblings.
 			'sibling_sentence'                      => __( '%1$s and %2$s are siblings.', 'family-wiki' ),
-			// translators: 1 and 2: names, 3: cousin degree, 4: number of generations removed.
-			'cousin_sentence'                       => __( '%1$s and %2$s are cousins (degree %3$s, removed %4$s).', 'family-wiki' ),
+			// translators: 1 and 2: names, 3: cousin phrase such as "first cousins", 4: generations removed.
+			'cousin_sentence'                       => __( '%1$s and %2$s are %3$s.', 'family-wiki' ),
+			// translators: 1 and 2: names, 3: cousin phrase such as "first cousins", 4: generations removed.
+			'cousin_once_sentence'                  => __( '%1$s and %2$s are %3$s once removed.', 'family-wiki' ),
+			// translators: 1 and 2: names, 3: cousin phrase such as "first cousins", 4: generations removed.
+			'cousin_twice_sentence'                 => __( '%1$s and %2$s are %3$s twice removed.', 'family-wiki' ),
+			// translators: 1 and 2: names, 3: cousin phrase such as "first cousins", 4: generations removed.
+			'cousin_removed_sentence'               => __( '%1$s and %2$s are %3$s, %4$s generations removed.', 'family-wiki' ),
+			'cousin_degree_1'                       => __( 'first cousins', 'family-wiki' ),
+			'cousin_degree_2'                       => __( 'second cousins', 'family-wiki' ),
+			'cousin_degree_3'                       => __( 'third cousins', 'family-wiki' ),
+			'cousin_degree_4'                       => __( 'fourth cousins', 'family-wiki' ),
+			'cousin_degree_5'                       => __( 'fifth cousins', 'family-wiki' ),
+			'cousin_degree_6'                       => __( 'sixth cousins', 'family-wiki' ),
+			'cousin_degree_7'                       => __( 'seventh cousins', 'family-wiki' ),
+			'cousin_degree_8'                       => __( 'eighth cousins', 'family-wiki' ),
+			'cousin_degree_9'                       => __( 'ninth cousins', 'family-wiki' ),
+			'cousin_degree_10'                      => __( 'tenth cousins', 'family-wiki' ),
+			// translators: %s: cousin degree beyond tenth cousins.
+			'cousin_degree'                         => __( 'cousins of degree %s', 'family-wiki' ),
 			'married'                               => __( 'Married', 'family-wiki' ),
 			'partner'                               => __( 'Partners / co-parents', 'family-wiki' ),
 			'connected'                             => __( 'Connected through partners or marriages', 'family-wiki' ),

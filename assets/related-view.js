@@ -91,6 +91,10 @@
 				var blood = model.blood( first, second );
 				var relationship = window.FamilypediaRelatedSummary( model, first, second );
 				var sentence = relationship && words[relationship.key];
+				if ( sentence && relationship.key.indexOf( 'cousin_' ) === 0 ) {
+					var degree = relationship.values[2];
+					relationship.values[2] = words['cousin_degree_' + degree] || format( words.cousin_degree, [degree] );
+				}
 				if ( sentence ) {
 					summary.appendChild( node( 'h3', format( sentence, relationship.values ) ) );
 				}

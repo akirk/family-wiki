@@ -20,7 +20,10 @@
 			var older = blood.a === 1 ? first : second;
 			key = { m: 'uncle_sentence', f: 'aunt_sentence' }[model.sexOf( older )] || 'avuncular_sentence';
 			if ( older === second ) { names.reverse(); }
-		} else if ( blood.a > 1 && blood.b > 1 ) { key = 'cousin_sentence'; }
+		} else if ( blood.a > 1 && blood.b > 1 ) {
+			var removed = Math.abs( blood.a - blood.b );
+			key = removed === 0 ? 'cousin_sentence' : removed === 1 ? 'cousin_once_sentence' : removed === 2 ? 'cousin_twice_sentence' : 'cousin_removed_sentence';
+		}
 		return key ? { key: key, values: names.concat( [Math.min( blood.a, blood.b ) - 1, Math.abs( blood.a - blood.b )] ) } : null;
 	};
 	window.FamilypediaRelatedModel = function ( people ) {

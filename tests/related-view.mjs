@@ -90,3 +90,24 @@ test('direct ancestors and descendants retain sex and generation depth in both d
   assert.deepEqual(Array.from(reverse.values), ['Younger', 'Older', greats]);
  }
 });
+
+
+test('cousin summaries distinguish once, twice and more generations removed', () => {
+ const model = window.FamilypediaRelatedModel({
+  g: person('Shared grandparent'), p: person('First parent', ['g']), q: person('Second parent', ['g']),
+  a: person('First cousin', ['p']), b: person('Other cousin', ['q']),
+  c: person('Once removed', ['b']), d: person('Twice removed', ['c']), e: person('Three times removed', ['d'])
+ });
+ const first = model.byId.get('a');
+ for (const [id, key, removed] of [
+  ['b', 'cousin_sentence', 0], ['c', 'cousin_once_sentence', 1],
+  ['d', 'cousin_twice_sentence', 2], ['e', 'cousin_removed_sentence', 3]
+ ]) {
+  const other = model.byId.get(id);
+  for (const [a, b] of [[first, other], [other, first]]) {
+   const summary = window.FamilypediaRelatedSummary(model, a, b);
+   assert.equal(summary.key, key);
+   assert.deepEqual(Array.from(summary.values).slice(2), [1, removed]);
+  }
+ }
+});
