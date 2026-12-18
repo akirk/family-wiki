@@ -1509,3 +1509,18 @@ body.familypedia .familypedia-reunion-filter .familypedia-button {
 	outline: 2px solid var(--familypedia-focus);
 	outline-offset: 2px;
 }
+
+/* Contact details remain ordinary text, shared with the directory. */
+.familypedia-contacts {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+	gap: 1.5rem;
+	margin-top: 1.5rem;
+}
+.familypedia-contact-entry {
+	border: 1px solid #ddd;
+	border-radius: 6px;
+	padding: 1rem;
+	overflow-wrap: anywhere;
+}
+.familypedia-contact-entry h2 { margin-top: 0; }
