@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 
 const window = {};
-for (const path of ['lib/agentree/agentree.js', 'related-model.js']) {
+for (const path of ['lib/agentree/agentree.js', 'related-model.js', 'lib/agentree/fan.js']) {
  runInNewContext(readFileSync(new URL('../assets/' + path, import.meta.url), 'utf8'), { window });
 }
 const engine = window.FamilypediaKinship;
@@ -110,4 +110,33 @@ test('cousin summaries distinguish once, twice and more generations removed', ()
    assert.deepEqual(Array.from(summary.values).slice(2), [1, removed]);
   }
  }
+});
+
+
+test('fan chart keeps parent sides, missing wedges, dates and escaped names', () => {
+ const model = window.FamilypediaRelatedModel({
+  1: person('Child <&>', [3, 2]),
+  2: person('Father', [], [], 'Male'),
+  3: person('Mother', [4], [], 'Female'),
+  4: person('Grandmother', [], [], 'Female')
+ });
+ model.byId.get('1').years = '1980–2020';
+ const chart = window.FamilypediaFan.drawFan(model, model.byId.get('1'));
+ assert.deepEqual(Array.from(chart.slots.filter(s => s.g === 1), s => s.n.id), ['2', '3']);
+ assert.deepEqual(Array.from(chart.slots.filter(s => s.g === 2), s => s.n && s.n.id), [null, null, null, '4']);
+ assert.match(chart.svg, /Child &lt;&amp;&gt;/);
+ assert.match(chart.svg, /1980–2020/);
+ assert.equal(chart.svg.includes('Child <&>'), false);
+ assert.equal(/NaN|Infinity/.test(chart.svg), false);
+});
+
+test('fan chart stops cyclic ancestry and retains ancestors shared by different branches', () => {
+ const model = window.FamilypediaRelatedModel({
+  1: person('Root', [2,3]), 2: person('Left', [4]),
+  3: person('Right', [4]), 4: person('Shared', [1])
+ });
+ const chart = window.FamilypediaFan.drawFan(model, model.byId.get('1'));
+ assert.equal(chart.slots.filter(s => s.n && s.n.id === '4').length, 2);
+ assert.equal(Math.max(...chart.slots.map(s => s.g)), 3);
+ assert.equal(/NaN|Infinity/.test(chart.svg), false);
 });
