@@ -72,8 +72,7 @@ class Contact {
 		return preg_replace_callback(
 			'~(<!-- wp:heading\b[^>]*-->.*?<!-- /wp:heading -->)((?:\s*<!-- wp:paragraph\b[^>]*-->.*?<!-- /wp:paragraph -->)+)~s',
 			function ( $section ) {
-				$heading = trim( html_entity_decode( strip_tags( $section[1] ), ENT_QUOTES, 'UTF-8' ) );
-				if ( ! preg_match( '/^(Contact Details|Kontaktdaten)$/iu', $heading ) ) {
+				if ( ! preg_match( '~^<!-- wp:heading\b[^>]*-->\s*<h([1-6])\b[^>]*>\s*(Contact Details|Kontaktdaten)\s*</h\1>\s*<!-- /wp:heading -->$~iu', $section[1] ) ) {
 					return $section[0];
 				}
 				return '<!-- wp:family-wiki/contact -->' . "\n" . '<div class="wp-block-family-wiki-contact">' . $section[0] . '</div>' . "\n" . '<!-- /wp:family-wiki/contact -->';
