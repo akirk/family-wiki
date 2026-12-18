@@ -10,6 +10,15 @@
 		dialog.setAttribute( 'aria-label', words.title );
 		var previousHash = '';
 		var linkHash = '';
+		var pendingFirst = null;
+		var picking = node( 'div', '', 'familypedia-related__picking' );
+		picking.hidden = true;
+		picking.setAttribute( 'role', 'status' );
+		picking.appendChild( node( 'span', words.pick_tree ) );
+		picking.appendChild( button( words.cancel, function () {
+			var first = pendingFirst; pendingFirst = null; picking.hidden = true; open( first, selects[1].value );
+		} ) );
+		explorer.querySelector( '.familypedia-explorer__body' ).before( picking );
 		function node( tag, text, className ) {
 			var result = document.createElement( tag );
 			if ( text ) { result.textContent = text; }
@@ -17,7 +26,7 @@
 			return result;
 		}
 		function button( text, action ) {
-			var result = node( 'button', text ); result.type = 'button'; result.addEventListener( 'click', action ); return result;
+			var result = node( 'button', text, 'familypedia-button' ); result.type = 'button'; result.addEventListener( 'click', action ); return result;
 		}
 		var heading = node( 'header' );
 		heading.appendChild( node( 'h2', words.title ) );
@@ -42,6 +51,23 @@
 			} );
 			input.addEventListener( 'change', draw ); label.appendChild( input ); pickers.appendChild( label ); return input;
 		} );
+		var swap = button( '', function () {
+			var first = selects[0].value; selects[0].value = selects[1].value; selects[1].value = first; draw();
+		} );
+		swap.setAttribute( 'aria-label', words.swap ); swap.title = words.swap;
+		var swapIcon = document.createElementNS( 'http://www.w3.org/2000/svg', 'svg' );
+		swapIcon.setAttribute( 'viewBox', '0 0 24 24' ); swapIcon.setAttribute( 'aria-hidden', 'true' );
+		var arrows = document.createElementNS( swapIcon.namespaceURI, 'path' );
+		arrows.setAttribute( 'd', 'M4 7h16m-4-4 4 4-4 4M20 17H4m4-4-4 4 4 4' );
+		swapIcon.appendChild( arrows ); swap.appendChild( swapIcon );
+		pickers.insertBefore( swap, pickers.children[1] );
+		var chooseTree = button( words.choose_tree, function () {
+			pendingFirst = selects[0].value || explorer.dataset.root;
+			picking.hidden = false; dialog.close();
+			if ( window.location.hash === linkHash ) { history.replaceState( null, '', window.location.pathname + window.location.search + previousHash ); }
+			explorer.querySelector( '.familypedia-explorer__viewport' ).focus();
+		} );
+		pickers.appendChild( chooseTree );
 		dialog.appendChild( pickers );
 		var body = node( 'div', '', 'familypedia-related__body' );
 		var summary = node( 'div', '', 'familypedia-related__summary' ); summary.setAttribute( 'aria-live', 'polite' );
@@ -111,13 +137,14 @@
 			body.scrollTo( 0, 0 );
 		}
 		function open( a, b ) {
+			pendingFirst = null; picking.hidden = true;
 			if ( ! model ) { model = window.FamilypediaRelatedModel( people ); }
 			if ( ! dialog.open ) { previousHash = window.location.hash; dialog.showModal(); }
 			selects[0].value = people[a] ? a : ''; selects[1].value = people[b] ? b : ''; draw();
 			selects[b ? 0 : 1].focus();
 		}
 		dialog.addEventListener( 'close', function () {
-			if ( window.location.hash === linkHash ) { history.replaceState( null, '', window.location.pathname + window.location.search + previousHash ); }
+			if ( ! dialog.open && window.location.hash === linkHash ) { history.replaceState( null, '', window.location.pathname + window.location.search + previousHash ); }
 		} );
 		function route() {
 			if ( ! /^#related\//.test( window.location.hash ) ) { if ( dialog.open ) { dialog.close(); } return; }
@@ -129,6 +156,10 @@
 		}
 		// A shared link belongs to the first explorer when a page embeds several.
 		if ( document.querySelector( '[data-tree-explorer]' ) === explorer ) { window.addEventListener( 'hashchange', route ); route(); }
+		open.pickPerson = function ( id ) {
+			if ( pendingFirst === null ) { return false; }
+			open( pendingFirst, id ); return true;
+		};
 		return open;
 	};
 }() );

@@ -8,8 +8,13 @@
 		var key, names = [first.n, second.n];
 		if ( blood.a === 0 || blood.b === 0 ) {
 			var distance = Math.max( blood.a, blood.b );
-			key = distance === 1 ? 'parent_sentence' : distance === 2 ? 'grandparent_sentence' : null;
-			if ( blood.a > 0 ) { names.reverse(); }
+			if ( ! distance ) { return null; }
+			var ancestor = blood.a === 0;
+			var sex = model.sexOf( first );
+			var terms = distance === 1 ? ( ancestor ? { m: 'father', f: 'mother', u: 'parent' } : { m: 'son', f: 'daughter', u: 'child' } ) :
+				( ancestor ? { m: 'grandfather', f: 'grandmother', u: 'grandparent' } : { m: 'grandson', f: 'granddaughter', u: 'grandchild' } );
+			var prefix = distance <= 2 ? '' : distance === 3 ? 'great_' : distance === 4 ? 'great_great_' : 'numbered_great_';
+			return { key: prefix + terms[sex] + '_sentence', values: names.concat( [distance - 2] ) };
 		} else if ( blood.a === 1 && blood.b === 1 ) { key = 'sibling_sentence'; }
 		else if ( ( blood.a === 1 && blood.b === 2 ) || ( blood.a === 2 && blood.b === 1 ) ) {
 			var older = blood.a === 1 ? first : second;

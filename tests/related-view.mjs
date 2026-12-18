@@ -66,3 +66,27 @@ test('uncle and aunt summaries identify the older relative in either selection o
   }
  }
 });
+
+
+test('direct ancestors and descendants retain sex and generation depth in both directions', () => {
+ for (const [distance, sex, ancestorKey, descendantKey, greats] of [
+  [1, 'Male', 'father_sentence', 'son_sentence', -1],
+  [2, 'Male', 'grandfather_sentence', 'grandson_sentence', 0],
+  [2, 'Female', 'grandmother_sentence', 'granddaughter_sentence', 0],
+  [2, 'Unknown', 'grandparent_sentence', 'grandchild_sentence', 0],
+  [3, 'Male', 'great_grandfather_sentence', 'great_grandson_sentence', 1],
+  [4, 'Female', 'great_great_grandmother_sentence', 'great_great_granddaughter_sentence', 2],
+  [6, 'Unknown', 'numbered_great_grandparent_sentence', 'numbered_great_grandchild_sentence', 4]
+ ]) {
+  const people = { 0: person('Older', [], [], sex) };
+  for (let i = 1; i <= distance; i++) people[i] = person(i === distance ? 'Younger' : 'Generation ' + i, [i - 1], [], sex);
+  const model = window.FamilypediaRelatedModel(people);
+  const older = model.byId.get('0'), younger = model.byId.get(String(distance));
+  const forward = window.FamilypediaRelatedSummary(model, older, younger);
+  const reverse = window.FamilypediaRelatedSummary(model, younger, older);
+  assert.equal(forward.key, ancestorKey);
+  assert.equal(reverse.key, descendantKey);
+  assert.deepEqual(Array.from(forward.values), ['Older', 'Younger', greats]);
+  assert.deepEqual(Array.from(reverse.values), ['Younger', 'Older', greats]);
+ }
+});
