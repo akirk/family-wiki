@@ -381,3 +381,27 @@ body.familypedia .familypedia-explorer__tools select,
 
 .familypedia-related__pickers button svg { width: 1.15rem; height: 1.15rem; position: static; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .familypedia-related__pickers button path { fill: none; stroke: currentColor; stroke-width: 1.8; }
+
+/* Agentree fan geometry, using the explorer's existing scroll and zoom controls. */
+.familypedia-fan {
+	--s0: #d3e8f4;
+	--s1: #d6e8d0;
+	--s2: #f4dfbb;
+	--s3: #e6d7ef;
+	--s4: #f3d4d7;
+	--s5: #cce8e2;
+	--s6: #e9e5bc;
+	--s7: #d8dcef;
+	display: block;
+	color: #23383e;
+}
+.familypedia-explorer svg.familypedia-fan { pointer-events: auto; }
+.familypedia-fan .fan-p { cursor: pointer; outline: none; }
+.familypedia-fan .fan-p path, .familypedia-fan .fan-p circle { fill: var(--c, #d3e8f4); stroke: #fff; stroke-width: 1.5; }
+.familypedia-fan .fan-gap { fill: #eef2f1; stroke: #bac9c8; stroke-width: 1; }
+.familypedia-fan .fan-p:hover path, .familypedia-fan .fan-p:hover circle,
+.familypedia-fan .fan-p:focus path, .familypedia-fan .fan-p:focus circle,
+.familypedia-fan [aria-pressed="true"] path, .familypedia-fan [aria-pressed="true"] circle { stroke: #23383e; stroke-width: 3; }
+.familypedia-fan text { fill: currentColor; text-anchor: middle; pointer-events: none; }
+.familypedia-fan .fan-t { pointer-events: none; }
+.familypedia-fan .b { font-weight: 600; }

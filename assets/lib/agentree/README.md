@@ -10,3 +10,9 @@ To regenerate: `python3 assets/lib/agentree/build.py`.
 
 The relationship chart geometry in `assets/related-view.js` also adapts
 `viewer/connectview.js` from the same commit, under the included MIT license.
+
+`fan.js` adapts `viewer/fan.js` from the same commit, retaining its wedge geometry,
+name layout and parent ordering. It uses Familypedia's dates and omits upstream
+relationship captions. Traversal stops at cycles, 40 generations, or 10,000 slots.
+The interactive tree supplies navigation, zoom, accessible selection and translated
+unknown-parent labels.
