@@ -174,8 +174,75 @@ class My_Person {
 		return $reverse;
 	}
 
+	/** Name both people for direct ancestry beyond grandparents. */
+	private static function ancestry_sentence( $path ) {
+		$steps = array_column( array_slice( $path, 1 ), 'relationship' );
+		$depth = count( $steps );
+		if ( $depth < 3 || 1 !== count( array_unique( $steps ) ) || ! in_array( $steps[0], array( 'parent', 'child' ), true ) ) {
+			return '';
+		}
+		$subject = $path[ count( $path ) - 1 ]['id'];
+		$sex = Person::field( 'sex', $subject );
+		$key = $steps[0] . '/' . ( in_array( $sex, array( 'Male', 'Female' ), true ) ? $sex : 'Unknown' );
+		$sentences = array(
+			'parent/Male'    => array(
+				/* translators: 1: subject name, 2: reference person's name, 3: number of greats. */
+				__( '%1$s is a great-grandfather of %2$s.', 'family-wiki' ),
+				/* translators: 1: subject name, 2: reference person's name, 3: number of greats. */
+				__( '%1$s is a great-great-grandfather of %2$s.', 'family-wiki' ),
+				/* translators: 1: subject name, 2: reference person's name, 3: number of greats. */
+				__( '%1$s is a %3$s-times-great-grandfather of %2$s.', 'family-wiki' ),
+			),
+			'parent/Female'  => array(
+				/* translators: 1: subject name, 2: reference person's name, 3: number of greats. */
+				__( '%1$s is a great-grandmother of %2$s.', 'family-wiki' ),
+				/* translators: 1: subject name, 2: reference person's name, 3: number of greats. */
+				__( '%1$s is a great-great-grandmother of %2$s.', 'family-wiki' ),
+				/* translators: 1: subject name, 2: reference person's name, 3: number of greats. */
+				__( '%1$s is a %3$s-times-great-grandmother of %2$s.', 'family-wiki' ),
+			),
+			'parent/Unknown' => array(
+				/* translators: 1: subject name, 2: reference person's name, 3: number of greats. */
+				__( '%1$s is a great-grandparent of %2$s.', 'family-wiki' ),
+				/* translators: 1: subject name, 2: reference person's name, 3: number of greats. */
+				__( '%1$s is a great-great-grandparent of %2$s.', 'family-wiki' ),
+				/* translators: 1: subject name, 2: reference person's name, 3: number of greats. */
+				__( '%1$s is a %3$s-times-great-grandparent of %2$s.', 'family-wiki' ),
+			),
+			'child/Male'     => array(
+				/* translators: 1: subject name, 2: reference person's name, 3: number of greats. */
+				__( '%1$s is a great-grandson of %2$s.', 'family-wiki' ),
+				/* translators: 1: subject name, 2: reference person's name, 3: number of greats. */
+				__( '%1$s is a great-great-grandson of %2$s.', 'family-wiki' ),
+				/* translators: 1: subject name, 2: reference person's name, 3: number of greats. */
+				__( '%1$s is a %3$s-times-great-grandson of %2$s.', 'family-wiki' ),
+			),
+			'child/Female'   => array(
+				/* translators: 1: subject name, 2: reference person's name, 3: number of greats. */
+				__( '%1$s is a great-granddaughter of %2$s.', 'family-wiki' ),
+				/* translators: 1: subject name, 2: reference person's name, 3: number of greats. */
+				__( '%1$s is a great-great-granddaughter of %2$s.', 'family-wiki' ),
+				/* translators: 1: subject name, 2: reference person's name, 3: number of greats. */
+				__( '%1$s is a %3$s-times-great-granddaughter of %2$s.', 'family-wiki' ),
+			),
+			'child/Unknown'  => array(
+				/* translators: 1: subject name, 2: reference person's name, 3: number of greats. */
+				__( '%1$s is a great-grandchild of %2$s.', 'family-wiki' ),
+				/* translators: 1: subject name, 2: reference person's name, 3: number of greats. */
+				__( '%1$s is a great-great-grandchild of %2$s.', 'family-wiki' ),
+				/* translators: 1: subject name, 2: reference person's name, 3: number of greats. */
+				__( '%1$s is a %3$s-times-great-grandchild of %2$s.', 'family-wiki' ),
+			),
+		);
+		return sprintf( $sentences[ $key ][ min( $depth - 3, 2 ) ], get_the_title( $subject ), get_the_title( $path[0]['id'] ), $depth - 2 );
+	}
+
 	/** A concise label when the path unambiguously describes a common relationship. */
 	public static function description( $path, $reverse_perspective = false ) {
+		$ancestry = self::ancestry_sentence( $path );
+		if ( $ancestry ) {
+			return $ancestry;
+		}
 		$types  = implode( '/', array_column( array_slice( $path, 1 ), 'relationship' ) );
 		$labels = array(
 			'parent'                    => __( 'Your parent', 'family-wiki' ),
