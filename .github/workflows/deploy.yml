@@ -36,6 +36,12 @@ jobs:
           RELEASE_TAG: ${{ github.event.release.tag_name }}
         run: php scripts/check-release-version.php
 
+      - name: Resolve deployment version
+        id: deployment-version
+        run: |
+          version=$(php -r '$s = file_get_contents("README.md"); if (!preg_match("/Stable tag:\\s*([0-9.]+)/", $s, $m)) { exit(1); } echo $m[1];')
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
       - name: Build release archive
         run: |
           mkdir -p build/family-wiki
@@ -53,6 +59,6 @@ jobs:
           SVN_USERNAME: ${{ secrets.SVN_USERNAME }}
           SVN_PASSWORD: ${{ secrets.SVN_PASSWORD }}
           SLUG: family-wiki
-          VERSION: ${{ github.event.release.tag_name }}
+          VERSION: ${{ steps.deployment-version.outputs.version }}
           BUILD_DIR: build/family-wiki
           ASSETS_DIR: .wordpress-org
