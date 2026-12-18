@@ -27,6 +27,7 @@ if ( 'publish' !== $familypedia_person->post_status && ! Editor::can_edit( $fami
 
 $familypedia_facts_id = Infobox::facts_post_id_for( $familypedia_person->ID );
 $familypedia_title    = Infobox::title_with_parent( get_the_title( $familypedia_person ), $familypedia_person->ID );
+$familypedia_is_stub  = ! Wiki_Page::is_page( $familypedia_person ) && Person::field( 'is_stub', $familypedia_person->ID );
 
 $familypedia_page_title = $familypedia_title;
 
@@ -67,9 +68,6 @@ require __DIR__ . '/partials/header.php';
 		</div>
 	</header>
 
-	<?php if ( ! Wiki_Page::is_page( $familypedia_person ) && Person::field( 'is_stub', $familypedia_person->ID ) ) : ?>
-		<p class="familypedia-person__stub"><span class="familypedia-stub-badge"><?php esc_html_e( 'Stub', 'family-wiki' ); ?></span> <?php esc_html_e( 'This person needs more information. Uncheck the stub box in the facts editor when complete.', 'family-wiki' ); ?></p>
-	<?php endif; ?>
 	<?php if ( ! Wiki_Page::is_page( $familypedia_person ) && Editor::can_edit( $familypedia_person->ID ) && Editor::can_create() ) : ?>
 		<?php require __DIR__ . '/partials/add-relative.php'; ?>
 	<?php endif; ?>
@@ -91,11 +89,14 @@ require __DIR__ . '/partials/header.php';
 	<?php endif; ?>
 
 	<div class="familypedia-person__content">
+		<?php if ( $familypedia_is_stub ) : ?>
+			<p class="familypedia-person__stub"><span class="familypedia-stub-badge"><?php esc_html_e( 'Stub', 'family-wiki' ); ?></span> <?php esc_html_e( 'This person needs more information. Uncheck the stub box in the facts editor when complete.', 'family-wiki' ); ?></p>
+		<?php endif; ?>
 		<?php
 		if ( trim( $familypedia_content ) ) {
 			// Already through the_content filters, as in any theme template.
 			echo $familypedia_content; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-		} else {
+		} elseif ( ! $familypedia_is_stub ) {
 			?>
 			<p class="familypedia-person__empty">
 				<?php
