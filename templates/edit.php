@@ -101,7 +101,7 @@ $familypedia_value = function ( $field ) use ( $familypedia_id ) {
 <h1><?php echo esc_html( $familypedia_page_title ); ?></h1>
 
 <datalist id="familypedia-people-list">
-	<?php foreach ( Editor::person_labels() as $familypedia_label ) : ?>
+	<?php foreach ( Editor::person_labels( $familypedia_id ) as $familypedia_label ) : ?>
 		<option value="<?php echo esc_attr( $familypedia_label ); ?>"></option>
 	<?php endforeach; ?>
 </datalist>

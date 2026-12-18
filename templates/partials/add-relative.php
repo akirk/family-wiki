@@ -22,7 +22,7 @@ wp_app_enqueue_script( 'familypedia-family-entry', Assets::url( 'family-entry.js
 		<?php endif; ?>
 		<input type="hidden" name="person_id" value="<?php echo esc_attr( $familypedia_person->ID ); ?>" />
 		<datalist id="relative-people">
-			<?php foreach ( Editor::person_labels() as $familypedia_label ) : ?>
+			<?php foreach ( Editor::person_labels( $familypedia_person->ID ) as $familypedia_label ) : ?>
 				<option value="<?php echo esc_attr( $familypedia_label ); ?>"></option>
 			<?php endforeach; ?>
 		</datalist>

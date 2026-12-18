@@ -209,9 +209,46 @@ namespace {
 	$GLOBALS['people'] = array();
 	$GLOBALS['meta'] = array();
 	$existing = wp_insert_post( array( 'post_title' => 'Existing Parent' ) );
-	submit_person( array( 'create_relative_stubs' => '1', 'father' => 'Existing Parent', 'children' => array( 'Alex Kirk' ) ) );
-	check( count( $GLOBALS['people'] ) === 2 && Person::field( 'father', 2 )->ID === $existing, 'Existing person reused and self-reference does not create a duplicate' );
+	submit_person( array( 'create_relative_stubs' => '1', 'father' => 'Existing Parent' ) );
+	check( count( $GLOBALS['people'] ) === 2 && Person::field( 'father', 2 )->ID === $existing, 'Existing person reused without creating a duplicate' );
 	check( ! Person::field( 'is_stub', $existing ), 'Existing person is not changed to a stub' );
+
+	// Invalid edits must be rejected before the title, facts, or stubs change.
+	foreach ( array( 'father', 'mother', 'children', 'spouse' ) as $field ) {
+		$values = array( 'person_id' => 2, 'post_title' => 'Alex Kirk', 'create_relative_stubs' => '1' );
+		$label = Editor::label_for( 2 );
+		if ( 'spouse' === $field ) {
+			$values['marriages'] = array( array( 'spouse' => $label ) );
+		} else {
+			$values[ $field ] = 'children' === $field ? array( $label ) : $label;
+		}
+		$_POST = array_merge( array( 'familypedia_action' => Editor::ACTION ), $values );
+		$before = $GLOBALS['meta'];
+		try {
+			( new Editor() )->maybe_save();
+			throw new \Exception( 'Expected invalid relationship redirect' );
+		} catch ( Saved_Person_Redirect $redirect ) {
+			check( $GLOBALS['notices'][Editor::NOTICE_TRANSIENT . '1']['type'] === 'error', 'Self relationship rejected: ' . $field );
+		}
+		check( $GLOBALS['meta'] === $before && count( $GLOBALS['people'] ) === 2, 'Invalid edit leaves facts and people unchanged' );
+	}
+	$_POST = array();
+	// A shared name and birth year must never overwrite another picker entry.
+	$first = wp_insert_post( array( 'post_title' => 'Namesake' ) );
+	$second = wp_insert_post( array( 'post_title' => 'Namesake' ) );
+	Person::update( 'birth_date', '1900-01-01', $first );
+	Person::update( 'birth_date', '1900-01-01', $second );
+	check( Editor::label_for( $first ) === 'Namesake (1900) (#3)', 'ID distinguishes otherwise identical facts' );
+	check( Editor::resolve_person( Editor::label_for( $first ) ) === $first && Editor::resolve_person( Editor::label_for( $second ) ) === $second, 'Both namesakes resolve independently' );
+	Person::update( 'death_date', '1980-01-01', $first );
+	check( Editor::label_for( $first ) === 'Namesake (1900–1980)', 'Death year distinguishes names before IDs' );
+	Person::update( 'death_date', '1980-01-01', $second );
+	Person::update( 'birth_place', 'Vienna', $first );
+	check( Editor::label_for( $first ) === 'Namesake (1900–1980) · Vienna', 'Birthplace distinguishes names before IDs' );
+	Person::update( 'birth_place', 'Vienna', $second );
+	Person::update( 'father_name', 'Pat', $first );
+	check( Editor::label_for( $first ) === 'Namesake (1900–1980) · Vienna · Parents: Pat', 'Parents distinguish names before IDs' );
+	check( ! in_array( Editor::label_for( $first ), Editor::person_labels( $first ), true ), 'Picker excludes current person' );
 
 	echo "Relative creation and stub checks passed.\n";
 	// Linking an existing spouse must share the details and keep other marriages.

@@ -104,8 +104,8 @@ class Editor {
 		if ( ( ! $links && 'spouse' !== $relationship && ! $direct_sibling ) || '' === $name ) {
 			return new \WP_Error( 'relative', __( 'Enter a name and relationship.', 'family-wiki' ) );
 		}
-		$relative = self::resolve_person( $name, $id );
-		if ( self::name_key( $name ) === self::name_key( get_the_title( $id ) ) || ( $relative && Wiki_Page::is_page( get_post( $relative ) ) ) ) {
+		$relative = self::resolve_person( $name );
+		if ( $relative === (int) $id || ( ! $relative && self::name_key( $name ) === self::name_key( get_the_title( $id ) ) ) || ( $relative && Wiki_Page::is_page( get_post( $relative ) ) ) ) {
 			return new \WP_Error( 'relative', __( 'Choose a different person.', 'family-wiki' ) );
 		}
 		if ( 'spouse' === $relationship && ( ! self::can_edit( $id ) || ( $relative && ! self::can_edit( $relative ) ) ) ) {
@@ -150,25 +150,11 @@ class Editor {
 			$child = $child ?: $relative;
 			$parent = $parent ?: $relative;
 			$existing = $child ? Person::field( $field, $child ) : false;
-			// Following parent links must never lead back to the proposed child.
-			$pending = $parent ? array( $parent ) : array();
-			$seen = array();
-			while ( $pending ) {
-				$ancestor = array_pop( $pending );
-				if ( $child && (int) $ancestor === (int) $child ) {
-					return new \WP_Error( 'relative', __( 'This relationship would create a loop in the family tree.', 'family-wiki' ) );
-				}
-				if ( isset( $seen[ $ancestor ] ) ) {
-					continue;
-				}
-				$seen[ $ancestor ] = true;
-				foreach ( Person::SINGLE_PERSON_FIELDS as $ancestor_field ) {
-					$next = Person::field( $ancestor_field, $ancestor );
-					if ( $next ) {
-						$pending[] = $next->ID;
-					}
-				}
+			$other = $child ? Person::field( 'father' === $field ? 'mother' : 'father', $child ) : false;
+			if ( $parent && ( ( $other && (int) $other->ID === (int) $parent ) || ( $child && self::ancestry_reaches( $parent, $child ) ) ) ) {
+				return new \WP_Error( 'relative', __( 'This relationship would duplicate a parent or create a loop in the family tree.', 'family-wiki' ) );
 			}
+
 			if ( ( $child && ! self::can_edit( $child ) ) || ( $parent && ! self::can_edit( $parent ) ) || ( $child && $child === $parent ) || ( $existing && (int) $existing->ID !== (int) $parent ) ) {
 				return new \WP_Error( 'relative', __( 'This relationship conflicts with an existing parent or a person you cannot edit. Review their facts first.', 'family-wiki' ) );
 			}
@@ -364,6 +350,12 @@ class Editor {
 			exit;
 		}
 
+		if ( self::invalid_form_relatives( $post_id ) ) {
+			self::set_notice( __( 'Choose different people: a person cannot be their own relative, both parents, or an ancestor and descendant. No changes were saved.', 'family-wiki' ), 'error' );
+			wp_safe_redirect( $post_id ? Person::edit_url( $post_id ) : home_url( '/' . App::URL_PATH . '/new/' ) );
+			exit;
+		}
+
 		$data = array(
 			'post_type'   => Person::POST_TYPE,
 			'post_status' => 'publish',
@@ -522,7 +514,7 @@ class Editor {
 				$partner = $partners[0];
 				$partner_children = Person::to_ids( Person::field( 'children', $partner ) );
 				foreach ( array_unique( $children ) as $child ) {
-					if ( $child === $partner || ! self::can_edit( $child ) ) {
+					if ( $child === $partner || ! self::can_edit( $child ) || self::ancestry_reaches( $partner, $child ) ) {
 						continue;
 					}
 					$sex = Person::field( 'sex', $partner );
@@ -551,6 +543,9 @@ class Editor {
 
 	/** Resolve an entered relative, optionally creating a published stub. */
 	private static function resolve_form_relative( $name, $post_id, &$created ) {
+		if ( self::resolve_person( $name ) === (int) $post_id ) {
+			return 0;
+		}
 		$relative = self::resolve_person( $name, $post_id );
 		if ( $relative ) {
 			return Wiki_Page::is_page( get_post( $relative ) ) ? 0 : $relative;
@@ -582,6 +577,65 @@ class Editor {
 		Person::update( 'is_stub', true, $relative );
 		$created[] = $relative;
 		return $relative;
+	}
+
+	/** Check proposed parent links, including reciprocal child lists, for cycles. */
+	private static function ancestry_reaches( $start, $target ) {
+		$pending = array( $start );
+		$seen = array();
+		while ( $pending ) {
+			$id = (int) array_pop( $pending );
+			if ( $id === (int) $target ) {
+				return true;
+			}
+			if ( isset( $seen[ $id ] ) ) {
+				continue;
+			}
+			$seen[ $id ] = true;
+			foreach ( Person::SINGLE_PERSON_FIELDS as $field ) {
+				$parent = Person::field( $field, $id );
+				if ( $parent ) {
+					$pending[] = $parent->ID;
+				}
+			}
+			foreach ( Person::get_all() as $person ) {
+				if ( in_array( $id, Person::to_ids( Person::field( 'children', $person->ID ) ), true ) ) {
+					$pending[] = $person->ID;
+				}
+			}
+		}
+		return false;
+	}
+
+	/** Reject invalid entries before any facts or relative stubs are written. */
+	private static function invalid_form_relatives( $post_id ) {
+		$invalid = array();
+		$parents = array( self::post_text( 'father' ), self::post_text( 'mother' ) );
+		$children = self::post_list( 'children' );
+		$spouses = array_column( self::post_marriages(), 'spouse' );
+		foreach ( array_merge( $parents, $children, $spouses ) as $name ) {
+			if ( ! $name ) {
+				continue;
+			}
+			$relative = self::resolve_person( $name );
+			$self = $relative ? $relative === (int) $post_id : self::name_key( $name ) === self::name_key( self::post_text( 'post_title' ) );
+			if ( $self || ( $relative && in_array( $name, $parents, true ) && self::ancestry_reaches( $relative, $post_id ) ) || ( $relative && in_array( $name, $children, true ) && self::ancestry_reaches( $post_id, $relative ) ) ) {
+				$invalid[] = $name;
+			}
+		}
+		$father = self::resolve_person( $parents[0] );
+		$mother = self::resolve_person( $parents[1] );
+		if ( $parents[0] && ( ( $father && $father === $mother ) || self::name_key( $parents[0] ) === self::name_key( $parents[1] ) ) ) {
+			$invalid[] = $parents[1];
+		}
+		foreach ( $children as $child ) {
+			foreach ( $parents as $parent ) {
+				if ( $child && ( self::name_key( $child ) === self::name_key( $parent ) || ( self::resolve_person( $child ) && self::resolve_person( $child ) === self::resolve_person( $parent ) ) ) ) {
+					$invalid[] = $child;
+				}
+			}
+		}
+		return array_values( array_unique( $invalid ) );
 	}
 
 	private static function post_text( $key ) {
@@ -669,8 +723,7 @@ class Editor {
 	}
 
 	/**
-	 * Every person by the label the picker offers for them: their name, or
-	 * their name and birth year where the name is shared.
+	 * Every person by their picker label, plus unambiguous plain-name aliases.
 	 *
 	 * @return array Label => post ID.
 	 */
@@ -684,15 +737,9 @@ class Editor {
 		foreach ( $by_name as $key => $people ) {
 			if ( 1 === count( $people ) ) {
 				$index[ $key ] = (int) $people[0]->ID;
-				continue;
 			}
-
-			// A shared name on its own cannot say who is meant, so each of them
-			// is offered with their birth year instead.
 			foreach ( $people as $person ) {
-				$year  = substr( (string) Person::field( 'birth_date', $person->ID ), 0, 4 );
-				$label = $year ? get_the_title( $person ) . ' (' . $year . ')' : get_the_title( $person ) . ' (#' . $person->ID . ')';
-
+				$label = self::label_for( $person->ID );
 				$index[ self::name_key( $label ) ] = (int) $person->ID;
 			}
 		}
@@ -705,10 +752,12 @@ class Editor {
 	 *
 	 * @return string[]
 	 */
-	public static function person_labels() {
+	public static function person_labels( $exclude = 0 ) {
 		$labels = array();
 		foreach ( self::name_index() as $key => $post_id ) {
-			$labels[ $key ] = self::label_for( $post_id, $key );
+			if ( (int) $post_id !== (int) $exclude ) {
+				$labels[ $post_id ] = self::label_for( $post_id );
+			}
 		}
 
 		natcasesort( $labels );
@@ -725,25 +774,54 @@ class Editor {
 			return '';
 		}
 
-		if ( ! $key ) {
-			foreach ( self::name_index() as $index_key => $indexed_id ) {
-				if ( $indexed_id === $post_id ) {
-					$key = $index_key;
-					break;
+		$people = array_filter(
+			Person::get_all(),
+			static function ( $person ) use ( $post_id ) {
+				return (int) $person->ID !== $post_id && self::name_key( get_the_title( $person ) ) === self::name_key( get_the_title( $post_id ) );
+			}
+		);
+		for ( $detail = 0; $detail <= 3; ++$detail ) {
+			$label = self::picker_label( $post_id, $detail );
+			$matches = array_filter(
+				$people,
+				static function ( $person ) use ( $label, $detail ) {
+					return self::name_key( self::picker_label( $person->ID, $detail ) ) === self::name_key( $label );
 				}
+			);
+			if ( ! $matches ) {
+				return $label;
 			}
 		}
+		return $label . ' (#' . $post_id . ')';
+	}
 
-		$title = get_the_title( $post_id );
-		if ( $key && self::name_key( $title ) !== $key ) {
-			// The person is one of several with this name, so keep the suffix
-			// the index disambiguated them with.
-			$year = substr( (string) Person::field( 'birth_date', $post_id ), 0, 4 );
-
-			return $year ? $title . ' (' . $year . ')' : $title . ' (#' . $post_id . ')';
+	/** Add recorded facts only as needed to distinguish otherwise identical names. */
+	private static function picker_label( $post_id, $detail ) {
+		$label = get_the_title( $post_id );
+		$birth = substr( (string) Person::field( 'birth_date', $post_id ), 0, 4 );
+		$death = $detail >= 1 ? substr( (string) Person::field( 'death_date', $post_id ), 0, 4 ) : '';
+		if ( $birth || $death ) {
+			$label .= ' (' . $birth . ( $death ? '–' . $death : '' ) . ')';
 		}
-
-		return $title;
+		$place = $detail >= 2 ? Person::field( 'birth_place', $post_id ) : '';
+		if ( $place ) {
+			$label .= ' · ' . $place;
+		}
+		if ( $detail >= 3 ) {
+			$parents = array();
+			foreach ( Person::SINGLE_PERSON_FIELDS as $field ) {
+				$parent = Person::field( $field, $post_id );
+				$name = $parent ? get_the_title( $parent ) : Person::field( $field . '_name', $post_id );
+				if ( $name ) {
+					$parents[] = $name;
+				}
+			}
+			if ( $parents ) {
+				// translators: %s is a list of the person's recorded parents.
+				$label .= ' · ' . sprintf( __( 'Parents: %s', 'family-wiki' ), implode( ', ', $parents ) );
+			}
+		}
+		return $label;
 	}
 
 	public static function set_notice( $message, $type = 'success' ) {

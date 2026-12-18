@@ -40,13 +40,13 @@
 		heading.appendChild( button( words.close, function () { dialog.close(); } ) );
 		dialog.appendChild( heading );
 		var pickers = node( 'div', '', 'familypedia-related__pickers' );
-		var keys = Object.keys( people ).sort( function ( a, b ) { return people[a].title.localeCompare( people[b].title ); } );
+		var keys = Object.keys( people ).sort( function ( a, b ) { return ( people[a].picker_label || people[a].title ).localeCompare( people[b].picker_label || people[b].title ); } );
 		var selects = [words.first, words.second].map( function ( text ) {
 			var label = node( 'label', text );
 			var input = node( 'select' );
 			var empty = node( 'option', words.choose ); empty.value = ''; input.appendChild( empty );
 			keys.forEach( function ( id ) {
-				var option = node( 'option', people[id].title + ( people[id].years ? ' (' + people[id].years + ')' : '' ) );
+				var option = node( 'option', people[id].picker_label || people[id].title );
 				option.value = id; input.appendChild( option );
 			} );
 			input.addEventListener( 'change', draw ); label.appendChild( input ); pickers.appendChild( label ); return input;
