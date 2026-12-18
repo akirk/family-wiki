@@ -27,7 +27,7 @@ require __DIR__ . '/partials/header.php';
 </div>
 <?php
 if ( $familypedia_root_id ) {
-	$familypedia_mode = isset( $_GET['tree_mode'] ) && 'parents' === $_GET['tree_mode'] ? 'parents' : 'children'; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only view selection.
+	$familypedia_mode = 'parents' === ( $_GET['mode'] ?? $_GET['tree_mode'] ?? '' ) ? 'parents' : 'children'; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only view selection.
 	echo Interactive_Tree::render( $familypedia_root_id, true, $familypedia_mode ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped by renderer.
 } else {
 	echo Interactive_Tree::render_example(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped by renderer.
