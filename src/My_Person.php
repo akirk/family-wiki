@@ -174,8 +174,8 @@ class My_Person {
 		return $reverse;
 	}
 
-	/** Name both people for direct ancestry beyond grandparents. */
-	private static function ancestry_sentence( $path ) {
+	/** Describe direct ancestry beyond grandparents from the personal perspective. */
+	private static function ancestry_sentence( $path, $reverse_perspective ) {
 		$steps = array_column( array_slice( $path, 1 ), 'relationship' );
 		$depth = count( $steps );
 		if ( $depth < 3 || 1 !== count( array_unique( $steps ) ) || ! in_array( $steps[0], array( 'parent', 'child' ), true ) ) {
@@ -186,60 +186,75 @@ class My_Person {
 		$key = $steps[0] . '/' . ( in_array( $sex, array( 'Male', 'Female' ), true ) ? $sex : 'Unknown' );
 		$sentences = array(
 			'parent/Male'    => array(
-				/* translators: 1: subject name, 2: reference person's name, 3: number of greats. */
-				__( '%1$s is a great-grandfather of %2$s.', 'family-wiki' ),
-				/* translators: 1: subject name, 2: reference person's name, 3: number of greats. */
-				__( '%1$s is a great-great-grandfather of %2$s.', 'family-wiki' ),
-				/* translators: 1: subject name, 2: reference person's name, 3: number of greats. */
-				__( '%1$s is a %3$s-times-great-grandfather of %2$s.', 'family-wiki' ),
+				/* translators: %s: number of greats, when numbered. */
+				__( 'great-grandfather', 'family-wiki' ),
+				/* translators: %s: number of greats, when numbered. */
+				__( 'great-great-grandfather', 'family-wiki' ),
+				/* translators: %s: number of greats, when numbered. */
+				__( '%s-times-great-grandfather', 'family-wiki' ),
 			),
 			'parent/Female'  => array(
-				/* translators: 1: subject name, 2: reference person's name, 3: number of greats. */
-				__( '%1$s is a great-grandmother of %2$s.', 'family-wiki' ),
-				/* translators: 1: subject name, 2: reference person's name, 3: number of greats. */
-				__( '%1$s is a great-great-grandmother of %2$s.', 'family-wiki' ),
-				/* translators: 1: subject name, 2: reference person's name, 3: number of greats. */
-				__( '%1$s is a %3$s-times-great-grandmother of %2$s.', 'family-wiki' ),
+				/* translators: %s: number of greats, when numbered. */
+				__( 'great-grandmother', 'family-wiki' ),
+				/* translators: %s: number of greats, when numbered. */
+				__( 'great-great-grandmother', 'family-wiki' ),
+				/* translators: %s: number of greats, when numbered. */
+				__( '%s-times-great-grandmother', 'family-wiki' ),
 			),
 			'parent/Unknown' => array(
-				/* translators: 1: subject name, 2: reference person's name, 3: number of greats. */
-				__( '%1$s is a great-grandparent of %2$s.', 'family-wiki' ),
-				/* translators: 1: subject name, 2: reference person's name, 3: number of greats. */
-				__( '%1$s is a great-great-grandparent of %2$s.', 'family-wiki' ),
-				/* translators: 1: subject name, 2: reference person's name, 3: number of greats. */
-				__( '%1$s is a %3$s-times-great-grandparent of %2$s.', 'family-wiki' ),
+				/* translators: %s: number of greats, when numbered. */
+				__( 'great-grandparent', 'family-wiki' ),
+				/* translators: %s: number of greats, when numbered. */
+				__( 'great-great-grandparent', 'family-wiki' ),
+				/* translators: %s: number of greats, when numbered. */
+				__( '%s-times-great-grandparent', 'family-wiki' ),
 			),
 			'child/Male'     => array(
-				/* translators: 1: subject name, 2: reference person's name, 3: number of greats. */
-				__( '%1$s is a great-grandson of %2$s.', 'family-wiki' ),
-				/* translators: 1: subject name, 2: reference person's name, 3: number of greats. */
-				__( '%1$s is a great-great-grandson of %2$s.', 'family-wiki' ),
-				/* translators: 1: subject name, 2: reference person's name, 3: number of greats. */
-				__( '%1$s is a %3$s-times-great-grandson of %2$s.', 'family-wiki' ),
+				/* translators: %s: number of greats, when numbered. */
+				__( 'great-grandson', 'family-wiki' ),
+				/* translators: %s: number of greats, when numbered. */
+				__( 'great-great-grandson', 'family-wiki' ),
+				/* translators: %s: number of greats, when numbered. */
+				__( '%s-times-great-grandson', 'family-wiki' ),
 			),
 			'child/Female'   => array(
-				/* translators: 1: subject name, 2: reference person's name, 3: number of greats. */
-				__( '%1$s is a great-granddaughter of %2$s.', 'family-wiki' ),
-				/* translators: 1: subject name, 2: reference person's name, 3: number of greats. */
-				__( '%1$s is a great-great-granddaughter of %2$s.', 'family-wiki' ),
-				/* translators: 1: subject name, 2: reference person's name, 3: number of greats. */
-				__( '%1$s is a %3$s-times-great-granddaughter of %2$s.', 'family-wiki' ),
+				/* translators: %s: number of greats, when numbered. */
+				__( 'great-granddaughter', 'family-wiki' ),
+				/* translators: %s: number of greats, when numbered. */
+				__( 'great-great-granddaughter', 'family-wiki' ),
+				/* translators: %s: number of greats, when numbered. */
+				__( '%s-times-great-granddaughter', 'family-wiki' ),
 			),
 			'child/Unknown'  => array(
-				/* translators: 1: subject name, 2: reference person's name, 3: number of greats. */
-				__( '%1$s is a great-grandchild of %2$s.', 'family-wiki' ),
-				/* translators: 1: subject name, 2: reference person's name, 3: number of greats. */
-				__( '%1$s is a great-great-grandchild of %2$s.', 'family-wiki' ),
-				/* translators: 1: subject name, 2: reference person's name, 3: number of greats. */
-				__( '%1$s is a %3$s-times-great-grandchild of %2$s.', 'family-wiki' ),
+				/* translators: %s: number of greats, when numbered. */
+				__( 'great-grandchild', 'family-wiki' ),
+				/* translators: %s: number of greats, when numbered. */
+				__( 'great-great-grandchild', 'family-wiki' ),
+				/* translators: %s: number of greats, when numbered. */
+				__( '%s-times-great-grandchild', 'family-wiki' ),
 			),
 		);
-		return sprintf( $sentences[ $key ][ min( $depth - 3, 2 ) ], get_the_title( $subject ), get_the_title( $path[0]['id'] ), $depth - 2 );
+		$term = sprintf( $sentences[ $key ][ min( $depth - 3, 2 ) ], $depth - 2 );
+		if ( ! $reverse_perspective ) {
+			/* translators: %s: ancestry relationship, such as great-grandfather. */
+			return sprintf( __( 'Your %s', 'family-wiki' ), $term );
+		}
+		$reference_sex = Person::field( 'sex', $path[0]['id'] );
+		if ( 'Male' === $reference_sex ) {
+			/* translators: %s: ancestry relationship, such as great-grandfather. */
+			return sprintf( __( 'You are his %s', 'family-wiki' ), $term );
+		}
+		if ( 'Female' === $reference_sex ) {
+			/* translators: %s: ancestry relationship, such as great-grandfather. */
+			return sprintf( __( 'You are her %s', 'family-wiki' ), $term );
+		}
+		/* translators: %s: ancestry relationship, such as great-grandfather. */
+		return sprintf( __( 'You are their %s', 'family-wiki' ), $term );
 	}
 
 	/** A concise label when the path unambiguously describes a common relationship. */
 	public static function description( $path, $reverse_perspective = false ) {
-		$ancestry = self::ancestry_sentence( $path );
+		$ancestry = self::ancestry_sentence( $path, $reverse_perspective );
 		if ( $ancestry ) {
 			return $ancestry;
 		}
