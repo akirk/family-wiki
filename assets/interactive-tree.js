@@ -18,6 +18,8 @@
 		var selected = root;
 		var positions = {};
 		var lastCard;
+		var related = window.FamilypediaRelatedView( explorer, people, function ( id ) { details( id ); } );
+		explorer.querySelector( '[data-tree-related]' ).addEventListener( 'click', function () { related( root ); } );
 
 		function element( tag, text, className ) {
 			var node = document.createElement( tag );
@@ -58,6 +60,7 @@
 			}
 		}
 		function details( id, card ) {
+			if ( related && related.pickPerson( id ) ) { return; }
 			selected = id;
 			lastCard = card || lastCard;
 			canvas.querySelectorAll( '[data-person]' ).forEach( function ( node ) {
@@ -73,7 +76,13 @@
 			header.appendChild( element( 'p', people[id].years ) );
 			var recenter = example ? button( labels.center, function () { navigate( id ); } ) : element( 'a', labels.center );
 			if ( ! example ) { recenter.href = treeLink( id, 'children' ); }
-			header.appendChild( recenter );
+			var actions = element( 'div', '', 'familypedia-explorer__person-actions' );
+			recenter.className = 'familypedia-button';
+			actions.appendChild( recenter );
+			var relatedButton = button( explorer.querySelector( '[data-tree-related]' ).textContent, function () { related( root, id ); } );
+			relatedButton.className = 'familypedia-button';
+			actions.appendChild( relatedButton );
+			header.appendChild( actions );
 			panel.appendChild( header );
 			var body = element( 'div', '', 'familypedia-explorer__person-body' );
 			if ( ! example ) {
