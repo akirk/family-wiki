@@ -170,15 +170,16 @@ class Infobox {
 			if ( $me && $me !== (int) $this->post_id ) {
 				$connection = My_Person::connection( $me, $this->post_id );
 				$summary    = $connection ? My_Person::description( $connection ) : __( 'No connection found in the recorded family tree.', 'family-wiki' );
+				$show_summary = __( 'Your recorded family connection', 'family-wiki' ) !== $summary;
 				$tree_url   = My_Person::connection_url( $me, $this->post_id );
 				$reverse_url = My_Person::connection_url( $this->post_id, $me );
-				$value = '<span data-relationship-summary aria-live="polite">' . esc_html( $summary ) . '</span>';
-				if ( $connection ) {
+				$value = $show_summary ? '<span data-relationship-summary aria-live="polite">' . esc_html( $summary ) . '</span>' : '';
+				if ( $connection && $show_summary ) {
 					$reverse_summary = My_Person::description( My_Person::reverse_connection( $connection ), true );
 					$value .= ' <button type="button" class="familypedia-relationship-swap" data-relationship-swap data-forward="' . esc_attr( $summary ) . '" data-reverse="' . esc_attr( $reverse_summary ) . '" data-forward-url="' . esc_url( $tree_url ) . '" data-reverse-url="' . esc_url( $reverse_url ) . '" aria-label="' . esc_attr__( 'Reverse relationship perspective', 'family-wiki' ) . '" title="' . esc_attr__( 'Reverse relationship perspective', 'family-wiki' ) . '" aria-pressed="false" hidden>&#8644;</button>';
 				}
 				if ( $tree_url ) {
-					$value .= '<br><a data-relationship-tree href="' . esc_url( $tree_url ) . '">' . esc_html__( 'Show connection in family tree', 'family-wiki' ) . '</a>';
+					$value .= ( $show_summary ? '<br>' : '' ) . '<a data-relationship-tree href="' . esc_url( $tree_url ) . '">' . esc_html__( 'Show connection in family tree', 'family-wiki' ) . '</a>';
 				}
 				// Every dynamic part is escaped above; row() strips buttons and their data attributes.
 				$rows[] = '<div class="familypedia-infobox__row"><dt>' . esc_html__( 'Related to you', 'family-wiki' ) . '</dt><dd>' . $value . '</dd></div>';
