@@ -380,3 +380,4 @@ body.familypedia .familypedia-explorer__tools select,
 .familypedia-related__picking { display: flex; align-items: center; flex-wrap: wrap; gap: .75rem; padding: .75rem 1rem; background: var(--familypedia-surface-alt, #f0f0f1); color: var(--familypedia-text, #23383e); border: 1px solid var(--familypedia-border, #dcdcde); }
 
 .familypedia-related__pickers button svg { width: 1.15rem; height: 1.15rem; position: static; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.familypedia-related__pickers button path { fill: none; stroke: currentColor; stroke-width: 1.8; }
