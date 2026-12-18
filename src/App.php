@@ -12,7 +12,7 @@ use WpApp\BaseApp;
 
 class App extends BaseApp {
 	const URL_PATH = 'familypedia';
-	const VERSION = '2.0.0';
+	const VERSION = '2.1.0';
 
 	public function __construct() {
 		$this->app = new WpApp(

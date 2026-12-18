@@ -7,7 +7,7 @@
 - Tested up to: 7.2
 - License: GPL-2.0-or-later
 - License URI: https://www.gnu.org/licenses/gpl-2.0.html
-- Stable tag: 2.0.0
+- Stable tag: 2.1.0
 
 A private family wiki on your WordPress: preserve stories, photos and interviews, explore your family tree, and build your history together.
 
@@ -93,6 +93,13 @@ Every push to a source branch builds an installable `dist/<branch>` branch with 
    ![Mobile biography with expanded facts](.wordpress-org/screenshot-7.png)
 
 ## Changelog
+
+### 2.1.0
+- Add an interactive family tree with expandable family cards, relationship diagrams and an ancestor fan chart.
+- Connect your account to a person with “This is me” and explore how relatives are related to you.
+- Add a family history widget with filters for stub pages and portraits.
+- Improve homepage guidance, imported biographies, stub notices and review tools.
+- Validate family relationships, distinguish people with the same name and synchronize marriage details between spouses.
 
 ### 2.0.0
 - Adopt the Familypedia app interface.
