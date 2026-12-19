@@ -57,15 +57,28 @@ class App extends BaseApp {
 				'name'     => __( 'Family history', 'family-wiki' ),
 				'layout'   => 'feature',
 				'callback' => array( Highlights::class, 'family_history_widget' ),
+				'actions'  => array(
+					'shuffle' => array(
+						'label'    => __( 'Another person', 'family-wiki' ),
+						'icon'     => 'dashicons-randomize',
+						'callback' => array( Highlights::class, 'random_family_history_widget' ),
+					),
+				),
 				'settings' => array(
-					'show_stubs' => array(
+					'show_stubs'  => array(
 						'label'   => __( 'Show stubs', 'family-wiki' ),
-						'options' => array( 'no' => __( 'No', 'family-wiki' ), 'yes' => __( 'Yes', 'family-wiki' ) ),
+						'options' => array(
+							'no'  => __( 'No', 'family-wiki' ),
+							'yes' => __( 'Yes', 'family-wiki' ),
+						),
 						'default' => 'no',
 					),
 					'images_only' => array(
 						'label'   => __( 'Only people with images', 'family-wiki' ),
-						'options' => array( 'yes' => __( 'Yes', 'family-wiki' ), 'no' => __( 'No', 'family-wiki' ) ),
+						'options' => array(
+							'yes' => __( 'Yes', 'family-wiki' ),
+							'no'  => __( 'No', 'family-wiki' ),
+						),
 						'default' => 'yes',
 					),
 				),
