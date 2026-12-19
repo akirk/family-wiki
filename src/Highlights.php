@@ -286,7 +286,12 @@ class Highlights {
 		return $events;
 	}
 
-	public static function family_history_widget( array $settings = array() ): array {
+	public static function random_family_history_widget( array $settings, string $current ) {
+		$card = self::family_history_widget( $settings, $current );
+		return $card ?: new \WP_Error( 'no_other_person', __( 'No other people are available for this selection.', 'family-wiki' ) );
+	}
+
+	public static function family_history_widget( array $settings = array(), string $current = '' ): array {
 		$people = Person::get_all(
 			array(
 				'post_parent'  => 0,
@@ -298,8 +303,9 @@ class Highlights {
 		$people = array_values(
 			array_filter(
 				$people,
-				static function ( $person ) use ( $settings ) {
-					return ! Wiki_Page::is_page( $person ) && ! Reunion::is_reunion( $person )
+				static function ( $person ) use ( $settings, $current ) {
+					return absint( $current ) !== (int) $person->ID
+					&& ! Wiki_Page::is_page( $person ) && ! Reunion::is_reunion( $person )
 					&& current_user_can( 'read_post', $person->ID ) && ! post_password_required( $person )
 					&& ( 'yes' === ( $settings['show_stubs'] ?? 'no' ) || ! Person::field( 'is_stub', $person->ID ) )
 					&& ( 'no' === ( $settings['images_only'] ?? 'yes' ) || has_post_thumbnail( $person ) );
@@ -319,10 +325,14 @@ class Highlights {
 		);
 		$hour = (int) floor( time() / HOUR_IN_SECONDS );
 		$person = $dated ? $dated[ crc32( get_current_blog_id() . ':' . $hour ) % count( $dated ) ] : $people[0];
+		if ( '' !== $current ) {
+			$person = $people[ wp_rand( 0, count( $people ) - 1 ) ];
+		}
 		$bio = $person->post_excerpt ?: strip_shortcodes( $person->post_content );
 		$me = My_Person::get();
 		$connection = $me && $me !== (int) $person->ID ? My_Person::connection( $me, $person->ID ) : array();
 		return array(
+			'current'  => $person->ID,
 			'title'    => get_the_title( $person ),
 			'subtitle' => $connection ? My_Person::description( $connection ) : '',
 			'url'      => Person::url( $person ),
