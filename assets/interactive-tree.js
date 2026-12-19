@@ -403,10 +403,36 @@
 			if ( ! document.fullscreenElement ) { setFullscreen( false ); }
 		} );
 		document.addEventListener( 'keydown', function ( event ) {
+			if ( event.key === 'Escape' && mobileControls.matches && ! tools.hidden && ! explorer.querySelector( 'dialog[open]' ) ) { toggleTools.click(); toggleTools.focus(); return; }
 			if ( event.key === 'Escape' && explorer.classList.contains( 'is-fullscreen' ) && ! explorer.querySelector( 'dialog[open]' ) ) { exitFullscreen(); }
 		} );
 		explorer.querySelector( '.familypedia-explorer__display-controls' ).hidden = false;
 		explorer.querySelector( '.familypedia-explorer__tools' ).hidden = false;
+		var mobileControls = window.matchMedia( '(max-width: 700px)' );
+		var displayControls = explorer.querySelector( '.familypedia-explorer__display-controls' );
+		var zoomControls = explorer.querySelector( '.familypedia-explorer__zoom' );
+		var resetControl = explorer.querySelector( '[data-tree-reset]' );
+		var zoomHome = document.createComment( 'Zoom controls' );
+		var resetHome = document.createComment( 'Reset control' );
+		zoomControls.before( zoomHome );
+		resetControl.before( resetHome );
+		function arrangeControls() {
+			if ( mobileControls.matches ) {
+				displayControls.insertBefore( zoomControls, fullscreen );
+				displayControls.insertBefore( resetControl, fullscreen );
+			} else {
+				zoomHome.after( zoomControls );
+				resetHome.after( resetControl );
+			}
+			tools.hidden = mobileControls.matches;
+			toggleTools.setAttribute( 'aria-expanded', String( ! tools.hidden ) );
+			var label = tools.hidden ? toggleTools.dataset.show : toggleTools.dataset.hide;
+			toggleTools.setAttribute( 'aria-label', label );
+			toggleTools.title = label;
+		}
+		arrangeControls();
+		mobileControls.addEventListener( 'change', arrangeControls );
+
 		explorer.querySelector( '.familypedia-explorer__body' ).hidden = false;
 		explorer.querySelector( '[data-tree-fallback]' ).hidden = true;
 		var drag;

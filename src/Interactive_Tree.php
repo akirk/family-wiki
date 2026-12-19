@@ -216,7 +216,7 @@ class Interactive_Tree {
 				<button type="button" class="familypedia-button" data-tree-zoom="1" aria-label="<?php esc_attr_e( 'Zoom in', 'family-wiki' ); ?>">+</button>
 				</div>
 				<button type="button" class="familypedia-button" data-tree-related><?php esc_html_e( 'How are they related?', 'family-wiki' ); ?></button>
-				<button type="button" class="familypedia-button" data-tree-reset><?php esc_html_e( 'Reset view', 'family-wiki' ); ?></button>
+				<button type="button" class="familypedia-button" data-tree-reset aria-label="<?php esc_attr_e( 'Reset view', 'family-wiki' ); ?>" title="<?php esc_attr_e( 'Reset view', 'family-wiki' ); ?>"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 10a8 8 0 1 1 1 8M4 4v6h6" /></svg><span><?php esc_html_e( 'Reset view', 'family-wiki' ); ?></span></button>
 			</div>
 			<div class="familypedia-explorer__body" hidden>
 				<div class="familypedia-explorer__display-controls" hidden>

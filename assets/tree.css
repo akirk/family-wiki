@@ -491,3 +491,71 @@ html.familypedia-tree-fullscreen body { overflow: hidden; }
 .familypedia-explorer__display-controls [aria-expanded="false"] svg {
 	transform: rotate(180deg);
 }
+
+.familypedia-explorer [data-tree-reset] svg {
+	position: static;
+	width: 20px;
+	height: 20px;
+	vertical-align: middle;
+	pointer-events: none;
+}
+.familypedia-explorer [data-tree-reset] path {
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 2;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+@media (min-width: 701px) {
+	.familypedia-explorer__tools [data-tree-reset] svg { display: none; }
+}
+@media (max-width: 700px) {
+	.familypedia-explorer { position: relative; }
+	.familypedia-explorer .familypedia-explorer__tools {
+		position: absolute;
+		top: 64px;
+		left: .5rem;
+		right: .5rem;
+		z-index: 3;
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: .75rem;
+		box-sizing: border-box;
+		max-height: min(65dvh, 25rem);
+		overflow: auto;
+		padding: 1rem;
+		border-radius: 12px;
+		box-shadow: 0 4px 16px #23383e40;
+	}
+	.familypedia-explorer__tools label { display: grid; gap: .25rem; }
+	.familypedia-explorer__tools select { width: 100%; }
+	.familypedia-explorer__display-controls {
+		align-items: center;
+		gap: 0;
+		padding: 3px;
+		border: 1px solid #bac9cc;
+		border-radius: 12px;
+		background: var(--tree-paper);
+		box-shadow: 0 2px 8px #23383e26;
+	}
+	.familypedia-explorer__display-controls .familypedia-button {
+		min-width: 44px;
+		height: 44px;
+		border: 0;
+		border-radius: 8px;
+		background: transparent;
+		color: #263a44;
+		box-shadow: none;
+	}
+	.familypedia-explorer__display-controls .familypedia-button:hover,
+	.familypedia-explorer__display-controls .familypedia-button[aria-expanded="true"],
+	.familypedia-explorer__display-controls .familypedia-button[aria-pressed="true"] { background: #e4ebea; }
+	.familypedia-explorer__display-controls .familypedia-explorer__zoom { gap: 0; }
+	.familypedia-explorer__display-controls .familypedia-explorer__zoom > span,
+	.familypedia-explorer__display-controls [data-tree-reset] > span { display: none; }
+}
+@media (max-width: 700px) {
+	.familypedia-explorer.is-fullscreen .familypedia-explorer__tools {
+		top: calc(64px + env(safe-area-inset-top));
+	}
+}
