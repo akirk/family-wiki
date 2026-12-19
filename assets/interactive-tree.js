@@ -445,16 +445,79 @@
 		explorer.querySelector( '.familypedia-explorer__body' ).hidden = false;
 		explorer.querySelector( '[data-tree-fallback]' ).hidden = true;
 		var drag;
+		var touches = new Map();
+		var pinch;
+		var suppressClick = false;
+		function midpoint() {
+			var points = Array.from( touches.values() ).slice( 0, 2 );
+			var bounds = viewport.getBoundingClientRect();
+			return {
+				x: ( points[0].x + points[1].x ) / 2 - bounds.left - viewport.clientLeft,
+				y: ( points[0].y + points[1].y ) / 2 - bounds.top - viewport.clientTop,
+				distance: Math.hypot( points[0].x - points[1].x, points[0].y - points[1].y )
+			};
+		}
+		function chartOrigin() {
+			if ( view === 'fan' ) {
+				var matrix = canvas.querySelector( 'svg > g' ).transform.baseVal.consolidate().matrix;
+				return { x: matrix.e, y: matrix.f };
+			}
+			return { x: positions[root].x * scale, y: positions[root].y * scale };
+		}
+		viewport.classList.add( 'has-touch-controls' );
 		viewport.addEventListener( 'pointerdown', function ( event ) {
-			if ( event.button !== 0 || event.target.closest( 'button, a, [role=button]' ) ) { return; }
-			drag = { x: event.clientX, y: event.clientY, left: viewport.scrollLeft, top: viewport.scrollTop };
-			viewport.setPointerCapture( event.pointerId );
+			if ( event.pointerType === 'touch' ) {
+				if ( ! touches.size ) { suppressClick = false; }
+				touches.set( event.pointerId, { x: event.clientX, y: event.clientY } );
+				if ( touches.size === 2 ) {
+					var middle = midpoint();
+					var origin = chartOrigin();
+					pinch = { distance: Math.max( 1, middle.distance ), scale: scale, x: ( viewport.scrollLeft + middle.x - origin.x ) / scale, y: ( viewport.scrollTop + middle.y - origin.y ) / scale };
+					drag = null;
+					suppressClick = true;
+					touches.forEach( function ( point, id ) { viewport.setPointerCapture( id ); } );
+					return;
+				}
+				if ( touches.size > 2 ) { return; }
+			} else {
+				if ( event.button !== 0 || event.target.closest( 'button, a, [role=button]' ) ) { return; }
+				suppressClick = false;
+				viewport.setPointerCapture( event.pointerId );
+			}
+			drag = { id: event.pointerId, x: event.clientX, y: event.clientY, left: viewport.scrollLeft, top: viewport.scrollTop };
 		} );
 		viewport.addEventListener( 'pointermove', function ( event ) {
-			if ( drag ) { viewport.scrollLeft = drag.left - event.clientX + drag.x; viewport.scrollTop = drag.top - event.clientY + drag.y; }
+			if ( touches.has( event.pointerId ) ) { touches.set( event.pointerId, { x: event.clientX, y: event.clientY } ); }
+			if ( pinch && touches.size >= 2 ) {
+				var middle = midpoint();
+				scale = Math.max( 0.4, Math.min( view === 'fan' ? 12 : 1.6, pinch.scale * middle.distance / pinch.distance ) );
+				draw();
+				var origin = chartOrigin();
+				viewport.scrollLeft = origin.x + pinch.x * scale - middle.x;
+				viewport.scrollTop = origin.y + pinch.y * scale - middle.y;
+			} else if ( drag && drag.id === event.pointerId ) {
+				if ( ! suppressClick && Math.hypot( event.clientX - drag.x, event.clientY - drag.y ) < 6 ) { return; }
+				suppressClick = true;
+				viewport.setPointerCapture( event.pointerId );
+				viewport.scrollLeft = drag.left - event.clientX + drag.x;
+				viewport.scrollTop = drag.top - event.clientY + drag.y;
+			}
 		} );
-		viewport.addEventListener( 'pointerup', function () { drag = null; } );
-		viewport.addEventListener( 'pointercancel', function () { drag = null; } );
+		function endPointer( event ) {
+			touches.delete( event.pointerId );
+			pinch = null;
+			drag = null;
+			if ( event.type === 'pointercancel' || event.type === 'lostpointercapture' ) { touches.clear(); return; }
+			if ( touches.size === 1 ) {
+				touches.forEach( function ( point, id ) { drag = { id: id, x: point.x, y: point.y, left: viewport.scrollLeft, top: viewport.scrollTop }; } );
+			}
+		}
+		viewport.addEventListener( 'pointerup', endPointer );
+		viewport.addEventListener( 'pointercancel', endPointer );
+		viewport.addEventListener( 'lostpointercapture', function ( event ) { if ( event.target === viewport && touches.has( event.pointerId ) ) { endPointer( event ); } } );
+		viewport.addEventListener( 'click', function ( event ) {
+			if ( suppressClick ) { event.preventDefault(); event.stopPropagation(); }
+		}, true );
 		draw(); center();
 		if ( typeof ResizeObserver !== 'undefined' ) {
 			new ResizeObserver( function () { draw(); center(); } ).observe( viewport );

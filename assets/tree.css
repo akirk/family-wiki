@@ -559,3 +559,6 @@ html.familypedia-tree-fullscreen body { overflow: hidden; }
 		top: calc(64px + env(safe-area-inset-top));
 	}
 }
+
+/* Handle gestures inside the enhanced canvas; page gestures remain native. */
+.familypedia-explorer__viewport.has-touch-controls { touch-action: none; }
