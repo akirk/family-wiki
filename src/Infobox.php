@@ -170,7 +170,7 @@ class Infobox {
 			if ( $me && $me !== (int) $this->post_id ) {
 				$connection = My_Person::connection( $me, $this->post_id );
 				$summary    = $connection ? My_Person::description( $connection ) : __( 'No connection found in the recorded family tree.', 'family-wiki' );
-				$show_summary = __( 'Your recorded family connection', 'family-wiki' ) !== $summary;
+				$show_summary = '' !== $summary;
 				$tree_url   = My_Person::connection_url( $me, $this->post_id );
 				$reverse_url = My_Person::connection_url( $this->post_id, $me );
 				$value = $show_summary ? '<span data-relationship-summary aria-live="polite">' . esc_html( $summary ) . '</span>' : '';
