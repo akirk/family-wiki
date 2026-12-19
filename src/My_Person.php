@@ -346,7 +346,7 @@ class My_Person {
 				'parent/child/child'  => __( 'Your niece', 'family-wiki' ),
 			);
 		}
-		$description = $sex_labels[ $types ] ?? $labels[ $types ] ?? __( 'Your recorded family connection', 'family-wiki' );
+		$description = $sex_labels[ $types ] ?? $labels[ $types ] ?? '';
 		if ( ! $reverse_perspective ) {
 			return $description;
 		}
