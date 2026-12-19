@@ -317,6 +317,54 @@
 			control.addEventListener( 'click', function () { scale = Math.max( 0.4, Math.min( view === 'fan' ? 12 : 1.6, view === 'fan' ? scale * Math.pow( 1.25, Number( control.dataset.treeZoom ) ) : scale + Number( control.dataset.treeZoom ) * 0.2 ) ); draw(); center(); } );
 		} );
 		explorer.querySelector( '[data-tree-reset]' ).addEventListener( 'click', function () { scale = 1; search.value = ''; panel.hidden = true; selected = initial; root = initial; mode = explorer.dataset.mode; expanded = new Set( example ? exampleBranches : [] ); draw(); center(); } );
+		var tools = explorer.querySelector( '.familypedia-explorer__tools' );
+		var toggleTools = explorer.querySelector( '[data-tree-toggle-tools]' );
+		var fullscreen = explorer.querySelector( '[data-tree-fullscreen]' );
+		var fullscreenScroll;
+		tools.id = 'familypedia-tree-tools-' + Array.from( document.querySelectorAll( '[data-tree-explorer]' ) ).indexOf( explorer );
+		toggleTools.setAttribute( 'aria-controls', tools.id );
+		toggleTools.addEventListener( 'click', function () {
+			tools.hidden = ! tools.hidden;
+			toggleTools.setAttribute( 'aria-expanded', String( ! tools.hidden ) );
+			var label = tools.hidden ? toggleTools.dataset.show : toggleTools.dataset.hide;
+			toggleTools.setAttribute( 'aria-label', label );
+			toggleTools.title = label;
+		} );
+		function setFullscreen( active ) {
+			if ( active === explorer.classList.contains( 'is-fullscreen' ) ) { return; }
+			if ( active ) { fullscreenScroll = { x: window.scrollX, y: window.scrollY }; }
+			explorer.classList.toggle( 'is-fullscreen', active );
+			document.documentElement.classList.toggle( 'familypedia-tree-fullscreen', active );
+			fullscreen.setAttribute( 'aria-pressed', String( active ) );
+			var label = active ? fullscreen.dataset.exit : fullscreen.dataset.enter;
+			fullscreen.setAttribute( 'aria-label', label );
+			fullscreen.title = label;
+			fullscreen.querySelector( '[data-tree-fullscreen-icon]' ).setAttribute( 'd', active ? 'M3 8h5V3m8 0v5h5M8 21v-5H3m18 0h-5v5' : 'M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5' );
+			if ( ! active ) {
+				fullscreen.focus( { preventScroll: true } );
+				window.scrollTo( fullscreenScroll.x, fullscreenScroll.y );
+			}
+		}
+		function exitFullscreen() {
+			if ( document.fullscreenElement === explorer && document.exitFullscreen ) {
+				document.exitFullscreen().catch( function () {} );
+			}
+			setFullscreen( false );
+		}
+		fullscreen.addEventListener( 'click', function () {
+			if ( explorer.classList.contains( 'is-fullscreen' ) ) { exitFullscreen(); return; }
+			setFullscreen( true );
+			if ( explorer.requestFullscreen ) {
+				explorer.requestFullscreen().catch( function () { /* Keep the viewport fallback. */ } );
+			}
+		} );
+		document.addEventListener( 'fullscreenchange', function () {
+			if ( ! document.fullscreenElement ) { setFullscreen( false ); }
+		} );
+		document.addEventListener( 'keydown', function ( event ) {
+			if ( event.key === 'Escape' && explorer.classList.contains( 'is-fullscreen' ) && ! explorer.querySelector( 'dialog[open]' ) ) { exitFullscreen(); }
+		} );
+		explorer.querySelector( '.familypedia-explorer__display-controls' ).hidden = false;
 		explorer.querySelector( '.familypedia-explorer__tools' ).hidden = false;
 		explorer.querySelector( '.familypedia-explorer__body' ).hidden = false;
 		explorer.querySelector( '[data-tree-fallback]' ).hidden = true;
