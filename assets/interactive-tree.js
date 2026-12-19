@@ -21,6 +21,7 @@
 		var panel = explorer.querySelector( 'aside' );
 		var search = explorer.querySelector( '[data-tree-search]' );
 		var scale = 1;
+		var canvasTopPadding = 0;
 		var selected = root;
 		var positions = {};
 		var lastCard;
@@ -86,7 +87,7 @@
 		function center() {
 			if ( view === 'fan' ) {
 				viewport.scrollLeft = Math.max( 0, ( canvas.offsetWidth - viewport.clientWidth ) / 2 );
-				viewport.scrollTop = 0;
+				viewport.scrollTop = canvasTopPadding;
 				return;
 			}
 			var point = positions[root];
@@ -151,14 +152,15 @@
 			var radius = chart.radii[chart.radii.length - 1];
 			var fit = Math.min( ( width - 32 ) / ( radius * 2 ), ( height - 32 ) / ( radius * 1.5 ) );
 			var k = fit * scale;
-			var w = Math.max( width, radius * 2 * k + 32 ), h = Math.max( height, radius * 1.5 * k + 32 );
+			canvasTopPadding = scale < 1 ? height / 2 : 0;
+			var w = Math.max( width, radius * 2 * k + 32 ), h = Math.max( height, radius * 1.5 * k + 32 ) + canvasTopPadding * 2;
 			canvas.replaceChildren();
 			canvas.style.width = w + 'px'; canvas.style.height = h + 'px';
 			var svg = document.createElementNS( 'http://www.w3.org/2000/svg', 'svg' );
 			svg.classList.add( 'familypedia-fan' );
 			svg.setAttribute( 'width', w ); svg.setAttribute( 'height', h );
 			var group = document.createElementNS( svg.namespaceURI, 'g' );
-			group.setAttribute( 'transform', 'translate(' + w / 2 + ' ' + ( radius * k + 16 ) + ') scale(' + k + ')' );
+			group.setAttribute( 'transform', 'translate(' + w / 2 + ' ' + ( radius * k + 16 + canvasTopPadding ) + ') scale(' + k + ')' );
 			group.innerHTML = chart.svg;
 			group.querySelectorAll( '.fan-gap title' ).forEach( function ( title ) { title.textContent = labels.unknown; } );
 			group.querySelectorAll( '.fan-p' ).forEach( function ( node ) {
@@ -260,7 +262,11 @@
 			below = Math.max( below, ...sideBranches.map( function ( family ) { return family.level + family.node.down; } ) );
 			var required = units.reduce( function ( total, unit ) { return total + unit.width + 80; }, 0 ) + sideBranches.reduce( function ( total, family ) { return total + family.node.width + 80; }, 0 );
 			var width = Math.max( viewport.clientWidth / scale, required, 700 );
-			var height = ( above + below ) * 280 + 80;
+			// Keep screen-sized breathing room when the scaled tree is small,
+			// so scrolling back toward the top can bring it into the center.
+			canvasTopPadding = scale < 1 ? viewport.clientHeight / 2 : 0;
+			var topSpace = canvasTopPadding / scale;
+			var height = ( above + below ) * 280 + 80 + topSpace * 2;
 			canvas.replaceChildren();
 			canvas.style.width = width * scale + 'px'; canvas.style.height = height * scale + 'px';
 			var stage = element( 'div', '', 'familypedia-explorer__stage' );
@@ -326,15 +332,16 @@
 			}
 			var offset = ( width - required ) / 2;
 			units.forEach( function ( unit ) {
-				var y = 55 + ( above - 1 ) * 280;
+				var y = topSpace + 55 + ( above - 1 ) * 280;
 				var parents = forest( unit.above, offset, y, unit.width );
 				var children = forest( unit.below, offset, y + 280, unit.width );
 				if ( parents.length > 1 ) { path( 'M' + ( parents[0].x + 80 ) + ',' + ( y + 75 ) + ' H' + ( parents[parents.length - 1].x + 80 ) ); }
 				bus( parents, children ); offset += unit.width + 80;
-			} );			// Reserve separate columns for newly revealed children, while reusing
+			} );
+			// Reserve separate columns for newly revealed children, while reusing
 			// the ancestor cards already drawn on the path to the root.
 			sideBranches.forEach( function ( family ) {
-				var y = 55 + ( above - 1 + family.level ) * 280;
+				var y = topSpace + 55 + ( above - 1 + family.level ) * 280;
 				family.parents.forEach( function ( id, index ) {
 					if ( ! positions[id] ) { card( id, { x: offset + index * 200, y: y }, 'parents', true ); }
 				} );
