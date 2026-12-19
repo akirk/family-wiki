@@ -428,3 +428,137 @@ body.familypedia .familypedia-explorer__tools select,
 	outline: 2px solid var(--familypedia-focus);
 	outline-offset: 2px;
 }
+
+/* Overlay display controls without reducing the space available to the tree. */
+.familypedia-explorer__body { position: relative; }
+.familypedia-explorer__display-controls {
+	position: absolute;
+	top: .5rem;
+	left: .5rem;
+	z-index: 2;
+	display: flex;
+	gap: .25rem;
+}
+.familypedia-explorer__display-controls .familypedia-button {
+	min-height: 44px;
+	color: var(--familypedia-text, #23383e);
+}
+html.familypedia-tree-fullscreen,
+html.familypedia-tree-fullscreen body { overflow: hidden; }
+.familypedia-explorer.is-fullscreen {
+	position: fixed;
+	inset: 0;
+	z-index: 100000;
+	display: flex;
+	flex-direction: column;
+	box-sizing: border-box;
+	width: 100%;
+	height: 100%;
+	height: 100dvh;
+	margin: 0;
+	padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+	background: #e4ebea;
+}
+.familypedia-explorer.is-fullscreen .familypedia-explorer__tools { flex-shrink: 0; }
+.familypedia-explorer.is-fullscreen .familypedia-explorer__body { flex: 1; min-height: 0; }
+.familypedia-explorer.is-fullscreen .familypedia-explorer__viewport { height: auto; min-height: 0; }
+.familypedia-explorer.is-fullscreen .familypedia-explorer__details { min-height: 0; max-height: none; }
+@media (max-width: 700px) {
+	.familypedia-explorer.is-fullscreen .familypedia-explorer__details { flex: 0 1 45%; }
+	.familypedia-explorer__tools > label { min-width: 0; max-width: 100%; }
+}
+
+.familypedia-explorer__display-controls .familypedia-button {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 44px;
+	padding: .5rem;
+}
+.familypedia-explorer__display-controls svg {
+	position: static;
+	width: 24px;
+	height: 24px;
+	pointer-events: none;
+}
+.familypedia-explorer__display-controls svg path {
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 2;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+.familypedia-explorer__display-controls [aria-expanded="false"] svg {
+	transform: rotate(180deg);
+}
+
+.familypedia-explorer [data-tree-reset] svg {
+	position: static;
+	width: 20px;
+	height: 20px;
+	vertical-align: middle;
+	pointer-events: none;
+}
+.familypedia-explorer [data-tree-reset] path {
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 2;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+@media (min-width: 701px) {
+	.familypedia-explorer__tools [data-tree-reset] svg { display: none; }
+}
+@media (max-width: 700px) {
+	.familypedia-explorer { position: relative; }
+	.familypedia-explorer .familypedia-explorer__tools {
+		position: absolute;
+		top: 64px;
+		left: .5rem;
+		right: .5rem;
+		z-index: 3;
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: .75rem;
+		box-sizing: border-box;
+		max-height: min(65dvh, 25rem);
+		overflow: auto;
+		padding: 1rem;
+		border-radius: 12px;
+		box-shadow: 0 4px 16px #23383e40;
+	}
+	.familypedia-explorer__tools label { display: grid; gap: .25rem; }
+	.familypedia-explorer__tools select { width: 100%; }
+	.familypedia-explorer__display-controls {
+		align-items: center;
+		gap: 0;
+		padding: 3px;
+		border: 1px solid #bac9cc;
+		border-radius: 12px;
+		background: var(--tree-paper);
+		box-shadow: 0 2px 8px #23383e26;
+	}
+	.familypedia-explorer__display-controls .familypedia-button {
+		min-width: 44px;
+		height: 44px;
+		border: 0;
+		border-radius: 8px;
+		background: transparent;
+		color: #263a44;
+		box-shadow: none;
+	}
+	.familypedia-explorer__display-controls .familypedia-button:hover,
+	.familypedia-explorer__display-controls .familypedia-button[aria-expanded="true"],
+	.familypedia-explorer__display-controls .familypedia-button[aria-pressed="true"] { background: #e4ebea; }
+	.familypedia-explorer__display-controls .familypedia-explorer__zoom { gap: 0; }
+	.familypedia-explorer__display-controls .familypedia-explorer__zoom > span,
+	.familypedia-explorer__display-controls [data-tree-reset] > span { display: none; }
+}
+@media (max-width: 700px) {
+	.familypedia-explorer.is-fullscreen .familypedia-explorer__tools {
+		top: calc(64px + env(safe-area-inset-top));
+	}
+}
+
+/* Handle gestures inside the enhanced canvas; page gestures remain native. */
+.familypedia-explorer__viewport.has-touch-controls { touch-action: none; }
