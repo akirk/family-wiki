@@ -177,6 +177,7 @@
 			// Each parent group owns its own columns. A person may appear in more
 			// than one group, so separate partnerships never share connector buses.
 			var units = [];
+			var sideFamilies = new Map();
 			if ( mode === 'parents' && ids( root, 'parents' ).length ) {
 				var parents = ids( root, 'parents' );
 				var signature = parents.slice().sort().join( ',' );
@@ -208,7 +209,7 @@
 				} );
 				return Object.values( groups );
 			}
-			function branch( id, direction, trail ) {
+			function branch( id, direction, trail, shownChildren ) {
 				var repeated = trail.includes( id );
 				var next = trail.concat( id );
 				var open = ! repeated && expanded.has( id + ':' + direction );
@@ -221,21 +222,44 @@
 				} else {
 					nodes = [{ row: [id], children: open ? ids( id, direction ).flatMap( function ( parent ) { return branch( parent, direction, next ); } ) : [], direction: direction, repeated: repeated }];
 				}
+				// An ancestor can also reveal children outside the path we came from.
+				// Keep each partnership separate, including half siblings.
+				if ( direction === 'parents' && ! repeated && ( trail.length || shownChildren ) ) {
+					var otherFamilies = families( id ).map( function ( unit ) {
+						return { parents: unit.parents, children: unit.children.filter( function ( child ) { return ! ( shownChildren || trail ).includes( child ); } ) };
+					} ).filter( function ( unit ) { return unit.children.length; } );
+					nodes[0].otherChildren = otherFamilies.reduce( function ( total, unit ) { return total + unit.children.length; }, 0 );
+					if ( expanded.has( id + ':children' ) ) {
+						otherFamilies.forEach( function ( unit ) {
+							var key = unit.parents.slice().sort().join( ',' ) + ':' + trail.length;
+							if ( ! sideFamilies.has( key ) ) {
+								var node = { row: [], children: unit.children.flatMap( function ( child ) { return branch( child, 'children', next ); } ), direction: 'children' };
+								measure( node );
+								node.width = Math.max( node.width, unit.parents.length * 200 );
+								sideFamilies.set( key, { parents: unit.parents, node: node, level: -trail.length } );
+							}
+						} );
+					}
+				}
 				nodes.forEach( measure );
 				return nodes;
 			}
 			function measure( node ) {
 				node.width = Math.max( node.row.length * 200, node.children.reduce( function ( total, child ) { return total + child.width; }, 0 ) );
-				node.depth = 1 + Math.max( 0, ...node.children.map( function ( child ) { return child.depth; } ) );
+				node.up = Math.max( 0, ...node.children.map( function ( child ) { return child.up + ( node.direction === 'parents' ? 1 : -1 ); } ) );
+				node.down = Math.max( 0, ...node.children.map( function ( child ) { return child.down + ( node.direction === 'children' ? 1 : -1 ); } ) );
 			}
 			units.forEach( function ( unit ) {
-				unit.above = unit.parents.flatMap( function ( id ) { return branch( id, 'parents', [] ); } );
+				unit.above = unit.parents.flatMap( function ( id ) { return branch( id, 'parents', [], mode === 'parents' ? unit.children : ids( id, 'children' ) ); } );
 				unit.below = unit.children.flatMap( function ( id ) { return branch( id, 'children', unit.parents ); } );
 				unit.width = Math.max( ...[unit.above, unit.below].map( function ( nodes ) { return nodes.reduce( function ( total, node ) { return total + node.width; }, 0 ); } ) );
 			} );
-			var above = Math.max( 1, ...units.flatMap( function ( unit ) { return unit.above.map( function ( node ) { return node.depth; } ); } ) );
-			var below = Math.max( 1, ...units.flatMap( function ( unit ) { return unit.below.map( function ( node ) { return node.depth; } ); } ) );
-			var required = units.reduce( function ( total, unit ) { return total + unit.width + 80; }, 0 );
+			var above = Math.max( 1, ...units.flatMap( function ( unit ) { return unit.above.map( function ( node ) { return node.up + 1; } ); } ) );
+			var below = Math.max( 1, ...units.flatMap( function ( unit ) { return unit.below.map( function ( node ) { return node.down + 1; } ).concat( unit.above.map( function ( node ) { return node.down; } ) ); } ) );
+			var sideBranches = Array.from( sideFamilies.values() );
+			above = Math.max( above, ...sideBranches.map( function ( family ) { return 1 - family.level; } ) );
+			below = Math.max( below, ...sideBranches.map( function ( family ) { return family.level + family.node.down; } ) );
+			var required = units.reduce( function ( total, unit ) { return total + unit.width + 80; }, 0 ) + sideBranches.reduce( function ( total, family ) { return total + family.node.width + 80; }, 0 );
 			var width = Math.max( viewport.clientWidth / scale, required, 700 );
 			var height = ( above + below ) * 280 + 80;
 			canvas.replaceChildren();
@@ -249,7 +273,7 @@
 			function path( d ) {
 				var line = document.createElementNS( svg.namespaceURI, 'path' ); line.setAttribute( 'd', d ); svg.appendChild( line );
 			}
-			function card( id, point, direction, repeated ) {
+			function card( id, point, direction, repeated, otherChildren ) {
 				if ( ! positions[id] ) { positions[id] = point; }
 				var card = element( 'div', '', 'familypedia-explorer__card' );
 				card.style.left = point.x + 'px'; card.style.top = point.y + 'px';
@@ -258,9 +282,13 @@
 				var initials = people[id].title.split( /\s+/ ).map( function ( word ) { return word[0]; } ).slice( 0, 2 ).join( '' );
 				select.prepend( element( 'span', initials, 'familypedia-explorer__avatar' ) );
 				card.appendChild( select ); card.appendChild( element( 'small', people[id].years ) ); stage.appendChild( card );
-				if ( repeated || ! ids( id, direction ).length ) { return; }
+				if ( repeated ) { return; }
+				if ( ids( id, direction ).length ) { branchControl( id, point, direction ); }
+				if ( otherChildren ) { branchControl( id, point, 'children', otherChildren ); }
+			}
+			function branchControl( id, point, direction, count ) {
 				var key = id + ':' + direction;
-				var toggle = button( ( direction === 'parents' ? '↑ ' : '' ) + labels[direction] + ( expanded.has( key ) ? ' −' : ' +' ), function () {
+				var toggle = button( ( direction === 'parents' ? '↑ ' : '' ) + labels[direction] + ( count ? ' (' + count + ')' : '' ) + ( expanded.has( key ) ? ' −' : ' +' ), function () {
 					var old = positions[id]; var left = viewport.scrollLeft; var top = viewport.scrollTop;
 					if ( expanded.has( key ) ) { expanded.delete( key ); } else { expanded.add( key ); }
 					draw();
@@ -287,7 +315,7 @@
 				return nodes.map( function ( node ) {
 					var points = node.row.map( function ( id, index ) {
 						var point = { x: offset + ( node.width - node.row.length * 200 ) / 2 + index * 200, y: y };
-						card( id, point, node.direction, node.repeated || index > 0 ); return point;
+						card( id, point, node.direction, node.repeated || index > 0, node.otherChildren ); return point;
 					} );
 					if ( points.length > 1 ) { path( 'M' + ( points[0].x + 80 ) + ',' + ( y + 75 ) + ' H' + ( points[points.length - 1].x + 80 ) ); }
 					var outward = forest( node.children, offset, y + ( node.direction === 'parents' ? -280 : 280 ), node.width );
@@ -303,7 +331,20 @@
 				var children = forest( unit.below, offset, y + 280, unit.width );
 				if ( parents.length > 1 ) { path( 'M' + ( parents[0].x + 80 ) + ',' + ( y + 75 ) + ' H' + ( parents[parents.length - 1].x + 80 ) ); }
 				bus( parents, children ); offset += unit.width + 80;
+			} );			// Reserve separate columns for newly revealed children, while reusing
+			// the ancestor cards already drawn on the path to the root.
+			sideBranches.forEach( function ( family ) {
+				var y = 55 + ( above - 1 + family.level ) * 280;
+				family.parents.forEach( function ( id, index ) {
+					if ( ! positions[id] ) { card( id, { x: offset + index * 200, y: y }, 'parents', true ); }
+				} );
+				family.points = forest( family.node.children, offset, y + 280, family.node.width );
+				offset += family.node.width + 80;
 			} );
+			sideBranches.forEach( function ( family ) {
+				bus( family.parents.map( function ( id ) { return positions[id]; } ), family.points );
+			} );
+
 		}
 
 		syncViewUrl();
