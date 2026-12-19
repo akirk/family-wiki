@@ -206,6 +206,7 @@ class Interactive_Tree {
 		<div class="familypedia-explorer" data-tree-explorer data-me="<?php echo esc_attr( $me ); ?>" data-example="<?php echo $example ? 'true' : 'false'; ?>" data-root="<?php echo esc_attr( $root ); ?>" data-mode="<?php echo esc_attr( $mode ); ?>">
 			<script type="application/json" data-related-labels><?php echo wp_json_encode( $related_labels, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT ); ?></script>
 			<script type="application/json" data-tree-data><?php echo wp_json_encode( $data, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT ); ?></script>
+
 			<div class="familypedia-explorer__tools" hidden>
 				<label><?php esc_html_e( 'View', 'family-wiki' ); ?> <select data-tree-view><option value="cards"><?php esc_html_e( 'Cards', 'family-wiki' ); ?></option><option value="fan"><?php esc_html_e( 'Fan chart', 'family-wiki' ); ?></option></select></label>
 				<label><?php esc_html_e( 'Find a person', 'family-wiki' ); ?> <select data-tree-search><option value=""><?php esc_html_e( 'Choose a person', 'family-wiki' ); ?></option></select></label>
@@ -215,9 +216,13 @@ class Interactive_Tree {
 				<button type="button" class="familypedia-button" data-tree-zoom="1" aria-label="<?php esc_attr_e( 'Zoom in', 'family-wiki' ); ?>">+</button>
 				</div>
 				<button type="button" class="familypedia-button" data-tree-related><?php esc_html_e( 'How are they related?', 'family-wiki' ); ?></button>
-				<button type="button" class="familypedia-button" data-tree-reset><?php esc_html_e( 'Reset view', 'family-wiki' ); ?></button>
+				<button type="button" class="familypedia-button" data-tree-reset aria-label="<?php esc_attr_e( 'Reset view', 'family-wiki' ); ?>" title="<?php esc_attr_e( 'Reset view', 'family-wiki' ); ?>"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 10a8 8 0 1 1 1 8M4 4v6h6" /></svg><span><?php esc_html_e( 'Reset view', 'family-wiki' ); ?></span></button>
 			</div>
 			<div class="familypedia-explorer__body" hidden>
+				<div class="familypedia-explorer__display-controls" hidden>
+					<button type="button" class="familypedia-button" data-tree-toggle-tools aria-expanded="true" aria-label="<?php esc_attr_e( 'Hide controls', 'family-wiki' ); ?>" title="<?php esc_attr_e( 'Hide controls', 'family-wiki' ); ?>" data-show="<?php esc_attr_e( 'Show controls', 'family-wiki' ); ?>" data-hide="<?php esc_attr_e( 'Hide controls', 'family-wiki' ); ?>"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 15 6-6 6 6" /></svg></button>
+					<button type="button" class="familypedia-button" data-tree-fullscreen aria-pressed="false" aria-label="<?php esc_attr_e( 'Fullscreen', 'family-wiki' ); ?>" title="<?php esc_attr_e( 'Fullscreen', 'family-wiki' ); ?>" data-enter="<?php esc_attr_e( 'Fullscreen', 'family-wiki' ); ?>" data-exit="<?php esc_attr_e( 'Exit fullscreen', 'family-wiki' ); ?>"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path data-tree-fullscreen-icon d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5" /></svg></button>
+				</div>
 				<div class="familypedia-explorer__viewport" tabindex="0" aria-label="<?php esc_attr_e( 'Family tree. Scroll to explore; select a card for details.', 'family-wiki' ); ?>"><div class="familypedia-explorer__canvas"></div></div>
 				<aside class="familypedia-explorer__details" aria-label="<?php esc_attr_e( 'Person details', 'family-wiki' ); ?>" hidden></aside>
 			</div>
