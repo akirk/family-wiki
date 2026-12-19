@@ -252,18 +252,53 @@ class My_Person {
 		return sprintf( __( 'You are their %s', 'family-wiki' ), $term );
 	}
 
+	/** Check either person's recorded relationship for an explicit ending. */
+	private static function is_former_partner( $from, $to ) {
+		$ended = false;
+		foreach ( array( array( $from, $to ), array( $to, $from ) ) as $pair ) {
+			foreach ( Person::field( 'marriages', $pair[0] ) as $row ) {
+				if ( Person::to_id( $row['spouse'] ) !== (int) $pair[1] ) {
+					continue;
+				}
+				if ( 'widowed' === ( $row['ended_reason'] ?? '' ) ) {
+					continue;
+				}
+				if ( ! empty( $row['ended_reason'] ) || ! empty( $row['ended_date'] ) || ! empty( $row['ended_year'] ) ) {
+					$ended = true;
+				} else {
+					// A subsequent relationship between the same people can be ongoing.
+					return false;
+				}
+			}
+		}
+		return $ended;
+	}
+
 	/** A concise label when the path unambiguously describes a common relationship. */
 	public static function description( $path, $reverse_perspective = false ) {
 		$ancestry = self::ancestry_sentence( $path, $reverse_perspective );
 		if ( $ancestry ) {
 			return $ancestry;
 		}
-		$types  = implode( '/', array_column( array_slice( $path, 1 ), 'relationship' ) );
+		$types = implode( '/', array_column( array_slice( $path, 1 ), 'relationship' ) );
+		if ( 'partner' === $types && self::is_former_partner( $path[0]['id'], $path[1]['id'] ) ) {
+			if ( ! $reverse_perspective ) {
+				return __( 'Your former partner', 'family-wiki' );
+			}
+			$reference_sex = Person::field( 'sex', $path[0]['id'] );
+			if ( 'Male' === $reference_sex ) {
+				return __( 'You are his former partner', 'family-wiki' );
+			}
+			if ( 'Female' === $reference_sex ) {
+				return __( 'You are her former partner', 'family-wiki' );
+			}
+			return __( 'You are their former partner', 'family-wiki' );
+		}
 		$labels = array(
 			'parent'                    => __( 'Your parent', 'family-wiki' ),
 			'child'                     => __( 'Your child', 'family-wiki' ),
 			'sibling'                   => __( 'Your sibling', 'family-wiki' ),
-			'partner'                   => __( 'Your partner or former partner', 'family-wiki' ),
+			'partner'                   => __( 'Your partner', 'family-wiki' ),
 			'parent/child'              => __( 'Your sibling', 'family-wiki' ),
 			'parent/parent'             => __( 'Your grandparent', 'family-wiki' ),
 			'child/child'               => __( 'Your grandchild', 'family-wiki' ),
@@ -356,7 +391,7 @@ class My_Person {
 				__( 'Your parent', 'family-wiki' )        => __( 'You are his parent', 'family-wiki' ),
 				__( 'Your child', 'family-wiki' )         => __( 'You are his child', 'family-wiki' ),
 				__( 'Your sibling', 'family-wiki' )       => __( 'You are his sibling', 'family-wiki' ),
-				__( 'Your partner or former partner', 'family-wiki' ) => __( 'You are his partner or former partner', 'family-wiki' ),
+				__( 'Your partner', 'family-wiki' )       => __( 'You are his partner', 'family-wiki' ),
 				__( 'Your grandparent', 'family-wiki' )   => __( 'You are his grandparent', 'family-wiki' ),
 				__( 'Your grandchild', 'family-wiki' )    => __( 'You are his grandchild', 'family-wiki' ),
 				__( 'Your aunt or uncle', 'family-wiki' ) => __( 'You are his aunt or uncle', 'family-wiki' ),
@@ -382,7 +417,7 @@ class My_Person {
 				__( 'Your parent', 'family-wiki' )        => __( 'You are her parent', 'family-wiki' ),
 				__( 'Your child', 'family-wiki' )         => __( 'You are her child', 'family-wiki' ),
 				__( 'Your sibling', 'family-wiki' )       => __( 'You are her sibling', 'family-wiki' ),
-				__( 'Your partner or former partner', 'family-wiki' ) => __( 'You are her partner or former partner', 'family-wiki' ),
+				__( 'Your partner', 'family-wiki' )       => __( 'You are her partner', 'family-wiki' ),
 				__( 'Your grandparent', 'family-wiki' )   => __( 'You are her grandparent', 'family-wiki' ),
 				__( 'Your grandchild', 'family-wiki' )    => __( 'You are her grandchild', 'family-wiki' ),
 				__( 'Your aunt or uncle', 'family-wiki' ) => __( 'You are her aunt or uncle', 'family-wiki' ),
@@ -408,7 +443,7 @@ class My_Person {
 				__( 'Your parent', 'family-wiki' )        => __( 'You are their parent', 'family-wiki' ),
 				__( 'Your child', 'family-wiki' )         => __( 'You are their child', 'family-wiki' ),
 				__( 'Your sibling', 'family-wiki' )       => __( 'You are their sibling', 'family-wiki' ),
-				__( 'Your partner or former partner', 'family-wiki' ) => __( 'You are their partner or former partner', 'family-wiki' ),
+				__( 'Your partner', 'family-wiki' )       => __( 'You are their partner', 'family-wiki' ),
 				__( 'Your grandparent', 'family-wiki' )   => __( 'You are their grandparent', 'family-wiki' ),
 				__( 'Your grandchild', 'family-wiki' )    => __( 'You are their grandchild', 'family-wiki' ),
 				__( 'Your aunt or uncle', 'family-wiki' ) => __( 'You are their aunt or uncle', 'family-wiki' ),

@@ -20,6 +20,19 @@ Person::update( 'siblings', array( $aunt ), $parent );
 Person::update( 'mother', $aunt, $cousin );
 Person::update( 'marriages', array( array( 'spouse' => $partner, 'relationship_type' => 'partnership' ) ), $cousin );
 
+// A one-sided relationship record supplies the status in either direction.
+check( My_Person::description( My_Person::connection( $cousin, $partner ) ) === 'Your partner', 'Ongoing partnership has a concise label' );
+foreach ( array( array( 'ended_reason' => 'divorced' ), array( 'ended_reason' => 'separated' ), array( 'ended_year' => '2020' ), array( 'ended_date' => '2020-06-01' ) ) as $ending ) {
+	Person::update( 'marriages', array( array_merge( array( 'spouse' => $partner ), $ending ) ), $cousin );
+	check( My_Person::description( My_Person::connection( $partner, $cousin ) ) === 'Your former partner', 'Ended relationship is recognized from the other person’s record' );
+	check( My_Person::description( My_Person::connection( $cousin, $partner ), true ) === 'You are their former partner', 'Reverse perspective also describes a former partner' );
+}
+Person::update( 'marriages', array( array( 'spouse' => $partner, 'ended_reason' => 'widowed', 'ended_year' => '2020' ) ), $cousin );
+check( My_Person::description( My_Person::connection( $cousin, $partner ) ) === 'Your partner', 'Widowhood is not described as a former partnership' );
+Person::update( 'marriages', array( array( 'spouse' => $partner, 'ended_reason' => 'divorced' ), array( 'spouse' => $partner ) ), $cousin );
+check( My_Person::description( My_Person::connection( $cousin, $partner ) ) === 'Your partner', 'An ongoing renewed relationship takes precedence over its earlier ending' );
+Person::update( 'marriages', array( array( 'spouse' => $partner, 'relationship_type' => 'partnership' ) ), $cousin );
+
 check( My_Person::connection_url( $me, $cousin ) === 'https://example.org/familypedia/interactive-tree/cousin/#related/1/4', 'Fact-box link opens the existing tree relationship view with both people selected' );
 check( My_Person::connection_url( $me, 9999 ) === '', 'No tree link is offered for a missing person' );
 $path = My_Person::connection( $me, $cousin );
