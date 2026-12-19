@@ -65,7 +65,15 @@ class App extends BaseApp {
 					),
 				),
 				'settings' => array(
-					'show_stubs'  => array(
+					'exclude_self' => array(
+						'label'   => __( 'Exclude yourself', 'family-wiki' ),
+						'options' => array(
+							'no'  => __( 'No', 'family-wiki' ),
+							'yes' => __( 'Yes', 'family-wiki' ),
+						),
+						'default' => 'no',
+					),
+					'show_stubs'   => array(
 						'label'   => __( 'Show stubs', 'family-wiki' ),
 						'options' => array(
 							'no'  => __( 'No', 'family-wiki' ),
@@ -73,7 +81,7 @@ class App extends BaseApp {
 						),
 						'default' => 'no',
 					),
-					'images_only' => array(
+					'images_only'  => array(
 						'label'   => __( 'Only people with images', 'family-wiki' ),
 						'options' => array(
 							'yes' => __( 'Yes', 'family-wiki' ),
