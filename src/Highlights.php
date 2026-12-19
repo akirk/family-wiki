@@ -306,7 +306,7 @@ class Highlights {
 				$people,
 				static function ( $person ) use ( $settings, $current, $me ) {
 					return absint( $current ) !== (int) $person->ID
-					&& ( 'yes' !== ( $settings['exclude_self'] ?? 'no' ) || $me !== (int) $person->ID )
+					&& ( 'yes' !== ( $settings['exclude_self'] ?? 'yes' ) || $me !== (int) $person->ID )
 					&& ! Wiki_Page::is_page( $person ) && ! Reunion::is_reunion( $person )
 					&& current_user_can( 'read_post', $person->ID ) && ! post_password_required( $person )
 					&& ( 'yes' === ( $settings['show_stubs'] ?? 'no' ) || ! Person::field( 'is_stub', $person->ID ) )

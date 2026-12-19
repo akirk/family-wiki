@@ -71,7 +71,7 @@ class App extends BaseApp {
 							'no'  => __( 'No', 'family-wiki' ),
 							'yes' => __( 'Yes', 'family-wiki' ),
 						),
-						'default' => 'no',
+						'default' => 'yes',
 					),
 					'show_stubs'   => array(
 						'label'   => __( 'Show stubs', 'family-wiki' ),
