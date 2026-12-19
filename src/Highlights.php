@@ -295,26 +295,39 @@ class Highlights {
 				'has_password' => false,
 			)
 		);
-		$people = array_values( array_filter( $people, static function ( $person ) use ( $settings ) {
-			return ! Wiki_Page::is_page( $person ) && ! Reunion::is_reunion( $person )
-				&& current_user_can( 'read_post', $person->ID ) && ! post_password_required( $person )
-				&& ( 'yes' === ( $settings['show_stubs'] ?? 'no' ) || ! Person::field( 'is_stub', $person->ID ) )
-				&& ( 'no' === ( $settings['images_only'] ?? 'yes' ) || has_post_thumbnail( $person ) );
-		} ) );
+		$people = array_values(
+			array_filter(
+				$people,
+				static function ( $person ) use ( $settings ) {
+					return ! Wiki_Page::is_page( $person ) && ! Reunion::is_reunion( $person )
+					&& current_user_can( 'read_post', $person->ID ) && ! post_password_required( $person )
+					&& ( 'yes' === ( $settings['show_stubs'] ?? 'no' ) || ! Person::field( 'is_stub', $person->ID ) )
+					&& ( 'no' === ( $settings['images_only'] ?? 'yes' ) || has_post_thumbnail( $person ) );
+				}
+			)
+		);
 		if ( ! $people ) {
 			return array();
 		}
-		$dated = array_values( array_filter( $people, static function ( $person ) {
-			return self::get_person_date( $person->ID, 'birth' ) || self::get_person_date( $person->ID, 'death' );
-		} ) );
+		$dated = array_values(
+			array_filter(
+				$people,
+				static function ( $person ) {
+					return self::get_person_date( $person->ID, 'birth' ) || self::get_person_date( $person->ID, 'death' );
+				}
+			)
+		);
 		$hour = (int) floor( time() / HOUR_IN_SECONDS );
 		$person = $dated ? $dated[ crc32( get_current_blog_id() . ':' . $hour ) % count( $dated ) ] : $people[0];
 		$bio = $person->post_excerpt ?: strip_shortcodes( $person->post_content );
+		$me = My_Person::get();
+		$connection = $me && $me !== (int) $person->ID ? My_Person::connection( $me, $person->ID ) : array();
 		return array(
-			'title' => get_the_title( $person ),
-			'url'   => Person::url( $person ),
-			'image' => get_the_post_thumbnail_url( $person, 'thumbnail' ) ?: '',
-			'text'  => wp_trim_words( $bio ?: self::render_bio_snippet( $person ), 24, '…' ),
+			'title'    => get_the_title( $person ),
+			'subtitle' => $connection ? My_Person::description( $connection ) : '',
+			'url'      => Person::url( $person ),
+			'image'    => get_the_post_thumbnail_url( $person, 'thumbnail' ) ?: '',
+			'text'     => wp_trim_words( $bio ?: self::render_bio_snippet( $person ), 24, '…' ),
 		);
 	}
 
