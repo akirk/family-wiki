@@ -152,8 +152,9 @@
 			var radius = chart.radii[chart.radii.length - 1];
 			var fit = Math.min( ( width - 32 ) / ( radius * 2 ), ( height - 32 ) / ( radius * 1.5 ) );
 			var k = fit * scale;
-			canvasTopPadding = scale < 1 ? height / 2 : 0;
-			var w = Math.max( width, radius * 2 * k + 32 ), h = Math.max( height, radius * 1.5 * k + 32 ) + canvasTopPadding * 2;
+			canvasTopPadding = height / 2;
+			var sideSpace = width / 2;
+			var w = Math.max( width, radius * 2 * k + 32 ) + sideSpace * 2, h = Math.max( height, radius * 1.5 * k + 32 ) + canvasTopPadding * 2;
 			canvas.replaceChildren();
 			canvas.style.width = w + 'px'; canvas.style.height = h + 'px';
 			var svg = document.createElementNS( 'http://www.w3.org/2000/svg', 'svg' );
@@ -261,10 +262,11 @@
 			above = Math.max( above, ...sideBranches.map( function ( family ) { return 1 - family.level; } ) );
 			below = Math.max( below, ...sideBranches.map( function ( family ) { return family.level + family.node.down; } ) );
 			var required = units.reduce( function ( total, unit ) { return total + unit.width + 80; }, 0 ) + sideBranches.reduce( function ( total, family ) { return total + family.node.width + 80; }, 0 );
-			var width = Math.max( viewport.clientWidth / scale, required, 700 );
-			// Keep screen-sized breathing room when the scaled tree is small,
-			// so scrolling back toward the top can bring it into the center.
-			canvasTopPadding = scale < 1 ? viewport.clientHeight / 2 : 0;
+			var sideSpace = viewport.clientWidth / ( 2 * scale );
+			var width = Math.max( viewport.clientWidth / scale, required, 700 ) + sideSpace * 2;
+			// Keep screen-sized breathing room at every zoom level,
+			// so the tree can be panned toward the center from any edge.
+			canvasTopPadding = viewport.clientHeight / 2;
 			var topSpace = canvasTopPadding / scale;
 			var height = ( above + below ) * 280 + 80 + topSpace * 2;
 			canvas.replaceChildren();
