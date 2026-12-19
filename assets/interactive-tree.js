@@ -229,17 +229,16 @@
 						return { parents: unit.parents, children: unit.children.filter( function ( child ) { return ! ( shownChildren || trail ).includes( child ); } ) };
 					} ).filter( function ( unit ) { return unit.children.length; } );
 					nodes[0].otherChildren = otherFamilies.reduce( function ( total, unit ) { return total + unit.children.length; }, 0 );
-					if ( expanded.has( id + ':children' ) ) {
-						otherFamilies.forEach( function ( unit ) {
-							var key = unit.parents.slice().sort().join( ',' ) + ':' + trail.length;
-							if ( ! sideFamilies.has( key ) ) {
-								var node = { row: [], children: unit.children.flatMap( function ( child ) { return branch( child, 'children', next ); } ), direction: 'children' };
-								measure( node );
-								node.width = Math.max( node.width, unit.parents.length * 200 );
-								sideFamilies.set( key, { parents: unit.parents, node: node, level: -trail.length } );
-							}
-						} );
-					}
+					nodes[0].childKeys = otherFamilies.map( function ( unit ) { return 'family-children:' + unit.parents.slice().sort().join( ',' ); } );
+					otherFamilies.forEach( function ( unit, index ) {
+						var key = nodes[0].childKeys[index];
+						if ( expanded.has( key ) && ! sideFamilies.has( key ) ) {
+							var node = { row: [], children: unit.children.flatMap( function ( child ) { return branch( child, 'children', next ); } ), direction: 'children' };
+							measure( node );
+							node.width = Math.max( node.width, unit.parents.length * 200 );
+							sideFamilies.set( key, { parents: unit.parents, node: node, level: -trail.length } );
+						}
+					} );
 				}
 				nodes.forEach( measure );
 				return nodes;
@@ -273,7 +272,7 @@
 			function path( d ) {
 				var line = document.createElementNS( svg.namespaceURI, 'path' ); line.setAttribute( 'd', d ); svg.appendChild( line );
 			}
-			function card( id, point, direction, repeated, otherChildren ) {
+			function card( id, point, direction, repeated, otherChildren, childKeys ) {
 				if ( ! positions[id] ) { positions[id] = point; }
 				var card = element( 'div', '', 'familypedia-explorer__card' );
 				card.style.left = point.x + 'px'; card.style.top = point.y + 'px';
@@ -284,13 +283,14 @@
 				card.appendChild( select ); card.appendChild( element( 'small', people[id].years ) ); stage.appendChild( card );
 				if ( repeated ) { return; }
 				if ( ids( id, direction ).length ) { branchControl( id, point, direction ); }
-				if ( otherChildren ) { branchControl( id, point, 'children', otherChildren ); }
+				if ( otherChildren ) { branchControl( id, point, 'children', otherChildren, childKeys ); }
 			}
-			function branchControl( id, point, direction, count ) {
-				var key = id + ':' + direction;
-				var toggle = button( ( direction === 'parents' ? '↑ ' : '' ) + labels[direction] + ( count ? ' (' + count + ')' : '' ) + ( expanded.has( key ) ? ' −' : ' +' ), function () {
+			function branchControl( id, point, direction, count, keys ) {
+				keys = keys || [id + ':' + direction];
+				var open = keys.every( function ( key ) { return expanded.has( key ); } );
+				var toggle = button( ( direction === 'parents' ? '↑ ' : '' ) + labels[direction] + ( count ? ' (' + count + ')' : '' ) + ( open ? ' −' : ' +' ), function () {
 					var old = positions[id]; var left = viewport.scrollLeft; var top = viewport.scrollTop;
-					if ( expanded.has( key ) ) { expanded.delete( key ); } else { expanded.add( key ); }
+					keys.forEach( function ( key ) { if ( open ) { expanded.delete( key ); } else { expanded.add( key ); } } );
 					draw();
 					viewport.scrollLeft = left + ( positions[id].x - old.x ) * scale;
 					viewport.scrollTop = top + ( positions[id].y - old.y ) * scale;
@@ -298,7 +298,7 @@
 					if ( replacement ) { replacement.focus( { preventScroll: true } ); }
 				} );
 				toggle.className = 'familypedia-explorer__branch'; toggle.dataset.owner = id; toggle.dataset.branch = direction;
-				toggle.setAttribute( 'aria-expanded', String( expanded.has( key ) ) );
+				toggle.setAttribute( 'aria-expanded', String( open ) );
 				toggle.style.left = point.x + 'px'; toggle.style.top = ( point.y + ( direction === 'parents' ? -29 : 168 ) ) + 'px'; stage.appendChild( toggle );
 			}
 			function bus( parents, children ) {
@@ -315,7 +315,7 @@
 				return nodes.map( function ( node ) {
 					var points = node.row.map( function ( id, index ) {
 						var point = { x: offset + ( node.width - node.row.length * 200 ) / 2 + index * 200, y: y };
-						card( id, point, node.direction, node.repeated || index > 0, node.otherChildren ); return point;
+						card( id, point, node.direction, node.repeated || index > 0, node.otherChildren, node.childKeys ); return point;
 					} );
 					if ( points.length > 1 ) { path( 'M' + ( points[0].x + 80 ) + ',' + ( y + 75 ) + ' H' + ( points[points.length - 1].x + 80 ) ); }
 					var outward = forest( node.children, offset, y + ( node.direction === 'parents' ? -280 : 280 ), node.width );
