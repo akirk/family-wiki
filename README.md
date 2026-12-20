@@ -79,6 +79,8 @@ Every push to a source branch builds an installable `dist/<branch>` branch with 
 
 `demo.json` installs the app, signs in and imports the historical family from `demo/demo.ged`, adds the biography in `demo/demo-content.xml`, and places a descendant tree on the homepage. The seed data ships with the plugin so the gallery demo can also load it from a WordPress.org installation. The development-only generator can refresh the GEDCOM from Wikidata with `php demo/generate-demo-gedcom.php`; the XML includes its biography attribution and portrait source.
 
+For a visual check of apostrophes in the interactive tree, select Louise d'Orléans in the person picker. She is Stéphanie of Belgium's paternal grandmother; her name should display as Louise d’Orléans rather than showing an HTML entity.
+
 ## Screenshots
 
 1. The demo homepage with the Habsburg family tree and family highlights.
