@@ -2,7 +2,7 @@
   "$schema": "https://playground.wordpress.net/blueprint-schema.json",
   "meta": {
     "title": "Familypedia (Demo)",
-    "description": "Create your own, private Wikipedia about your family. Pre-loaded with a historical Austrian family tree, the House of Habsburg from 1802 to 2011, so you can explore right away.",
+    "description": "Create your own, private Wikipedia about your family. Pre-loaded with a historical family tree of the House of Habsburg and their Belgian relatives from 1790 to 2011, so you can explore right away.",
     "author": "Alex Kirk",
     "categories": [
       "Apps",

@@ -20,6 +20,8 @@ namespace Family_Wiki\Demo;
  * marriages than this for some of these people (Karl Ludwig had three
  * wives, Karl I and Zita had eight children); only the branch that carries
  * the story forward is kept.
+ * Stéphanie's parents and paternal grandparents extend the Belgian branch;
+ * Louise d'Orléans also exercises apostrophe handling in the interactive tree.
  *
  * Xref => [Wikidata QID, GEDCOM name].
  *
@@ -59,6 +61,10 @@ const PEOPLE = array(
 	'OTTO_HABSBURG'         => array( 'Q76343', 'Otto /von Habsburg/' ),
 	'REGINA'                => array( 'Q77335', 'Regina /von Sachsen-Meiningen/' ),
 	'ADELHEID_HABSBURG'     => array( 'Q898126', 'Adelheid /von Habsburg/' ),
+	'LEOPOLD_I_BELGIEN'     => array( 'Q12971', 'Leopold /von Sachsen-Coburg-Saalfeld/' ),
+	'LOUISE_ORLEANS'        => array( 'Q72795', "Louise /d'Orléans/" ),
+	'LEOPOLD_II_BELGIEN'    => array( 'Q12967', 'Leopold II /von Belgien/' ),
+	'MARIE_HENRIETTE'       => array( 'Q234047', 'Marie Henriette /von Habsburg/' ),
 );
 
 /**
@@ -115,6 +121,16 @@ const FAMILIES = array(
 		'husb'     => 'OTTO_HABSBURG',
 		'wife'     => 'REGINA',
 		'children' => array(),
+	),
+	array(
+		'husb'     => 'LEOPOLD_I_BELGIEN',
+		'wife'     => 'LOUISE_ORLEANS',
+		'children' => array( 'LEOPOLD_II_BELGIEN' ),
+	),
+	array(
+		'husb'     => 'LEOPOLD_II_BELGIEN',
+		'wife'     => 'MARIE_HENRIETTE',
+		'children' => array( 'STEPHANIE_BELGIEN' ),
 	),
 );
 
