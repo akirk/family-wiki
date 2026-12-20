@@ -65,6 +65,11 @@ class App extends BaseApp {
 					),
 				),
 				'settings' => array(
+					'person'       => array(
+						'label'   => __( 'Person', 'family-wiki' ),
+						'options' => Highlights::family_history_person_options(),
+						'default' => 'random',
+					),
 					'exclude_self' => array(
 						'label'   => __( 'Exclude yourself', 'family-wiki' ),
 						'options' => array(

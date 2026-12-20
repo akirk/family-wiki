@@ -291,7 +291,58 @@ class Highlights {
 		return $card ?: new \WP_Error( 'no_other_person', __( 'No other people are available for this selection.', 'family-wiki' ) );
 	}
 
+	/** People offered by the picker, including a safe placeholder for stale saved choices. */
+	public static function family_history_person_options(): array {
+		$options = array( 'random' => __( 'Hourly random', 'family-wiki' ) );
+		if ( ! current_user_can( 'edit_others_pages' ) ) {
+			return $options;
+		}
+		$labels = array();
+		foreach ( Person::get_all( array( 'post_parent' => 0 ) ) as $person ) {
+			if ( self::history_person_available( $person ) ) {
+				$labels[ $person->ID ] = Editor::label_for( $person->ID );
+			}
+		}
+		natcasesort( $labels );
+		$options += $labels;
+
+		// My Apps falls back to the default for removed options. Keep saved IDs
+		// selectable without revealing their former names or choosing someone else.
+		$copies = get_user_option( 'my_apps_widget_copies' );
+		$ids = array_merge( array( 'familypedia-history' ), array_keys( $copies['familypedia-history'] ?? array() ) );
+		foreach ( $ids as $id ) {
+			$saved = get_user_option( 'my_apps_widget_settings_' . $id );
+			$value = $saved['person'] ?? 'random';
+			if ( is_string( $value ) && 'random' !== $value && ! isset( $options[ $value ] ) ) {
+				$options[ $value ] = __( 'Selected person unavailable', 'family-wiki' );
+			}
+		}
+		return $options;
+	}
+
+	private static function history_person_available( $person ): bool {
+		return current_user_can( 'edit_others_pages' ) && $person
+			&& Person::POST_TYPE === $person->post_type && 'publish' === $person->post_status
+			&& 0 === (int) $person->post_parent
+			&& ! Wiki_Page::is_page( $person ) && ! Reunion::is_reunion( $person )
+			&& current_user_can( 'read_post', $person->ID ) && ! post_password_required( $person );
+	}
+
 	public static function family_history_widget( array $settings = array(), string $current = '' ): array {
+		$selection = $settings['person'] ?? 'random';
+		if ( 'random' !== $selection ) {
+			$person = is_scalar( $selection ) && ctype_digit( (string) $selection ) ? get_post( (int) $selection ) : null;
+			if ( ! self::history_person_available( $person ) ) {
+				return array(
+					'title' => __( 'Selected person unavailable', 'family-wiki' ),
+					'url'   => home_url( '/' . App::URL_PATH . '/' ),
+				);
+			}
+			return self::family_history_card( $person );
+		}
+		if ( ! current_user_can( 'edit_others_pages' ) ) {
+			return array();
+		}
 		$me = My_Person::get();
 		$people = Person::get_all(
 			array(
@@ -330,6 +381,11 @@ class Highlights {
 		if ( '' !== $current ) {
 			$person = $people[ wp_rand( 0, count( $people ) - 1 ) ];
 		}
+		return self::family_history_card( $person );
+	}
+
+	private static function family_history_card( $person ): array {
+		$me = My_Person::get();
 		$bio = $person->post_excerpt ?: strip_shortcodes( $person->post_content );
 		$connection = $me && $me !== (int) $person->ID ? My_Person::connection( $me, $person->ID ) : array();
 		return array(
