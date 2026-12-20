@@ -488,8 +488,10 @@
 				}
 				if ( touches.size > 2 ) { return; }
 			} else {
-				if ( event.button !== 0 || event.target.closest( 'button, a, [role=button]' ) ) { return; }
+				if ( event.button !== 0 ) { return; }
+				// A new click ends suppression from the previous drag, including on controls.
 				suppressClick = false;
+				if ( event.target.closest( 'button, a, [role=button]' ) ) { return; }
 				viewport.setPointerCapture( event.pointerId );
 			}
 			drag = { id: event.pointerId, x: event.clientX, y: event.clientY, left: viewport.scrollLeft, top: viewport.scrollTop };
