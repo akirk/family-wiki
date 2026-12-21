@@ -121,6 +121,13 @@ $familypedia_value = function ( $field ) use ( $familypedia_id ) {
 			<input id="familypedia-post-title" type="text" name="post_title" value="<?php echo esc_attr( $familypedia_title ); ?>" required />
 		</p>
 
+		<?php if ( ! $familypedia_id && is_user_logged_in() && current_user_can( 'edit_others_pages' ) && ! My_Person::get() ) : ?>
+			<p class="familypedia-field familypedia-field--check">
+				<label><input type="checkbox" name="this_is_me" value="1" /> <?php esc_html_e( 'This is me', 'family-wiki' ); ?></label>
+				<span class="familypedia-field__hint"><?php esc_html_e( 'Choose this person as yourself to see how other people in the family wiki relate to you. You can undo this in Settings.', 'family-wiki' ); ?></span>
+			</p>
+		<?php endif; ?>
+
 		<?php if ( current_user_can( 'upload_files' ) ) : ?>
 			<div class="familypedia-field familypedia-photo" data-familypedia-photo>
 				<p id="familypedia-photo-label"><?php esc_html_e( 'Photo', 'family-wiki' ); ?></p>
