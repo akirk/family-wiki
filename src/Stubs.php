@@ -11,6 +11,17 @@ class Stubs {
 
 	public function __construct() {
 		add_action( 'wp_loaded', array( $this, 'maybe_save' ) );
+		add_action( 'wp_after_insert_post', array( $this, 'complete_biography' ), 10, 2 );
+	}
+
+	/** Reconcile existing flags after content and REST metadata have been saved. */
+	public function complete_biography( $post_id, $post ) {
+		if ( ( defined( 'DOING_AUTOSAVE' ) && DOING_AUTOSAVE ) || Person::POST_TYPE !== $post->post_type || 'publish' !== $post->post_status || Wiki_Page::is_page( $post ) || ! Person::field( 'is_stub', $post_id ) ) {
+			return;
+		}
+		if ( ! self::detail( $post )['sparse'] ) {
+			Person::update( 'is_stub', false, $post_id );
+		}
 	}
 
 	public static function url() {
