@@ -386,15 +386,26 @@ class Highlights {
 
 	private static function family_history_card( $person ): array {
 		$me = My_Person::get();
-		$bio = $person->post_excerpt ?: strip_shortcodes( $person->post_content );
+		$bio = trim( wp_strip_all_tags( strip_shortcodes( Stubs::without_placeholder( $person->post_excerpt ?: $person->post_content ) ) ) );
 		$connection = $me && $me !== (int) $person->ID ? My_Person::connection( $me, $person->ID ) : array();
+		$subtitle = $connection ? My_Person::description( $connection ) : '';
+		if ( Person::field( 'is_stub', $person->ID ) ) {
+			$subtitle = implode( ' · ', array_filter( array( $subtitle, __( 'Stub', 'family-wiki' ) ) ) );
+		}
+		if ( '' === $bio ) {
+			$parts = array_merge(
+				array( Bio::dates( $person->ID ), Bio::parents( $person->ID ) ),
+				self::get_relationship_bios( $person )
+			);
+			$bio = implode( '; ', array_filter( $parts ) );
+		}
 		return array(
 			'current'  => $person->ID,
 			'title'    => get_the_title( $person ),
-			'subtitle' => $connection ? My_Person::description( $connection ) : '',
+			'subtitle' => $subtitle,
 			'url'      => Person::url( $person ),
 			'image'    => get_the_post_thumbnail_url( $person, 'thumbnail' ) ?: '',
-			'text'     => wp_trim_words( $bio ?: self::render_bio_snippet( $person ), 24, '…' ),
+			'text'     => wp_trim_words( $bio ?: __( 'No biographical details recorded yet.', 'family-wiki' ), 24, '…' ),
 		);
 	}
 
