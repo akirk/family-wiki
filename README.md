@@ -7,7 +7,7 @@
 - Tested up to: 7.2
 - License: GPL-2.0-or-later
 - License URI: https://www.gnu.org/licenses/gpl-2.0.html
-- Stable tag: 2.1.0
+- Stable tag: 2.2.0
 
 A private family wiki on your WordPress: preserve stories, photos and interviews, explore your family tree, and build your history together.
 
@@ -99,6 +99,14 @@ For a visual check of apostrophes in the interactive tree, select Louise d'Orlé
    ![Mobile biography with expanded facts](.wordpress-org/screenshot-7.png)
 
 ## Changelog
+
+### 2.2.0
+- Add free-form Contact blocks and a searchable family contact directory.
+- Add pinning, shuffling and an option to exclude yourself from the family history widget; show personal relationships, stub status and recorded facts.
+- Add interactive tree display controls, fullscreen, touch panning and pinch zoom, and reveal siblings from ancestor branches.
+- Improve descriptions of distant relatives and former partners using recorded relationship endings.
+- Allow selecting “This is me” when creating a person and finding Familypedia entries in the editor’s link search.
+- Fix interactive tree controls after panning and HTML entities in people’s names.
 
 ### 2.1.0
 - Add an interactive family tree with expandable family cards, plus relationship diagrams and an ancestor fan chart powered by [Agentree](https://github.com/pmaiorana/agentree).
