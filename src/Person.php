@@ -59,6 +59,18 @@ class Person {
 		add_filter( 'preview_post_link', array( __CLASS__, 'preview_post_link' ), 10, 2 );
 		add_filter( 'post_row_actions', array( __CLASS__, 'post_row_actions' ), 10, 2 );
 		add_filter( 'enter_title_here', array( __CLASS__, 'enter_title_here' ), 10, 2 );
+		add_filter( 'rest_post_search_query', array( __CLASS__, 'link_search_query' ), 10, 2 );
+	}
+
+	/** Include wiki entries in the block editor's general link search. */
+	public static function link_search_query( $query_args, $request ) {
+		if ( ! current_user_can( 'edit_pages' ) || ! in_array( 'any', (array) $request['subtype'], true ) ) {
+			return $query_args;
+		}
+
+		$query_args['post_type'] = array_values( array_unique( array_merge( (array) $query_args['post_type'], array( self::POST_TYPE ) ) ) );
+
+		return $query_args;
 	}
 
 	/**
