@@ -375,10 +375,16 @@ class Editor {
 			exit;
 		}
 
+		$is_new = ! $post_id;
 		$post_id  = (int) $result;
 		$unmatched = self::save_fields( $post_id );
 
 		Main::flush_family_data_cache( $post_id );
+
+		// Only a newly created person can be claimed here; existing selections stay intact.
+		if ( $is_new && '1' === self::post_text( 'this_is_me' ) && is_user_logged_in() && current_user_can( 'edit_others_pages' ) && ! My_Person::get() && My_Person::is_person( $post_id ) ) {
+			update_user_option( get_current_user_id(), My_Person::OPTION, $post_id );
+		}
 
 		if ( $unmatched ) {
 			self::set_notice(
