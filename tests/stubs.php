@@ -70,6 +70,30 @@ check( Stubs::without_placeholder( $placeholder . "\n\n" . $note . "\n\n" . $sou
 check( Stubs::without_placeholder( $source ) === $source, 'Standalone source attribution is preserved on pages without a stub placeholder' );
 check( Stubs::detail( $prose )['biography'] === trim( str_repeat( 'History ', 40 ) ), 'Biography preview matches the counted text' );
 
+$stubs = new Stubs();
+$save_biography = $GLOBALS['fixture_actions']['wp_after_insert_post'][0];
+Person::update( 'is_stub', true, $prose );
+$save_biography( $prose, get_post( $prose ) );
+check( Person::field( 'is_stub', $prose ) === '', 'Saving 40 words of Gutenberg biography clears an existing stub flag' );
+get_post( $prose )->post_content = '<p>A shorter biography.</p>';
+$stubs->complete_biography( $prose, get_post( $prose ) );
+check( Person::field( 'is_stub', $prose ) === '', 'Shortening a completed biography does not mark the person as a stub' );
+foreach ( array(
+	'<p>' . str_repeat( 'History ', 39 ) . '</p>',
+	$placeholder . $source . $placeholder,
+	'[bio]<figure><figcaption>' . str_repeat( 'Caption ', 50 ) . '</figcaption></figure>',
+) as $content ) {
+	Person::update( 'is_stub', true, $empty );
+	get_post( $empty )->post_content = $content;
+	$stubs->complete_biography( $empty, get_post( $empty ) );
+	check( Person::field( 'is_stub', $empty ) === 1, 'Saving insufficient prose, placeholder text or captions and shortcodes retains the stub flag' );
+}
+foreach ( array( $page, $draft ) as $excluded ) {
+	get_post( $excluded )->post_content = '<p>' . str_repeat( 'History ', 40 ) . '</p>';
+	$stubs->complete_biography( $excluded, get_post( $excluded ) );
+	check( Person::field( 'is_stub', $excluded ) === 1, 'Saving wiki content pages or drafts leaves their flags unchanged' );
+}
+
 class Stub_Redirect extends Exception {}
 function get_current_user_id() { return 1; }
 function set_transient( $key, $value, $expiry ) { $GLOBALS['stub_notice'] = $value; }
@@ -118,3 +142,12 @@ check( array_column( $references['spouses'], 'id' ) === array( $reference_spouse
 check( array_column( $references['children'], 'id' ) === array( $reference_child ), 'Child references exclude unpublished people' );
 unset( $GLOBALS['fixture_tree'] );
 echo "Direct relative references checks passed.\n";
+
+$revision = clone get_post( $full );
+$revision->post_type = 'revision';
+$stubs->complete_biography( $full, $revision );
+check( Person::field( 'is_stub', $full ) === 1, 'Revision saves do not clear the parent stub flag' );
+define( 'DOING_AUTOSAVE', true );
+$stubs->complete_biography( $full, get_post( $full ) );
+check( Person::field( 'is_stub', $full ) === 1, 'Autosaves do not clear the stub flag' );
+echo "Biography save completion checks passed.\n";

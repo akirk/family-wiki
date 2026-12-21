@@ -41,7 +41,7 @@ namespace {
 		public $data;
 		public function __construct( $data ) { $this->data = $data; }
 	}
-	function add_action( ...$args ) {}
+	function add_action( $hook, $callback, $priority = 10, $accepted_args = 1 ) { $GLOBALS['fixture_actions'][ $hook ][] = $callback; }
 	function absint( $value ) { return abs( (int) $value ); }
 	function wp_unslash( $value ) { return $value; }
 	function check_admin_referer( $action ) { $GLOBALS['nonce_action'] = $action; }
