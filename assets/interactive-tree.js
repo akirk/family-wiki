@@ -101,6 +101,17 @@
 				viewport.scrollTop = Math.max( 0, point.y * scale - 150 );
 			}
 		}
+		function fitPreview() {
+			if ( view === 'fan' ) { center(); return; }
+			var points = Object.values( positions );
+			if ( ! points.length || ! viewport.clientWidth || ! viewport.clientHeight ) { return; }
+			var width = Math.max( ...points.map( function ( point ) { return point.x; } ) ) - Math.min( ...points.map( function ( point ) { return point.x; } ) ) + 160;
+			var height = Math.max( ...points.map( function ( point ) { return point.y; } ) ) - Math.min( ...points.map( function ( point ) { return point.y; } ) ) + 155;
+			scale = Math.max( 0.2, Math.min( 1, ( viewport.clientWidth - 48 ) / width, ( viewport.clientHeight - 48 ) / height ) );
+			draw(); points = Object.values( positions );
+			viewport.scrollLeft = ( Math.min( ...points.map( function ( point ) { return point.x; } ) ) + Math.max( ...points.map( function ( point ) { return point.x; } ) ) + 160 ) * scale / 2 - viewport.clientWidth / 2;
+			viewport.scrollTop = ( Math.min( ...points.map( function ( point ) { return point.y; } ) ) + Math.max( ...points.map( function ( point ) { return point.y; } ) ) + 155 ) * scale / 2 - viewport.clientHeight / 2;
+		}
 		function details( id, card ) {
 			if ( related && related.pickPerson( id ) ) { return; }
 			selected = id;
@@ -182,6 +193,7 @@
 			svg.appendChild( group ); canvas.appendChild( svg );
 		}
 		function draw() {
+			if ( ! people[root] ) { canvas.replaceChildren(); positions = {}; return; }
 			if ( view === 'fan' ) { drawFan(); return; }
 			// Each partnership keeps its own connectors, while shared people
 			// reuse one card wherever they are reached in the visible graph.
@@ -371,7 +383,7 @@
 		}
 
 		syncViewUrl();
-		viewControl.addEventListener( 'change', function () { view = viewControl.value; syncViewUrl(); scale = 1; draw(); center(); } );
+		viewControl.addEventListener( 'change', function () { view = viewControl.value; syncViewUrl(); scale = 1; draw(); if ( preview ) { fitPreview(); } else { center(); } } );
 
 		function populateSearch() {
 			while ( search.options.length > 1 ) { search.remove( 1 ); }
@@ -393,7 +405,7 @@
 					} );
 					people[id].relationships = sourcePeople[id].relationships.filter( function ( partner ) { return partner.id && people[String( partner.id )]; } );
 				} );
-				if ( ! Object.keys( people ).length ) { return; }
+				if ( ! Object.keys( people ).length ) { canvas.replaceChildren(); positions = {}; panel.hidden = true; populateSearch(); return; }
 				previewRoot = people[String( event.detail.root )] ? String( event.detail.root ) : Object.keys( people )[0];
 				explorer.dataset.root = previewRoot;
 				root = previewRoot; selected = root; mode = 'parents'; panel.hidden = true;
@@ -405,15 +417,15 @@
 					if ( people[id].children.length ) { expanded.add( id + ':children' ); }
 					if ( people[id].parents.length ) { expanded.add( 'family-children:' + people[id].parents.map( String ).sort().join( ',' ) ); }
 				} );
-				populateSearch(); draw(); center();
+				populateSearch(); scale = 1; draw(); fitPreview();
 			} );
 		}
 
 		search.addEventListener( 'change', function () { if ( people[search.value] ) { navigate( search.value ); } } );
 		explorer.querySelectorAll( '[data-tree-zoom]' ).forEach( function ( control ) {
-			control.addEventListener( 'click', function () { scale = Math.max( 0.4, Math.min( view === 'fan' ? 12 : 1.6, view === 'fan' ? scale * Math.pow( 1.25, Number( control.dataset.treeZoom ) ) : scale + Number( control.dataset.treeZoom ) * 0.2 ) ); draw(); center(); } );
+			control.addEventListener( 'click', function () { scale = Math.max( preview ? 0.2 : 0.4, Math.min( view === 'fan' ? 12 : 1.6, view === 'fan' ? scale * Math.pow( 1.25, Number( control.dataset.treeZoom ) ) : scale + Number( control.dataset.treeZoom ) * 0.2 ) ); draw(); center(); } );
 		} );
-		explorer.querySelector( '[data-tree-reset]' ).addEventListener( 'click', function () { scale = 1; search.value = ''; panel.hidden = true; selected = preview ? previewRoot : initial; root = selected; mode = explorer.dataset.mode; expanded = new Set( example ? exampleBranches : [] ); draw(); center(); } );
+		explorer.querySelector( '[data-tree-reset]' ).addEventListener( 'click', function () { if ( preview ) { explorer.dispatchEvent( new CustomEvent( 'familypedia-tree-preview', { detail: { people: Object.keys( people ), root: previewRoot } } ) ); return; } scale = 1; search.value = ''; panel.hidden = true; selected = preview ? previewRoot : initial; root = selected; mode = explorer.dataset.mode; expanded = new Set( example ? exampleBranches : [] ); draw(); center(); } );
 		var tools = explorer.querySelector( '.familypedia-explorer__tools' );
 		var toggleTools = explorer.querySelector( '[data-tree-toggle-tools]' );
 		var fullscreen = explorer.querySelector( '[data-tree-fullscreen]' );
@@ -539,7 +551,7 @@
 			if ( touches.has( event.pointerId ) ) { touches.set( event.pointerId, { x: event.clientX, y: event.clientY } ); }
 			if ( pinch && touches.size >= 2 ) {
 				var middle = midpoint();
-				scale = Math.max( 0.4, Math.min( view === 'fan' ? 12 : 1.6, pinch.scale * middle.distance / pinch.distance ) );
+				scale = Math.max( preview ? 0.2 : 0.4, Math.min( view === 'fan' ? 12 : 1.6, pinch.scale * middle.distance / pinch.distance ) );
 				draw();
 				var origin = chartOrigin();
 				viewport.scrollLeft = origin.x + pinch.x * scale - middle.x;
@@ -569,7 +581,7 @@
 		}, true );
 		draw(); center();
 		if ( typeof ResizeObserver !== 'undefined' ) {
-			new ResizeObserver( function () { draw(); center(); } ).observe( viewport );
+			new ResizeObserver( function () { draw(); if ( preview ) { fitPreview(); } else { center(); } } ).observe( viewport );
 		}
 	} );
 }() );

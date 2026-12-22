@@ -119,6 +119,13 @@ test('person selection preserves dates and sharing submits the visible branch', 
   await page.locator('[data-sharing-side="maternal"]').click(); await settled();
   assert.deepEqual(await picked(), [1, 2, 3, 4, 5], 'Maternal selection omits the father’s other descendant branch');
   assert.deepEqual(await previewPeople(), [1, 2, 3, 4, 5], 'Changing sides removes unchecked people from the rendered tree');
+  assert.equal(await preview.locator('[data-tree-explorer]').evaluate(explorer => {
+   const viewport = explorer.querySelector('.familypedia-explorer__viewport').getBoundingClientRect();
+   return Array.from(explorer.querySelectorAll('.familypedia-explorer__card')).every(card => {
+    const bounds = card.getBoundingClientRect();
+    return bounds.left >= viewport.left && bounds.right <= viewport.right && bounds.top >= viewport.top && bounds.bottom <= viewport.bottom;
+   });
+  }), true, 'The initial preview fits the selected family without cropping its cards');
   assert.deepEqual(await preview.locator('[data-tree-search] option').evaluateAll(options => options.filter(option => option.value).map(option => Number(option.value)).sort((a, b) => a - b)), [1, 2, 3, 4, 5], 'Preview search contains selected people only');
   assert.equal(await page.locator('[data-sharing-count]').textContent(), '5 people included');
   await box(3).uncheck();
