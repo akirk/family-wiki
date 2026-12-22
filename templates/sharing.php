@@ -65,7 +65,7 @@ $familypedia_shares[''] = array(
 		</label></p>
 		<fieldset>
 			<legend><?php esc_html_e( 'People to share', 'family-wiki' ); ?></legend>
-			<div class="familypedia-sharing-tools" data-sharing-tools data-actions="<?php esc_attr_e( 'Selection actions', 'family-wiki' ); ?>" data-parents="<?php esc_attr_e( 'Toggle parent tree', 'family-wiki' ); ?>" data-children="<?php esc_attr_e( 'Toggle child tree', 'family-wiki' ); ?>" data-collapse="<?php esc_attr_e( 'Collapse branch', 'family-wiki' ); ?>" data-expand="<?php esc_attr_e( 'Expand branch', 'family-wiki' ); ?>">
+			<div class="familypedia-sharing-tools" data-sharing-tools data-actions="<?php esc_attr_e( 'Selection actions', 'family-wiki' ); ?>" data-add-children="<?php esc_attr_e( 'Add all children and beyond', 'family-wiki' ); ?>" data-remove-children="<?php esc_attr_e( 'Remove all children and beyond', 'family-wiki' ); ?>" data-add-parents="<?php esc_attr_e( 'Add parents and beyond', 'family-wiki' ); ?>" data-remove-parents="<?php esc_attr_e( 'Remove parents and beyond', 'family-wiki' ); ?>" data-collapse="<?php esc_attr_e( 'Collapse branch', 'family-wiki' ); ?>" data-expand="<?php esc_attr_e( 'Expand branch', 'family-wiki' ); ?>">
 				<label><input type="checkbox" data-sharing-only <?php checked( ! empty( $familypedia_selected ) ); ?> /> <?php esc_html_e( 'Show selected people only', 'family-wiki' ); ?></label>
 				<label><?php esc_html_e( 'Filter people', 'family-wiki' ); ?> <input type="search" data-sharing-filter /></label>
 				<button class="familypedia-button" type="button" data-sharing-undo disabled><?php esc_html_e( 'Undo', 'family-wiki' ); ?></button>

@@ -57,12 +57,15 @@
 				summary.setAttribute('aria-label', tools.dataset.actions + ': ' + row.dataset.personLabel);
 				summary.title = tools.dataset.actions; actions.appendChild(summary);
 				var menu = document.createElement('span'); menu.className = 'familypedia-sharing-menu'; actions.appendChild(menu);
-				['parents', 'children'].forEach(function (mode) {
-					var action = document.createElement('button'); action.type = 'button';
-					action.textContent = tools.dataset[mode];
-					action.setAttribute('aria-label', tools.dataset[mode] + ': ' + row.dataset.personLabel);
-					action.dataset.sharingBranch = mode; action.dataset.personId = row.dataset.personId;
-					menu.appendChild(action);
+				['children', 'parents'].forEach(function (mode) {
+					['add', 'remove'].forEach(function (operation) {
+						var label = tools.dataset[operation + mode.charAt(0).toUpperCase() + mode.slice(1)];
+						var action = document.createElement('button'); action.type = 'button';
+						action.textContent = label;
+						action.setAttribute('aria-label', label + ': ' + row.dataset.personLabel);
+						action.dataset.sharingBranch = mode; action.dataset.sharingOperation = operation; action.dataset.personId = row.dataset.personId;
+						menu.appendChild(action);
+					});
 				});
 				row.appendChild(actions);
 			});
@@ -159,7 +162,7 @@
 				if (!Array.isArray(ids) || !ids.every(Number.isInteger)) { throw new Error(form.dataset.selectionError); }
 				var known = new Set(boxes().map(function (box) { return box.value; }));
 				var branch = ids.map(String).filter(function (id) { return known.has(id); });
-				var include = branch.some(function (id) { return !selected.has(id); });
+				var include = action.dataset.sharingOperation === 'add';
 				branch.forEach(function (id) {
 					if (include) { selected.add(id); collapsed.delete(id); } else { selected.delete(id); }
 				});

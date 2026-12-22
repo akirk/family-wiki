@@ -170,10 +170,10 @@ test('person selection preserves dates and sharing submits the visible branch', 
   const undo = page.locator('[data-sharing-undo]');
   const only = page.locator('[data-sharing-only]');
   const filter = page.locator('[data-sharing-filter]');
-  const toggleBranch = async (id, mode) => {
+  const branchAction = async (id, mode, operation) => {
    const menu = row(id).locator('[data-sharing-menu]');
    await menu.locator('summary').click();
-   await menu.locator(`[data-sharing-branch="${mode}"]`).click();
+   await menu.locator(`[data-sharing-branch="${mode}"][data-sharing-operation="${operation}"]`).click();
    await settled();
   };
   await only.check();
@@ -184,21 +184,26 @@ test('person selection preserves dates and sharing submits the visible branch', 
   for (const id of [2, 4, 5, 6]) { await box(id).uncheck(); }
   assert.deepEqual(await picked(), [1, 3]);
   await only.uncheck();
-  await toggleBranch(1, 'parents');
+  await branchAction(1, 'parents', 'remove');
+  assert.deepEqual(await picked(), [3], 'Removing a partially selected branch never adds unchecked ancestors');
+  await undo.click();
+  await branchAction(1, 'parents', 'add');
   assert.deepEqual(await picked(), [1, 2, 3, 5], 'Parent-tree actions select ancestors only');
-  await toggleBranch(1, 'parents');
-  assert.deepEqual(await picked(), [3], 'A fully selected parent branch toggles off without toggling its child');
+  await branchAction(1, 'parents', 'add');
+  assert.deepEqual(await picked(), [1, 2, 3, 5], 'Adding an already selected branch keeps it selected');
+  await branchAction(1, 'parents', 'remove');
+  assert.deepEqual(await picked(), [3], 'Removing parents leaves children selected');
   await undo.click();
   await undo.click();
   assert.deepEqual(await picked(), [1, 3], 'Undo restores the exact scope before parent selection');
   await box(3).uncheck();
-  await toggleBranch(1, 'parents');
-  assert.deepEqual(await picked(), [1, 2, 5], 'Toggling parents never implicitly adds the child used as the base person');
+  await branchAction(1, 'parents', 'add');
+  assert.deepEqual(await picked(), [1, 2, 5], 'Adding parents never implicitly adds the child used as the base person');
   await undo.click(); await undo.click();
-  await toggleBranch(1, 'children');
+  await branchAction(1, 'children', 'add');
   assert.deepEqual(await picked(), [1, 3, 4], 'Child-tree actions select descendants only');
-  await toggleBranch(1, 'children');
-  assert.deepEqual(await picked(), [], 'A fully selected child branch toggles off');
+  await branchAction(1, 'children', 'remove');
+  assert.deepEqual(await picked(), [], 'Removing a child branch clears its people');
   assert.equal(await preview.isVisible(), false, 'An empty tree hides the old preview');
   await undo.click();
   await undo.click();

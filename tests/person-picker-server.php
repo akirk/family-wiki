@@ -79,7 +79,7 @@ if ( '/sharing' === $path || '/sharing/selection' === $path ) {
 				<option value="<?php echo $id; ?>" <?php selected( $id, \Family_Wiki\Shared_View::origin( array( 'roots' => array() ), 1 ) ); ?>><?php echo \Family_Wiki\Editor::label_for( $id ); ?></option>
 			<?php endforeach; ?>
 		</select>
-		<div class="familypedia-sharing-tools" data-sharing-tools data-actions="Selection actions" data-parents="Toggle parent tree" data-children="Toggle child tree" data-collapse="Collapse branch" data-expand="Expand branch">
+		<div class="familypedia-sharing-tools" data-sharing-tools data-actions="Selection actions" data-add-children="Add all children and beyond" data-remove-children="Remove all children and beyond" data-add-parents="Add parents and beyond" data-remove-parents="Remove parents and beyond" data-collapse="Collapse branch" data-expand="Expand branch">
 			<input type="checkbox" data-sharing-only>
 			<input type="search" data-sharing-filter>
 			<button type="button" data-sharing-undo disabled>Undo</button>

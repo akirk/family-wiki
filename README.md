@@ -162,7 +162,7 @@ person to position the selectable tree. Your own person page is the default base
 when you have selected “This is me.” Changing the base never changes which people
 are shared.
 The selectable tree starts from the base person, and checkboxes show who is shared.
-Each person has a compact actions menu to toggle their ancestors or descendants,
+Each person has a compact actions menu to add or remove their ancestors or descendants,
 and Undo restores previous selection changes. Filter by name, show only selected
 people, or collapse branches without changing who is shared. Adjust individual
 people before saving. The base person can remain unchecked.
