@@ -227,9 +227,10 @@ class Tree {
 	 * @param string $name     Submitted field name, without array brackets.
 	 * @param array  $selected Selected person IDs.
 	 * @param array  $labels   Person IDs mapped to Editor::label_for() labels.
+	 * @param int    $origin   Person to show at the start of the outline.
 	 * @return string Escaped checkbox outline.
 	 */
-	public static function render_checkboxes( $name, $selected, $labels ) {
+	public static function render_checkboxes( $name, $selected, $labels, $origin = 0 ) {
 		$people = self::get_people();
 		$seen   = array();
 		$options = array(
@@ -256,7 +257,7 @@ class Tree {
 		);
 		self::reset_expanded();
 		$out = '';
-		foreach ( array_merge( $roots, array_keys( $people ) ) as $id ) {
+		foreach ( array_merge( isset( $people[ $origin ] ) ? array( $origin ) : array(), $roots, array_keys( $people ) ) as $id ) {
 			if ( ! isset( $seen[ $id ] ) ) {
 				$out .= self::render_list( $id, $options );
 			}

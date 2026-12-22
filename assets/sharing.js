@@ -1,63 +1,65 @@
-/* The checked people are exactly the people saved in the shared view. */
+/* Select a side from a base person, then save exactly the checked people. */
 (function () {
 	'use strict';
 	document.querySelectorAll('[data-sharing-selection]').forEach(function (form) {
-		var boxes = Array.from(form.querySelectorAll('input[name="people[]"]'));
-		var generations = form.querySelector('[name="generations"]');
-		var rules = form.querySelector('[data-sharing-rules]');
+		var base = form.querySelector('[name="base_person"]');
+		var side = form.querySelector('[name="family_side"]');
+		var outline = form.querySelector('[data-sharing-outline]');
+		var buttons = Array.from(form.querySelectorAll('[data-sharing-side]'));
 		var count = form.querySelector('[data-sharing-count]');
 		var status = form.querySelector('[data-sharing-status]');
-		var selected = new Set(boxes.filter(function (box) { return box.checked; }).map(function (box) { return box.value; }));
-		var known = new Set(boxes.map(function (box) { return box.value; }));
-		var roots = new Set(Array.from(rules.querySelectorAll('[name="roots[]"]')).map(function (input) { return input.value; }));
+		var committedBase = base.value;
 		var pending = false;
+		function boxes() { return Array.from(outline.querySelectorAll('input[name="people[]"]')); }
 		function display() {
-			boxes.forEach(function (box) { box.checked = selected.has(box.value); });
-			count.textContent = form.dataset.selectionCount.replace('%d', selected.size);
-		}
-		function writeRoots() {
-			rules.replaceChildren();
-			roots.forEach(function (id) {
-				var input = document.createElement('input');
-				input.type = 'hidden'; input.name = 'roots[]'; input.value = id;
-				rules.appendChild(input);
+			count.textContent = form.dataset.selectionCount.replace('%d', boxes().filter(function (box) { return box.checked; }).length);
+			buttons.forEach(function (button) {
+				var active = button.dataset.sharingSide === side.value;
+				button.setAttribute('aria-pressed', String(active));
+				button.classList.toggle('familypedia-button--primary', active);
 			});
 		}
-		async function update(event) {
-			var id = event.target.value;
-			var checked = event.target.checked;
+		async function chooseSide(value) {
+			if (!base.value) { base.reportValidity(); return; }
 			pending = true;
 			status.textContent = form.dataset.selectionLoading;
 			form.setAttribute('aria-busy', 'true');
-			var controls = boxes.concat([generations], Array.from(form.querySelectorAll('button[type="submit"]')));
+			var controls = boxes().concat([base], buttons, Array.from(form.querySelectorAll('button[type="submit"]')));
 			controls.forEach(function (control) { control.disabled = true; });
 			try {
 				var response = await fetch(form.dataset.selectionUrl, {
 					method: 'POST', credentials: 'same-origin', cache: 'no-store',
 					headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': form.dataset.selectionNonce },
-					body: JSON.stringify({ roots: [id], excluded: [], generations: checked ? Number(generations.value) : 0 })
+					body: JSON.stringify({ base_person: Number(base.value), side: value })
 				});
-				if (!response.ok) { throw new Error('Selection failed'); }
-				var ids = await response.json();
-				if (!Array.isArray(ids) || !ids.every(function (value) { return Number.isInteger(value); })) { throw new Error('Invalid selection'); }
-				ids.forEach(function (value) {
-					var key = String(value);
-					if (known.has(key)) { if (checked) { selected.add(key); } else { selected.delete(key); } }
-				});
-				if (checked) { roots.add(id); }
-				roots.forEach(function (root) { if (!selected.has(root)) { roots.delete(root); } });
-				writeRoots();
+				var selection = await response.json();
+				if (!response.ok) { throw new Error(selection.message || form.dataset.selectionError); }
+				if (!selection || !Array.isArray(selection.people) || typeof selection.outline !== 'string' || selection.origin !== Number(base.value)) {
+					throw new Error(form.dataset.selectionError);
+				}
+				// This HTML is escaped by the same server renderer used on page load.
+				outline.innerHTML = selection.outline;
+				committedBase = base.value;
+				side.value = value;
 				status.textContent = '';
 			} catch (error) {
-				status.textContent = form.dataset.selectionError;
+				base.value = committedBase;
+				status.textContent = error.message || form.dataset.selectionError;
 			} finally {
-				display();
 				controls.forEach(function (control) { control.disabled = false; });
 				form.removeAttribute('aria-busy');
 				pending = false;
+				display();
 			}
 		}
-		boxes.forEach(function (box) { box.addEventListener('change', update); });
+		buttons.forEach(function (button) { button.addEventListener('click', function () { chooseSide(button.dataset.sharingSide); }); });
+		base.addEventListener('change', function () { if (side.value) { chooseSide(side.value); } else { committedBase = base.value; } });
+		outline.addEventListener('change', function (event) {
+			if (event.target.name !== 'people[]') { return; }
+			if (event.target.value === base.value) { event.target.checked = true; }
+			display();
+		});
 		form.addEventListener('submit', function (event) { if (pending) { event.preventDefault(); } });
+		display();
 	});
 }());

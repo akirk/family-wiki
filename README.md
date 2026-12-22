@@ -157,13 +157,16 @@ Add a **Contact** block to a person’s page for addresses, phone numbers, email
 ### Shared family views
 
 Administrators can open **Sharing** in the Familypedia menu to create a
-password-protected, read-only view without WordPress accounts. Select a starting
-person or couple and how many generations to go upward. The view includes those
-ancestors, their descendants, and partners; partners do not bring in their own
-unrelated family branches. The checkboxes show everyone included. Checking a person includes their descendants
-and partners, plus the chosen number of ancestor generations. Uncheck a person
-to remove their branch. Saving stores exactly the checked people.
+password-protected, read-only view without WordPress accounts. Choose a base
+person, then their maternal or paternal tree. Your own person page is the default
+base when you have selected “This is me.” The chosen parent's ancestors and their
+descendant branches are included, along with partners and the base person.
+Partners do not bring in their unrelated ancestors.
 
+The preview starts from the base person and shows everyone included with
+checkboxes. Adjust individual people before saving; the base person stays
+included and is the origin of the shared tree. Saving stores exactly the checked
+people.
 Save the view, then send its link and password to relatives. Open the link in an
 incognito window to try it. Visitors can browse the existing tree, profiles,
 related pages, contacts, calendar, and reunions attended by included people.

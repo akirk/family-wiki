@@ -176,6 +176,29 @@ class Shared_View {
 		return array_keys( $selected );
 	}
 
+	/** A saved origin takes precedence over the current editor's person page. */
+	public static function origin( $share, $my_person = 0 ) {
+		return (int) ( $share['base_person'] ?? ( $share['roots'][0] ?? $my_person ) );
+	}
+
+	/** Select a parent's ancestors and adjacent descendant branches, with the origin. */
+	public static function family_side( $people, $origin, $parent_id ) {
+		if ( ! isset( $people[ $origin ], $people[ $parent_id ] ) || ! in_array( $parent_id, $people[ $origin ]['parents'], true ) ) {
+			return array();
+		}
+		$ids = self::select_people( $people, array( $parent_id ), count( $people ) );
+		return array_values( array_unique( array_merge( array( $origin ), $ids ) ) );
+	}
+
+	/** Resolve the recorded parent by role, rather than guessing from sex or order. */
+	public static function side_people( $people, $origin, $side ) {
+		if ( ! in_array( $side, array( 'maternal', 'paternal' ), true ) || ! isset( $people[ $origin ] ) ) {
+			return array();
+		}
+		$parent = Person::to_id( Person::field( 'maternal' === $side ? 'mother' : 'father', $origin ) );
+		return self::family_side( $people, $origin, $parent );
+	}
+
 	/** Saved checkboxes are authoritative; older shares still use their rules. */
 	public static function selected_people( $people, $share ) {
 		if ( isset( $share['people'] ) ) {
@@ -200,6 +223,19 @@ class Shared_View {
 
 	/** Calculate the visible selection without saving or changing a share. */
 	public static function selection( $request ) {
+		if ( isset( $request['base_person'] ) ) {
+			$origin = absint( $request['base_person'] );
+			$side = sanitize_key( $request['side'] ?? '' );
+			$ids = self::side_people( Tree::get_people(), $origin, $side );
+			if ( ! $ids ) {
+				return new \WP_Error( 'missing_family_side', __( 'Choose a base person with a recorded parent on that side.', 'family-wiki' ), array( 'status' => 400 ) );
+			}
+			return array(
+				'people'  => $ids,
+				'origin'  => $origin,
+				'outline' => Tree::render_checkboxes( 'people', $ids, self::person_choices(), $origin ),
+			);
+		}
 		return self::select_people(
 			Tree::get_people(),
 			array_map( 'absint', (array) $request['roots'] ),
@@ -317,7 +353,7 @@ class Shared_View {
 		if ( isset( $routes[ $path ] ) ) {
 			$template = $routes[ $path ];
 			if ( '' === $path || 'interactive-tree' === $path || 'tree' === $path ) {
-				$root = self::$share['roots'][0];
+				$root = self::origin( self::$share );
 				if ( self::allows( $root ) ) {
 					set_query_var( 'person', Person::path( $root ) );
 				}
@@ -364,6 +400,13 @@ class Shared_View {
 					$roots = array( $selected[0] );
 				}
 			}
+			$origin = isset( $_POST['base_person'] ) ? absint( $_POST['base_person'] ) : 0;
+			if ( $origin ) {
+				if ( ! isset( $people[ $origin ] ) || ( null !== $selected && ! in_array( $origin, $selected, true ) ) ) {
+					wp_die( esc_html__( 'Keep the base person included, or choose another base person.', 'family-wiki' ) );
+				}
+				$roots = array( $origin );
+			}
 			$password = isset( $_POST['share_password'] ) && is_string( $_POST['share_password'] ) ? wp_unslash( $_POST['share_password'] ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Preserve the password exactly before hashing.
 			if ( ! $roots || ( ! isset( $shares[ $key ] ) && '' === $password ) ) {
 				wp_die( esc_html__( 'Choose at least one person and a password.', 'family-wiki' ) );
@@ -378,6 +421,11 @@ class Shared_View {
 			);
 			if ( null !== $selected ) {
 				$shares[ $key ]['people'] = $selected;
+			}
+			if ( $origin ) {
+				$shares[ $key ]['base_person'] = $origin;
+				$side = isset( $_POST['family_side'] ) ? sanitize_key( wp_unslash( $_POST['family_side'] ) ) : '';
+				$shares[ $key ]['side'] = in_array( $side, array( 'maternal', 'paternal' ), true ) ? $side : '';
 			}
 		}
 		update_option( self::OPTION, $shares, false );

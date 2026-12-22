@@ -28,32 +28,49 @@ if ( in_array( $path, $assets, true ) ) {
 }
 if ( '/sharing' === $path || '/sharing/selection' === $path ) {
 	require_once __DIR__ . '/../src/Shared_View.php';
+	\Family_Wiki\Person::update( 'father', 5, 1 );
+	\Family_Wiki\Person::update( 'mother', 2, 1 );
+	\Family_Wiki\Person::update( 'father', 1, 3 );
 	$GLOBALS['fixture_tree'] = array(
-		1 => array( 'parents' => array( 5 ), 'children' => array( 3, 4 ), 'partners' => array( array( 'id' => 2 ) ) ),
-		2 => array( 'parents' => array(), 'children' => array( 3, 4 ), 'partners' => array( array( 'id' => 1 ) ) ),
-		3 => array( 'parents' => array( 1, 2 ), 'children' => array(), 'partners' => array() ),
-		4 => array( 'parents' => array( 1, 2 ), 'children' => array(), 'partners' => array() ),
-		5 => array( 'parents' => array(), 'children' => array( 1, 6 ), 'partners' => array() ),
+		1 => array( 'parents' => array( 5, 2 ), 'children' => array( 3, 4 ), 'partners' => array() ),
+		2 => array( 'parents' => array(), 'children' => array( 1 ), 'partners' => array( array( 'id' => 5 ) ) ),
+		3 => array( 'parents' => array( 1 ), 'children' => array(), 'partners' => array() ),
+		4 => array( 'parents' => array( 1 ), 'children' => array(), 'partners' => array() ),
+		5 => array( 'parents' => array(), 'children' => array( 1, 6 ), 'partners' => array( array( 'id' => 2 ) ) ),
 		6 => array( 'parents' => array( 5 ), 'children' => array(), 'partners' => array() ),
 	);
+	$outline = static function ( $selected, $origin ) {
+		$html = '';
+		foreach ( array_unique( array_merge( array( $origin ), array_keys( $GLOBALS['fixture_tree'] ) ) ) as $id ) {
+			$html .= '<label><input name="people[]" type="checkbox" value="' . $id . '"' . ( in_array( $id, $selected, true ) ? ' checked' : '' ) . '>' . esc_html( \Family_Wiki\Editor::label_for( $id ) ) . '</label>';
+		}
+		return $html;
+	};
 	if ( '/sharing/selection' === $path ) {
 		header( 'Content-Type: application/json' );
-		if ( isset( $_GET['fail'] ) ) {
-			http_response_code( 500 );
-			echo '{}';
+		$request = json_decode( file_get_contents( 'php://input' ), true );
+		$origin = (int) $request['base_person'];
+		$ids = \Family_Wiki\Shared_View::side_people( $GLOBALS['fixture_tree'], $origin, $request['side'] );
+		if ( isset( $_GET['fail'] ) || ! $ids ) {
+			http_response_code( 400 );
+			echo json_encode( array( 'message' => 'Selection failed' ) );
 		} else {
-			echo json_encode( \Family_Wiki\Shared_View::selection( json_decode( file_get_contents( 'php://input' ), true ) ) );
+			echo json_encode( array( 'people' => $ids, 'origin' => $origin, 'outline' => $outline( $ids, $origin ) ) );
 		}
 		exit;
 	}
 	?>
 	<!doctype html><html><body>
 	<form data-sharing-selection data-selection-url="/sharing/selection" data-selection-nonce="fixture" data-selection-count="%d people included" data-selection-loading="Updating" data-selection-error="Selection failed">
-		<div data-sharing-rules></div>
-		<input name="generations" type="number" value="0">
-		<?php foreach ( array_keys( $GLOBALS['fixture_tree'] ) as $id ) : ?>
-			<label><input name="people[]" type="checkbox" value="<?php echo $id; ?>"><?php echo \Family_Wiki\Editor::label_for( $id ); ?></label>
-		<?php endforeach; ?>
+		<select name="base_person" required>
+			<?php foreach ( array_keys( $GLOBALS['fixture_tree'] ) as $id ) : ?>
+				<option value="<?php echo $id; ?>" <?php selected( $id, \Family_Wiki\Shared_View::origin( array( 'roots' => array() ), 1 ) ); ?>><?php echo \Family_Wiki\Editor::label_for( $id ); ?></option>
+			<?php endforeach; ?>
+		</select>
+		<input type="hidden" name="family_side" value="">
+		<button type="button" data-sharing-side="maternal">Maternal</button>
+		<button type="button" data-sharing-side="paternal">Paternal</button>
+		<div data-sharing-outline><?php echo $outline( array(), 1 ); ?></div>
 		<p data-sharing-count>0 people included</p><p data-sharing-status role="status"></p>
 		<button type="submit">Save</button>
 	</form>
@@ -61,6 +78,7 @@ if ( '/sharing' === $path || '/sharing/selection' === $path ) {
 	<?php
 	exit;
 }
+
 if ( '/search' === $path ) {
 	header( 'Content-Type: application/json' );
 	echo json_encode( ( new \Family_Wiki\Editor() )->search_relatives( array(

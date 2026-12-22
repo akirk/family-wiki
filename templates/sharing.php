@@ -19,6 +19,7 @@ require __DIR__ . '/partials/header.php';
 $familypedia_shares = Shared_View::shares();
 $familypedia_people = Tree::get_people();
 $familypedia_labels = Shared_View::person_choices();
+$familypedia_me = My_Person::get();
 $familypedia_shares[''] = array(
 	'label'       => '',
 	'roots'       => array(),
@@ -27,9 +28,13 @@ $familypedia_shares[''] = array(
 );
 ?>
 <h1><?php esc_html_e( 'Sharing', 'family-wiki' ); ?></h1>
-<p><?php esc_html_e( 'Checked people are included in this shared view. Check a person to include their branch; uncheck a person to leave out their branch.', 'family-wiki' ); ?></p>
+<p><?php esc_html_e( 'Choose a base person, then their maternal or paternal tree. Their ancestors and adjacent family branches will be selected, with the base person as the origin.', 'family-wiki' ); ?></p>
 <?php foreach ( $familypedia_shares as $familypedia_key => $familypedia_share ) : ?>
-	<?php $familypedia_selected = Shared_View::selected_people( $familypedia_people, $familypedia_share ); ?>
+	<?php
+	$familypedia_selected = Shared_View::selected_people( $familypedia_people, $familypedia_share );
+	$familypedia_origin = Shared_View::origin( $familypedia_share, $familypedia_me );
+	$familypedia_side = $familypedia_share['side'] ?? '';
+	?>
 <section class="familypedia-settings__section">
 	<h2><?php echo esc_html( $familypedia_key ? $familypedia_share['label'] : __( 'New shared view', 'family-wiki' ) ); ?></h2>
 	<?php if ( $familypedia_key ) : ?>
@@ -39,19 +44,25 @@ $familypedia_shares[''] = array(
 		<?php wp_nonce_field( 'familypedia_manage_share' ); ?>
 		<input type="hidden" name="familypedia_manage_share" value="1" />
 		<input type="hidden" name="familypedia_checked_people" value="1" />
-		<div data-sharing-rules>
-			<?php foreach ( $familypedia_share['roots'] as $familypedia_id ) : ?>
-				<input type="hidden" name="roots[]" value="<?php echo esc_attr( $familypedia_id ); ?>" />
-			<?php endforeach; ?>
-		</div>
+		<input type="hidden" name="family_side" value="<?php echo esc_attr( $familypedia_side ); ?>" />
 		<input type="hidden" name="share_key" value="<?php echo esc_attr( $familypedia_key ); ?>" />
 		<p><label><?php esc_html_e( 'Name', 'family-wiki' ); ?> <input name="share_label" value="<?php echo esc_attr( $familypedia_share['label'] ); ?>" required /></label></p>
-		<p><label><?php esc_html_e( 'Ancestor generations', 'family-wiki' ); ?> <input type="number" name="generations" min="0" max="10" value="<?php echo esc_attr( $familypedia_share['generations'] ); ?>" /></label></p>
-		<p><?php esc_html_e( 'When checking a person, also include this many generations above them. Use zero to include just their descendants and partners.', 'family-wiki' ); ?></p>
+		<p><label><?php esc_html_e( 'Base person', 'family-wiki' ); ?>
+			<select name="base_person" required>
+				<option value=""><?php esc_html_e( 'Choose a person', 'family-wiki' ); ?></option>
+				<?php foreach ( $familypedia_labels as $familypedia_id => $familypedia_label ) : ?>
+					<option value="<?php echo esc_attr( $familypedia_id ); ?>" <?php selected( $familypedia_origin, $familypedia_id ); ?>><?php echo esc_html( $familypedia_label ); ?></option>
+				<?php endforeach; ?>
+			</select>
+		</label></p>
+		<p role="group" aria-label="<?php esc_attr_e( 'Family side', 'family-wiki' ); ?>">
+			<button class="familypedia-button" type="button" data-sharing-side="maternal" aria-pressed="<?php echo 'maternal' === $familypedia_side ? 'true' : 'false'; ?>"><?php esc_html_e( 'Maternal tree', 'family-wiki' ); ?></button>
+			<button class="familypedia-button" type="button" data-sharing-side="paternal" aria-pressed="<?php echo 'paternal' === $familypedia_side ? 'true' : 'false'; ?>"><?php esc_html_e( 'Paternal tree', 'family-wiki' ); ?></button>
+		</p>
 		<fieldset>
 			<legend><?php esc_html_e( 'People to share', 'family-wiki' ); ?></legend>
-			<p><?php esc_html_e( 'Parents are indented beneath their children.', 'family-wiki' ); ?></p>
-			<?php echo Tree::render_checkboxes( 'people', $familypedia_selected, $familypedia_labels ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped by the shared tree renderer. ?>
+			<p><?php esc_html_e( 'Checked people are shared. You can adjust individual people after choosing a side.', 'family-wiki' ); ?></p>
+			<div data-sharing-outline><?php echo Tree::render_checkboxes( 'people', $familypedia_selected, $familypedia_labels, $familypedia_origin ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped by the shared tree renderer. ?></div>
 		</fieldset>
 		<p data-sharing-count aria-live="polite"><?php echo esc_html( sprintf( /* translators: %d is the number of people selected for sharing. */ __( '%d people included', 'family-wiki' ), count( $familypedia_selected ) ) ); ?></p>
 		<p data-sharing-status role="status" aria-live="polite"></p>

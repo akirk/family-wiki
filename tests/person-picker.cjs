@@ -100,23 +100,28 @@ test('person selection preserves dates and sharing submits the visible branch', 
   const saved = page.locator('.familypedia-family-card').filter({ hasText: 'Synthetic Person 4' });
   assert.equal(await saved.locator('small').textContent(), '1940–2001', 'Missing death is saved without changing the recorded birth');
   assert.equal(await page.locator('[data-family-row]').count(), 0);
-  // The actual PHP branch selector drives visible checkboxes and submitted IDs.
+  // The actual parent roles and side selector drive the visible shared people.
   await page.goto(url + '/sharing');
   const box = id => page.locator(`input[name="people[]"][value="${id}"]`);
   const picked = () => page.locator('form').evaluate(form => new FormData(form).getAll('people[]').map(Number).sort((a, b) => a - b));
   const settled = () => page.waitForFunction(() => !document.querySelector('form').hasAttribute('aria-busy'));
-  await box(1).check(); await settled();
-  assert.deepEqual(await picked(), [1, 2, 3, 4], 'Checking an ancestor visibly checks descendants and partners');
-  assert.equal(await page.locator('[data-sharing-count]').textContent(), '4 people included');
-  await box(3).uncheck(); await settled();
-  assert.deepEqual(await picked(), [1, 2, 4], 'Removing a child does not silently re-include it through a checked ancestor');
-  await page.locator('[name="generations"]').fill('1');
-  await box(6).check(); await settled();
-  assert.deepEqual(await picked(), [1, 2, 3, 4, 5, 6], 'Optional upward selection visibly adds that ancestor and their descendants');
-  await page.locator('form').evaluate(form => { form.dataset.selectionUrl += '?fail=1'; });
-  await box(3).uncheck(); await settled();
-  assert.deepEqual(await picked(), [1, 2, 3, 4, 5, 6], 'Failed updates restore the exact previous selection');
-  assert.equal(await page.locator('[data-sharing-status]').textContent(), 'Selection failed');
+  assert.equal(await page.locator('[name="base_person"]').inputValue(), '1', 'Your selected person is the initial origin');
+  await page.locator('[data-sharing-side="paternal"]').click(); await settled();
+  assert.deepEqual(await picked(), [1, 2, 3, 4, 5, 6], 'Paternal selection includes the father’s adjacent branch');
+  await page.locator('[data-sharing-side="maternal"]').click(); await settled();
+  assert.deepEqual(await picked(), [1, 2, 3, 4, 5], 'Maternal selection omits the father’s other descendant branch');
+  assert.equal(await page.locator('[data-sharing-count]').textContent(), '5 people included');
+  await box(3).uncheck();
+  assert.deepEqual(await picked(), [1, 2, 4, 5], 'Checkboxes adjust individual people without traversing downwards');
+  await box(1).click();
+  assert.equal(await box(1).isChecked(), true, 'The origin remains included');
+  await page.locator('[name="base_person"]').selectOption('6'); await settled();
+  assert.equal(await page.locator('[name="base_person"]').inputValue(), '1', 'A missing parent restores the previous base person');
+  assert.deepEqual(await picked(), [1, 2, 4, 5], 'Failed side selection preserves manual adjustments');
+  await page.locator('[data-sharing-side="paternal"]').click(); await settled();
+  await page.locator('[name="base_person"]').selectOption('3'); await settled();
+  assert.equal(await page.locator('[data-sharing-outline] input').first().inputValue(), '3', 'Changing the base reroots the preview at that person');
+  assert.equal(await page.locator('form').evaluate(form => new FormData(form).get('base_person')), '3', 'The explicit origin is submitted with the share');
   assert.deepEqual(errors, []);
  } finally {
   if (browser) { await browser.close(); }

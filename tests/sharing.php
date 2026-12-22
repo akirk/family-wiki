@@ -38,6 +38,12 @@ $share['people'] = array( 1, 6 );
 check_shared_selection( Shared_View::selected_people( $people, $share ), array( 1, 6 ), 'Saved checkbox selection does not silently re-include ancestors, descendants, or partners' );
 $share['people'] = array();
 check_shared_selection( Shared_View::selected_people( $people, $share ), array(), 'An empty explicit selection never falls back to broader branch rules' );
+check_shared_selection( Shared_View::family_side( $people, 1, 3 ), array( 1, 2, 3, 4, 5, 6, 7, 10, 11, 12 ), 'A chosen parent includes their ancestors and cousins without following in-law ancestry' );
+check_shared_selection( Shared_View::family_side( $people, 1, 4 ), array( 1, 2, 3, 4, 5, 6, 7, 10 ), 'The other parent does not bring in their partner’s ancestors or cousin branches' );
+check_shared_selection( Shared_View::family_side( $people, 1, 8 ), array(), 'An unrelated person cannot become the selected parental side' );
+if ( 7 !== Shared_View::origin( array( 'roots' => array() ), 7 ) || 1 !== Shared_View::origin( array( 'base_person' => 1, 'roots' => array( 3 ) ), 7 ) ) {
+	throw new RuntimeException( 'New shares start from your person page; saved shares keep their explicit origin.' );
+}
 $people[10]['children'] = array( 1 );
 check_shared_selection( Shared_View::select_people( $people, array( 1 ), 0 ), array( 1, 2, 10 ), 'Cyclic genealogy terminates and does not duplicate people' );
 if ( array( 'do_not_allow' ) !== Shared_View::read_only_caps( array( 'edit_pages' ) ) ) {
