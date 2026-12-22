@@ -307,7 +307,7 @@
 }
 
 .familypedia-person-list__meta {
-	color: #54595d;
+	color: var(--familypedia-muted, #54595d);
 }
 
 /* No clear: the highlights box floats, and this list is meant to run beside it. */
@@ -350,10 +350,10 @@
 
 .familypedia-calendar-month__nav {
 	align-items: center;
-	background: #eaecf0;
-	border: 1px solid #a2a9b1;
+	background: var(--familypedia-surface-alt, #eaecf0);
+	border: 1px solid var(--familypedia-border, #a2a9b1);
 	box-sizing: border-box;
-	color: #202122;
+	color: var(--familypedia-text, #202122);
 	display: flex;
 	flex: 0 0 2.5rem;
 	font-size: 2rem;
@@ -370,7 +370,7 @@
 
 .familypedia-calendar-month__nav:hover,
 .familypedia-calendar-month__nav:focus {
-	background: #d8ecff;
+	background: light-dark(#d8ecff, #24435c);
 	text-decoration: none;
 }
 
@@ -383,14 +383,14 @@
 
 .familypedia-calendar-month th,
 .familypedia-calendar-month td {
-	border: 1px solid #a2a9b1;
+	border: 1px solid var(--familypedia-border, #a2a9b1);
 	padding: 0.45rem;
 	vertical-align: top;
 }
 
 .familypedia-calendar-month th {
-	background: #eaecf0;
-	color: #54595d;
+	background: var(--familypedia-surface-alt, #eaecf0);
+	color: var(--familypedia-muted, #54595d);
 	font-size: 0.875rem;
 	font-weight: 700;
 	padding: 0.45rem;
@@ -398,16 +398,16 @@
 }
 
 .familypedia-calendar-month__day {
-	background: #fff;
+	background: var(--familypedia-surface, #fff);
 	height: 8rem;
 }
 
 .familypedia-calendar-month__day--empty {
-	background: #f8f9fa;
+	background: var(--familypedia-background, #f8f9fa);
 }
 
 .familypedia-calendar-month__empty {
-	background: #f8f9fa;
+	background: var(--familypedia-background, #f8f9fa);
 }
 
 .familypedia-calendar-month__date {
@@ -429,7 +429,7 @@
 }
 
 .familypedia-calendar-month__events li + li {
-	border-top: 1px solid #eaecf0;
+	border-top: 1px solid var(--familypedia-border, #eaecf0);
 	margin-top: 0.35rem;
 	padding-top: 0.35rem;
 }
@@ -502,7 +502,7 @@
 	}
 
 	.familypedia-calendar-month__day--empty .familypedia-calendar-month__date {
-		color: #54595d;
+		color: var(--familypedia-muted, #54595d);
 		font-weight: 400;
 		margin: 0;
 	}
@@ -538,9 +538,9 @@
 
 /* Wiki links: green leaves the site, red is a page nobody has written yet. */
 .familypedia-link--external {
-	color: #090;
+	color: light-dark(#090, #5fcf78);
 }
 
 .familypedia-link--missing {
-	color: #f00;
+	color: light-dark(#f00, #ff8f8f);
 }

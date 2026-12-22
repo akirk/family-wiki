@@ -17,7 +17,9 @@ body.familypedia {
 	--familypedia-primary-hover: var(--wp-app-color-primary-hover, #2145e6);
 	--familypedia-on-primary: var(--wp-app-color-on-primary, #fff);
 	--familypedia-focus: var(--wp-app-color-focus, #3858e9);
-	--familypedia-error: #b32d2e;
+	/* The admin primary is the same in both modes and too dim for text on a dark page. */
+	--familypedia-link: light-dark(var(--familypedia-primary), color-mix(in srgb, var(--familypedia-primary) 55%, white));
+	--familypedia-error: light-dark(#b32d2e, #f29b9b);
 	--familypedia-radius: 4px;
 
 	background: var(--familypedia-background);
@@ -30,7 +32,7 @@ body.familypedia {
 
 /* Use one link color for all history states; semantic link classes can override it. */
 :where(.familypedia-page a) {
-	color: var(--familypedia-primary);
+	color: var(--familypedia-link);
 }
 
 .familypedia-page {
@@ -264,7 +266,7 @@ body.familypedia ::placeholder {
 	letter-spacing: normal;
 	background: none;
 	border: 0;
-	color: var(--familypedia-primary);
+	color: var(--familypedia-link);
 	cursor: pointer;
 	font: inherit;
 	padding: 0;
@@ -560,7 +562,7 @@ body.familypedia ::placeholder {
 }
 
 .familypedia-download-check {
-	color: #008a20;
+	color: light-dark(#008a20, #5fcf78);
 	font-weight: 600;
 	margin-left: 0.5em;
 }
@@ -675,7 +677,7 @@ body.familypedia ::placeholder {
  * read as a mark rather than as part of the name.
  */
 .familypedia-gedcom-tree__note {
-	color: var(--familypedia-primary);
+	color: var(--familypedia-link);
 	font-weight: 600;
 	margin-left: 0.15em;
 }
@@ -887,7 +889,7 @@ body.familypedia input[type="checkbox"].familypedia-gedcom-tree__front-check {
 
 .familypedia-stub-facts summary,
 .familypedia-stub-biography summary {
-	color: var(--familypedia-primary);
+	color: var(--familypedia-link);
 	cursor: pointer;
 	font-size: 0.9rem;
 }
@@ -1139,7 +1141,7 @@ body.familypedia input[type="checkbox"].familypedia-gedcom-tree__front-check {
 .familypedia-interview__visited { color: var(--familypedia-muted); font-size: .75rem; font-weight: 400; }
 .familypedia-interview__card .familypedia-interview__question { padding: 0 1rem 1rem; }
 .familypedia-interview__card .familypedia-interview__hint { margin-top: 0; }
-.familypedia-interview__notes summary { cursor: pointer; color: var(--familypedia-primary); margin: .75rem 0; }
+.familypedia-interview__notes summary { cursor: pointer; color: var(--familypedia-link); margin: .75rem 0; }
 .familypedia-interview__card[hidden], .familypedia-interview__toolbar[hidden] { display: none; }
 
 .familypedia-audio-level:not([hidden]) { display: flex; align-items: center; gap: .5rem; flex: 0 0 auto; }
@@ -1241,9 +1243,9 @@ body.familypedia input[type="checkbox"].familypedia-gedcom-tree__front-check {
 	box-shadow: none;
 	cursor: pointer;
 }
-.familypedia-gedcom-tabs .familypedia-gedcom-tab:hover { color: var(--familypedia-primary); }
+.familypedia-gedcom-tabs .familypedia-gedcom-tab:hover { color: var(--familypedia-link); }
 .familypedia-gedcom-tabs .familypedia-gedcom-tab[aria-selected="true"] {
-	color: var(--familypedia-primary);
+	color: var(--familypedia-link);
 	border-bottom-color: var(--familypedia-primary);
 	font-weight: 700;
 }
@@ -1317,7 +1319,7 @@ fieldset.familypedia-gedcom-clickable > .familypedia-gedcom-comparison-family dd
 }
 
 .familypedia-infobox__title .familypedia-infobox__edit {
-	color: var(--familypedia-primary);
+	color: var(--familypedia-link);
 	font-size: 0.8rem;
 	font-weight: 400;
 	text-decoration: underline;
@@ -1426,7 +1428,7 @@ body.familypedia .familypedia-reunion-filter .familypedia-button {
 
 .familypedia--tree-workspace .familypedia-explorer__details {
 	max-height: none;
-	border-left: 1px solid #c7d2d3;
+	border-left: 1px solid var(--tree-line);
 }
 
 .familypedia--tree-workspace .familypedia-footer {
@@ -1446,7 +1448,7 @@ body.familypedia .familypedia-reunion-filter .familypedia-button {
 		flex: 0 1 45%;
 		min-height: 0;
 		border-left: 0;
-		border-top: 1px solid #c7d2d3;
+		border-top: 1px solid var(--tree-line);
 	}
 
 	.familypedia--tree-workspace .familypedia-search {
@@ -1494,7 +1496,7 @@ body.familypedia .familypedia-reunion-filter .familypedia-button {
 .familypedia-relationship-swap {
 	background: none;
 	border: 0;
-	color: var(--familypedia-primary);
+	color: var(--familypedia-link);
 	cursor: pointer;
 	font: inherit;
 	font-size: 1.15em;
@@ -1518,7 +1520,7 @@ body.familypedia .familypedia-reunion-filter .familypedia-button {
 	margin-top: 1.5rem;
 }
 .familypedia-contact-entry {
-	border: 1px solid #ddd;
+	border: 1px solid var(--familypedia-border);
 	border-radius: 6px;
 	padding: 1rem;
 	overflow-wrap: anywhere;
