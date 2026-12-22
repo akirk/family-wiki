@@ -105,14 +105,25 @@ test('person selection preserves dates and sharing submits the visible branch', 
   const box = id => page.locator(`input[name="people[]"][value="${id}"]`);
   const picked = () => page.locator('form').evaluate(form => new FormData(form).getAll('people[]').map(Number).sort((a, b) => a - b));
   const settled = () => page.waitForFunction(() => !document.querySelector('form').hasAttribute('aria-busy'));
+  const preview = page.locator('[data-sharing-preview-tree]');
+  const previewPeople = () => preview.locator('[data-person]').evaluateAll(nodes => [...new Set(nodes.map(node => Number(node.dataset.person)))].sort((a, b) => a - b));
+  assert.equal(await preview.isVisible(), false, 'An empty selection does not display unselected people');
   assert.equal(await page.locator('[name="base_person"]').inputValue(), '1', 'Your selected person is the initial origin');
   await page.locator('[data-sharing-side="paternal"]').click(); await settled();
   assert.deepEqual(await picked(), [1, 2, 3, 4, 5, 6], 'Paternal selection includes the father’s adjacent branch');
+  assert.deepEqual(await previewPeople(), [1, 2, 3, 4, 5, 6], 'The preview renders the selected family, including side branches');
+  await preview.locator('[data-tree-toggle-tools]').click();
+  await preview.locator('[data-tree-search]').selectOption('6');
+  assert.equal(new URL(page.url()).pathname, '/sharing', 'Exploring the preview keeps unsaved sharing changes on the page');
+  assert.deepEqual(await picked(), [1, 2, 3, 4, 5, 6], 'Preview navigation is read-only');
   await page.locator('[data-sharing-side="maternal"]').click(); await settled();
   assert.deepEqual(await picked(), [1, 2, 3, 4, 5], 'Maternal selection omits the father’s other descendant branch');
+  assert.deepEqual(await previewPeople(), [1, 2, 3, 4, 5], 'Changing sides removes unchecked people from the rendered tree');
+  assert.deepEqual(await preview.locator('[data-tree-search] option').evaluateAll(options => options.filter(option => option.value).map(option => Number(option.value)).sort((a, b) => a - b)), [1, 2, 3, 4, 5], 'Preview search contains selected people only');
   assert.equal(await page.locator('[data-sharing-count]').textContent(), '5 people included');
   await box(3).uncheck();
   assert.deepEqual(await picked(), [1, 2, 4, 5], 'Checkboxes adjust individual people without traversing downwards');
+  assert.deepEqual(await previewPeople(), [1, 2, 4, 5], 'Individual checkbox edits update the preview immediately');
   await box(1).click();
   assert.deepEqual(await picked(), [2, 4, 5], 'Single-person toggles affect only that checkbox');
   await page.locator('[data-sharing-undo]').click();
@@ -123,6 +134,7 @@ test('person selection preserves dates and sharing submits the visible branch', 
   await page.locator('[name="base_person"]').selectOption('3'); await settled();
   assert.equal(await page.locator('[data-sharing-outline] input').first().inputValue(), '3', 'Changing the base reroots the preview at that person');
   assert.equal(await page.locator('form').evaluate(form => new FormData(form).get('base_person')), '3', 'The explicit origin is submitted with the share');
+  assert.equal(await preview.locator('[data-tree-explorer]').getAttribute('data-root'), '3', 'The preview follows the configured origin');
   // Branch actions, filtering, and collapsing must preserve the submitted scope.
   const row = id => page.locator(`[data-sharing-row][data-person-id="${id}"]`).first();
   const undo = page.locator('[data-sharing-undo]');
@@ -156,6 +168,7 @@ test('person selection preserves dates and sharing submits the visible branch', 
   assert.deepEqual(await picked(), [1, 3, 4], 'Child-tree actions select descendants only');
   await toggleBranch(1, 'children');
   assert.deepEqual(await picked(), [], 'A fully selected child branch toggles off');
+  assert.equal(await preview.isVisible(), false, 'An empty tree hides the old preview');
   await undo.click();
   await undo.click();
   assert.deepEqual(await picked(), [1, 3]);
@@ -171,6 +184,7 @@ test('person selection preserves dates and sharing submits the visible branch', 
   await only.check();
   assert.equal(await box(5).isVisible(), false, 'Selected-only hides unchecked people');
   assert.deepEqual(await picked(), [1, 3], 'Selected-only preserves the complete submitted selection');
+  assert.deepEqual(await previewPeople(), [1, 3], 'Filtering and collapsing do not remove shared people from the preview');
   await filter.fill('Nobody matches');
   assert.equal(await page.locator('[data-sharing-empty]').isVisible(), true);
   assert.deepEqual(await picked(), [1, 3]);
@@ -179,6 +193,7 @@ test('person selection preserves dates and sharing submits the visible branch', 
   await undo.click();
   assert.equal(await page.locator('[name="base_person"]').inputValue(), '3', 'Undo restores the previous origin after changing base');
   assert.deepEqual(await picked(), [1, 3], 'Undo restores manual selections across a side preview replacement');
+  assert.deepEqual(await previewPeople(), [1, 3], 'Undo restores the preview together with the selection');
   assert.deepEqual(errors, []);
  } finally {
   if (browser) { await browser.close(); }

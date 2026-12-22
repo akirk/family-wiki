@@ -7,7 +7,7 @@
 namespace Family_Wiki;
 
 class Interactive_Tree {
-	public static function render( $root, $show_dates = true, $mode = 'children' ) {
+	public static function render( $root, $show_dates = true, $mode = 'children', $preview = false ) {
 		$people = Tree::get_people();
 		if ( ! isset( $people[ $root ] ) ) {
 			return '';
@@ -30,7 +30,7 @@ class Interactive_Tree {
 			);
 		}
 		Tree::reset_expanded();
-		return self::render_data( $data, $root, $mode, Tree::render_list( $root ) );
+		return self::render_data( $data, $root, $mode, Tree::render_list( $root ), false, $preview );
 	}
 
 	/** Render generic relationships with the same explorer as saved people. */
@@ -73,7 +73,7 @@ class Interactive_Tree {
 	}
 
 	/** Shared markup and assets for real and example trees. */
-	private static function render_data( $data, $root, $mode, $fallback, $example = false ) {
+	private static function render_data( $data, $root, $mode, $fallback, $example = false, $preview = false ) {
 		$scripts = array(
 			'familypedia-kinship'          => array( 'lib/agentree/agentree.js', array() ),
 			'familypedia-related-model'    => array( 'related-model.js', array( 'familypedia-kinship' ) ),
@@ -203,7 +203,7 @@ class Interactive_Tree {
 		$me = $me && isset( $data[ $me ] ) ? $me : 0;
 		ob_start();
 		?>
-		<div class="familypedia-explorer" data-tree-explorer data-me="<?php echo esc_attr( $me ); ?>" data-example="<?php echo $example ? 'true' : 'false'; ?>" data-root="<?php echo esc_attr( $root ); ?>" data-mode="<?php echo esc_attr( $mode ); ?>">
+		<div class="familypedia-explorer" data-tree-explorer data-tree-preview="<?php echo $preview ? 'true' : 'false'; ?>" data-me="<?php echo esc_attr( $me ); ?>" data-example="<?php echo $example ? 'true' : 'false'; ?>" data-root="<?php echo esc_attr( $root ); ?>" data-mode="<?php echo esc_attr( $mode ); ?>">
 			<script type="application/json" data-related-labels><?php echo wp_json_encode( $related_labels, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT ); ?></script>
 			<script type="application/json" data-tree-data><?php echo wp_json_encode( $data, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT ); ?></script>
 

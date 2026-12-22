@@ -20,7 +20,7 @@ for ( $i = 1; $i <= 30; ++$i ) {
 \Family_Wiki\Person::update( 'exact_birth_date_unknown', true, 4 );
 
 $path = parse_url( $_SERVER['REQUEST_URI'], PHP_URL_PATH );
-$assets = array( '/person-search.js', '/family-entry.js', '/sharing.js', '/settings.css', '/tree.css', '/app.css' );
+$assets = array( '/person-search.js', '/family-entry.js', '/sharing.js', '/settings.css', '/interactive-tree.js', '/related-model.js', '/related-view.js', '/lib/agentree/agentree.js', '/lib/agentree/fan.js', '/tree.css', '/app.css' );
 if ( in_array( $path, $assets, true ) ) {
 	header( 'Content-Type: ' . ( '.css' === substr( $path, -4 ) ? 'text/css' : 'application/javascript' ) );
 	readfile( __DIR__ . '/../assets' . $path );
@@ -89,9 +89,39 @@ if ( '/sharing' === $path || '/sharing/selection' === $path ) {
 		</div>
 		<div data-sharing-outline><?php echo $outline( array(), 1 ); ?></div>
 		<p data-sharing-empty hidden>No matching people.</p><p data-sharing-count>0 people included</p><p data-sharing-status role="status"></p>
+		<section class="familypedia-sharing-preview">
+			<p data-sharing-preview-empty>Select people above to preview their tree.</p>
+			<div data-sharing-preview-tree hidden>
+				<?php
+				$data = array();
+				foreach ( $GLOBALS['fixture_tree'] as $id => $person ) {
+					$data[ $id ] = array_merge( $person, array(
+						'title' => get_the_title( $id ), 'picker_label' => \Family_Wiki\Editor::label_for( $id ),
+						'years' => '', 'sex' => '', 'story' => '', 'url' => '/person/' . $id, 'tree_url' => '/tree/' . $id,
+						'partners' => array_column( $person['partners'], 'id' ), 'relationships' => $person['partners'],
+					) );
+				}
+				?>
+				<div class="familypedia-explorer" data-tree-explorer data-tree-preview="true" data-root="1" data-mode="parents">
+					<script type="application/json" data-tree-data><?php echo json_encode( $data ); ?></script>
+					<div class="familypedia-explorer__tools" hidden>
+						<select data-tree-view><option value="cards">Cards</option><option value="fan">Fan</option></select>
+						<select data-tree-search><option value="">Find person</option></select>
+						<div class="familypedia-explorer__zoom"><button type="button" data-tree-zoom="-1">−</button><button type="button" data-tree-zoom="1">+</button></div>
+						<button type="button" data-tree-related>Related</button><button type="button" data-tree-reset>Reset</button>
+					</div>
+					<div class="familypedia-explorer__body" hidden>
+						<div class="familypedia-explorer__display-controls"><button type="button" data-tree-toggle-tools data-show="Show controls" data-hide="Hide controls">Tools</button><button type="button" data-tree-fullscreen data-enter="Fullscreen" data-exit="Exit"><svg><path data-tree-fullscreen-icon></path></svg></button></div>
+						<div class="familypedia-explorer__viewport"><div class="familypedia-explorer__canvas"></div></div><aside class="familypedia-explorer__details" hidden></aside>
+					</div>
+					<template data-tree-labels data-close="Close" data-center="Center tree here" data-open="Read profile" data-story="Story" data-family="Family" data-parents="Parents" data-children="Children" data-partners="Partners" data-unknown="Unknown parent"></template>
+					<div data-tree-fallback>Tree</div>
+				</div>
+			</div>
+		</section>
 		<button type="submit">Save</button>
 	</form>
-	<script src="/sharing.js"></script></body></html>
+	<script src="/lib/agentree/agentree.js"></script><script src="/related-model.js"></script><script src="/related-view.js"></script><script src="/lib/agentree/fan.js"></script><script src="/interactive-tree.js"></script><script src="/sharing.js"></script></body></html>
 	<?php
 	exit;
 }

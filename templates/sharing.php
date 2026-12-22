@@ -14,7 +14,7 @@ if ( ! current_user_can( 'manage_options' ) ) {
 }
 $familypedia_page_title = __( 'Sharing', 'family-wiki' );
 wp_app_enqueue_style( 'familypedia-settings', Assets::url( 'settings.css' ), array(), Assets::version( 'settings.css' ), App::URL_PATH );
-wp_app_enqueue_script( 'familypedia-sharing', Assets::url( 'sharing.js' ), array(), Assets::version( 'sharing.js' ), true, App::URL_PATH );
+wp_app_enqueue_script( 'familypedia-sharing', Assets::url( 'sharing.js' ), array( 'familypedia-interactive-tree' ), Assets::version( 'sharing.js' ), true, App::URL_PATH );
 require __DIR__ . '/partials/header.php';
 $familypedia_shares = Shared_View::shares();
 $familypedia_people = Tree::get_people();
@@ -72,6 +72,14 @@ $familypedia_shares[''] = array(
 		</fieldset>
 		<p data-sharing-count aria-live="polite"><?php echo esc_html( sprintf( /* translators: %d is the number of people selected for sharing. */ __( '%d people included', 'family-wiki' ), count( $familypedia_selected ) ) ); ?></p>
 		<p data-sharing-status role="status" aria-live="polite"></p>
+		<section class="familypedia-sharing-preview" data-sharing-preview>
+			<h3><?php esc_html_e( 'Selected tree', 'family-wiki' ); ?></h3>
+			<p class="familypedia-settings__help"><?php esc_html_e( 'Pan, zoom or find a person to explore the selected family.', 'family-wiki' ); ?></p>
+			<p data-sharing-preview-empty><?php esc_html_e( 'Select people above to preview their tree.', 'family-wiki' ); ?></p>
+			<div data-sharing-preview-tree hidden>
+				<?php echo Interactive_Tree::render( isset( $familypedia_people[ $familypedia_origin ] ) ? $familypedia_origin : (int) array_key_first( $familypedia_people ), true, 'parents', true ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped by the shared interactive tree renderer. ?>
+			</div>
+		</section>
 		<noscript><p><?php esc_html_e( 'Check each person individually. Automatic branch selection requires JavaScript.', 'family-wiki' ); ?></p></noscript>
 		<p><label><?php esc_html_e( 'Password (leave blank to keep the current password)', 'family-wiki' ); ?> <input type="password" name="share_password" autocomplete="new-password" /></label></p>
 		<p><button class="familypedia-button familypedia-button--primary" type="submit"><?php esc_html_e( 'Save shared view', 'family-wiki' ); ?></button>

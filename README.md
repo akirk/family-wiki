@@ -168,7 +168,8 @@ checkboxes. Each person has a compact actions menu to toggle their ancestors or 
 and Undo restores previous selection changes. Filter by name, show only selected
 people, or collapse branches without changing who is shared. Adjust individual
 people before saving, including the base person used as the shared tree’s origin.
-Saving stores exactly the checked people.
+A live interactive tree below the selector previews the checked people from the
+chosen origin. Saving stores exactly the checked people.
 
 Save the view, then send its link and password to relatives. Open the link in an
 incognito window to try it. Visitors can browse the existing tree, profiles,

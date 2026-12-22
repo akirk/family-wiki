@@ -17,6 +17,20 @@
 		var pending = false;
 		var collapsed = new Set();
 		var history = [];
+		var preview = form.querySelector('[data-sharing-preview-tree]');
+		var previewEmpty = form.querySelector('[data-sharing-preview-empty]');
+		var previewSignature = '';
+		function updatePreview() {
+			var signature = base.value + ':' + Array.from(selected).sort().join(',');
+			if (!preview || signature === previewSignature) { return; }
+			previewSignature = signature;
+			var explorer = preview.querySelector('[data-tree-explorer]');
+			preview.hidden = !selected.size || !explorer;
+			previewEmpty.hidden = !preview.hidden;
+			if (!preview.hidden) {
+				explorer.dispatchEvent(new CustomEvent('familypedia-tree-preview', {detail: {people: Array.from(selected), root: base.value}}));
+			}
+		}
 		function boxes() { return Array.from(outline.querySelectorAll('input[name="people[]"]')); }
 		var selected = new Set(boxes().filter(function (box) { return box.checked; }).map(function (box) { return box.value; }));
 		function snapshot(structure) {
@@ -92,7 +106,7 @@
 				button.setAttribute('aria-pressed', String(active)); button.classList.toggle('familypedia-button--primary', active);
 			});
 			undo.disabled = pending || !history.length;
-			prepare(); applyFilter();
+			prepare(); applyFilter(); updatePreview();
 		}
 		async function request(payload, apply, previous) {
 			if (pending) { return; }

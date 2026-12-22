@@ -223,3 +223,6 @@
 	cursor: pointer;
 }
 .familypedia-sharing-menu button:hover { background: var(--familypedia-surface-alt); }
+
+.familypedia-sharing-preview { margin-block: 1.5rem; }
+.familypedia-sharing-preview .familypedia-explorer__viewport { height: 28rem; }
