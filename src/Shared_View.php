@@ -21,7 +21,7 @@ class Shared_View {
 			return;
 		}
 		if ( ! defined( 'DONOTCACHEPAGE' ) ) {
-			define( 'DONOTCACHEPAGE', true );
+			define( 'DONOTCACHEPAGE', true ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedConstantFound -- Standard WordPress cache-plugin opt-out constant.
 		}
 		// Sharing never gives a visitor WordPress editing capabilities, including
 		// when an editor opens a shared URL in their existing browser session.
@@ -102,7 +102,8 @@ class Shared_View {
 		}
 		if ( isset( $_POST['familypedia_share_password'] ) ) {
 			check_admin_referer( 'familypedia_share_' . self::$key );
-			$attempt_key = 'fw_share_attempt_' . wp_hash( self::$key . ( $_SERVER['REMOTE_ADDR'] ?? '' ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Only used as hash input.
+			$remote_address = isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : '';
+			$attempt_key = 'fw_share_attempt_' . wp_hash( self::$key . $remote_address );
 			$attempts = (int) get_transient( $attempt_key );
 			$password = is_string( $_POST['familypedia_share_password'] ) ? wp_unslash( $_POST['familypedia_share_password'] ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Passwords must be verified without modification.
 			if ( $attempts < 10 && wp_check_password( $password, self::$share['password'] ) ) {
@@ -241,7 +242,7 @@ class Shared_View {
 
 	/** Render only the shared dispatcher, regardless of query-string route overrides. */
 	public static function dispatch() {
-		global $wp_app_route;
+		global $wp_app_route; // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- WpApp's shared template context.
 		set_query_var( 'wp_app_path', App::URL_PATH );
 		set_query_var( 'share_key', self::$key );
 		set_query_var( 'shared_path', self::$path );
@@ -300,7 +301,7 @@ class Shared_View {
 			set_query_var( 'person', $path );
 			$template = App::routed_person() ? 'person' : '404';
 		}
-		global $wp_app_route;
+		global $wp_app_route; // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- WpApp's shared template context.
 		$wp_app_route['template'] = $template . '.php';
 		require dirname( __DIR__ ) . '/templates/' . $template . '.php';
 	}
