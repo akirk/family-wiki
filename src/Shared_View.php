@@ -9,6 +9,7 @@ namespace Family_Wiki;
 
 class Shared_View {
 	const OPTION = 'familypedia_shared_views';
+	const ENABLED_OPTION = 'familypedia_sharing_enabled';
 	private static $key = '';
 	private static $share;
 	private static $ids;
@@ -120,6 +121,15 @@ class Shared_View {
 		return is_array( $shares ) ? $shares : array();
 	}
 
+	public static function is_enabled() {
+		return (bool) get_option( self::ENABLED_OPTION, true );
+	}
+
+	/** Pausing sharing rejects previously issued sessions without deleting views. */
+	public static function valid_session( $session, $key, $share ) {
+		return self::is_enabled() && is_array( $session ) && isset( $session['key'], $session['password'] ) && $session['key'] === $key && $session['password'] === $share['password'];
+	}
+
 	/** Recognize sharing independently of query parameters and WordPress routes. */
 	public static function is_request() {
 		if ( self::$share ) {
@@ -160,11 +170,15 @@ class Shared_View {
 		nocache_headers();
 		header( 'Cache-Control: private, no-store, max-age=0' );
 		header( 'X-Robots-Tag: noindex, nofollow, noarchive' );
+		if ( ! self::is_enabled() ) {
+			self::$authenticated = false;
+			return;
+		}
 		$cookie = 'familypedia_share_' . self::$key;
 		$token = isset( $_COOKIE[ $cookie ] ) && is_string( $_COOKIE[ $cookie ] ) ? sanitize_text_field( wp_unslash( $_COOKIE[ $cookie ] ) ) : '';
 		$session_key = 'fw_share_session_' . wp_hash( $token );
 		$session = $token ? get_transient( $session_key ) : false;
-		self::$authenticated = is_array( $session ) && $session['key'] === self::$key && $session['password'] === self::$share['password'];
+		self::$authenticated = self::valid_session( $session, self::$key, self::$share );
 		if ( isset( $_POST['familypedia_share_logout'] ) ) {
 			check_admin_referer( 'familypedia_share_' . self::$key );
 			delete_transient( $session_key );
@@ -379,11 +393,11 @@ class Shared_View {
 	}
 
 	public static function can_read( $id = 0 ) {
-		return self::$authenticated && ( ! $id || isset( self::$ids[ $id ] ) );
+		return self::is_enabled() && self::$authenticated && ( ! $id || isset( self::$ids[ $id ] ) );
 	}
 
 	public static function allows( $id ) {
-		return ! self::is_request() || ( self::$authenticated && isset( self::$ids[ $id ] ) );
+		return ! self::is_request() || ( self::is_enabled() && self::$authenticated && isset( self::$ids[ $id ] ) );
 	}
 
 	public static function scope_query( $query ) {
@@ -435,6 +449,11 @@ class Shared_View {
 	public static function render() {
 		if ( ! self::is_request() ) {
 			status_header( 404 );
+			return;
+		}
+		if ( ! self::is_enabled() ) {
+			status_header( 403 );
+			require dirname( __DIR__ ) . '/templates/share-paused.php';
 			return;
 		}
 		if ( ! self::$authenticated ) {
@@ -492,10 +511,24 @@ class Shared_View {
 			wp_die( esc_html__( 'You do not have permission to manage sharing.', 'family-wiki' ), '', array( 'response' => 403 ) );
 		}
 		check_admin_referer( 'familypedia_manage_share' );
+		if ( isset( $_POST['sharing_enabled'] ) ) {
+			update_option( self::ENABLED_OPTION, '1' === $_POST['sharing_enabled'], false );
+			wp_safe_redirect( self::management_url() );
+			exit;
+		}
 		$shares = self::shares();
 		$key = isset( $_POST['share_key'] ) ? sanitize_key( wp_unslash( $_POST['share_key'] ) ) : '';
 		if ( $key && ! isset( $shares[ $key ] ) ) {
 			wp_die( esc_html__( 'Shared view not found.', 'family-wiki' ), '', array( 'response' => 404 ) );
+		}
+		if ( isset( $_POST['copy_share'] ) ) {
+			nocache_headers();
+			header( 'Cache-Control: private, no-store, max-age=0' );
+			$password = self::decrypt_password( $shares[ $key ]['password_display'] ?? '', wp_salt( 'auth' ) );
+			if ( '' === $password ) {
+				wp_send_json_error( array( 'message' => __( 'Open the shared view’s editor and enter its password once before copying it.', 'family-wiki' ) ), 400 );
+			}
+			wp_send_json_success( array( 'password' => $password ) );
 		}
 		if ( isset( $_POST['delete_share'] ) ) {
 			unset( $shares[ $key ] );

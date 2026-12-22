@@ -157,8 +157,8 @@ Add a **Contact** block to a person’s page for addresses, phone numbers, email
 ### Shared family views
 
 Administrators can open **Sharing** in the Familypedia menu to see a table of
-saved views. Search for a person to find views that include them, then open
-**Edit**, or choose **New shared view** to create a password-protected, read-only
+saved views. Search for a person to find views that include them. Click a view’s
+name to edit it, use **Copy password** to copy its password, or choose **New shared view** to create a password-protected, read-only
 view without WordPress accounts. Choose a base person to position the selectable tree. Your own person page is the default base
 when you have selected “This is me.” Changing the base never changes which people
 are shared.
@@ -179,8 +179,10 @@ uses the password hash. Saving an unchanged password keeps existing sessions.
 Save the view, then send its link and password to relatives. Open the link in an
 incognito window to try it. Visitors can browse the existing tree, profiles,
 related pages, contacts, calendar, and reunions attended by included people.
-Changing the password invalidates existing sessions; revoking the view disables
-its link. Browser sessions last one week and can be closed from the shared view.
+Use **Pause all sharing** on the overview to block all shared links, including
+existing visitor sessions, while keeping the saved views. **Enable sharing**
+restores access. **Delete shared view** in the editor removes that view and
+disables its link. Changing the password invalidates existing sessions. Browser sessions last one week and can be closed from the shared view.
 
 The selection controls which records are browsable. Article text, photos, and
 reunion descriptions are shared as written, including references to other people;

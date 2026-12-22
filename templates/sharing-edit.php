@@ -104,9 +104,13 @@ require __DIR__ . '/partials/header.php';
 		<noscript><p><?php esc_html_e( 'Check each person individually. Automatic branch selection requires JavaScript.', 'family-wiki' ); ?></p></noscript>
 		<p><button class="familypedia-button familypedia-button--primary" type="submit"><?php echo esc_html( $familypedia_key ? __( 'Save shared view', 'family-wiki' ) : __( 'Create shared view', 'family-wiki' ) ); ?></button>
 		<a class="familypedia-button" href="<?php echo esc_url( Shared_View::management_url() ); ?>"><?php esc_html_e( 'Cancel', 'family-wiki' ); ?></a>
+		</p>
 		<?php if ( $familypedia_key ) : ?>
-			<button class="familypedia-button" name="delete_share" value="1" type="submit" formnovalidate><?php esc_html_e( 'Revoke shared view', 'family-wiki' ); ?></button>
-		<?php endif; ?></p>
+			<div class="familypedia-sharing-delete">
+				<button class="familypedia-button" name="delete_share" value="1" type="submit" formnovalidate><?php esc_html_e( 'Delete shared view', 'family-wiki' ); ?></button>
+				<p class="familypedia-settings__help"><?php esc_html_e( 'Delete this link and its sharing settings.', 'family-wiki' ); ?></p>
+			</div>
+		<?php endif; ?>
 	</form>
 </section>
 <?php require __DIR__ . '/partials/footer.php'; ?>

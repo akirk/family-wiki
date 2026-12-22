@@ -293,3 +293,32 @@ body.familypedia .familypedia-sharing-search input { width: 30rem; min-width: 0;
 }
 .familypedia-sharing-table th { font-weight: 600; }
 .familypedia-sharing-table thead { background: var(--familypedia-surface-alt); }
+
+.familypedia-sharing-copy {
+	padding: 0;
+	border: 0;
+	background: none;
+	color: var(--familypedia-link);
+	font: inherit;
+	text-decoration: underline;
+	cursor: pointer;
+}
+.familypedia-sharing-copy:disabled { opacity: 0.6; cursor: wait; }
+
+.familypedia-sharing-state {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	flex-wrap: wrap;
+	gap: 1rem;
+	padding: 1rem 1.25rem;
+	margin-bottom: 1.5rem;
+	border: 1px solid var(--familypedia-border);
+	border-radius: var(--familypedia-radius);
+	background: var(--familypedia-surface-alt);
+}
+.familypedia-sharing-state h2 { font-size: 1rem; margin: 0 0 0.3rem; }
+.familypedia-sharing-state p { margin: 0; }
+.familypedia-sharing-delete { margin-top: 2rem; padding-top: 1rem; border-top: 1px solid var(--familypedia-border); }
+
+.familypedia-sharing-delete .familypedia-button { color: var(--familypedia-error); }

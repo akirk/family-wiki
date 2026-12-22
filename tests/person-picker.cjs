@@ -252,11 +252,17 @@ test('person selection preserves dates and sharing submits the visible branch', 
   await page.goto(url + '/sharing');
   assert.deepEqual(await page.locator('tbody tr').evaluateAll(rows => rows.map(row => row.dataset.sharingKey)), ['demo', 'other'], 'Sharing opens as a table of saved views');
   assert.equal((await page.content()).includes('orchard river lantern'), false, 'The overview does not embed passwords');
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write'], {origin:url});
+  await page.locator('[data-sharing-copy="demo"]').click();
+  await page.waitForFunction(() => document.querySelector('[data-sharing-copy="demo"]').textContent === 'Copied');
+  assert.equal(await page.evaluate(() => navigator.clipboard.readText()), 'orchard river lantern', 'Copy password retrieves and copies the current share password');
+  assert.equal(await page.getByRole('link', {name:'Edit', exact:true}).count(), 0, 'The view name already links to editing');
+
   await page.locator('[name="q"]').fill('Synthetic Person 1');
   await page.getByRole('button', {name:'Search', exact:true}).click();
   await page.waitForURL(/\/sharing\?q=/);
   assert.deepEqual(await page.locator('tbody tr').evaluateAll(rows => rows.map(row => row.dataset.sharingKey)), ['demo'], 'Person search ignores another share with the same base but different checked people');
-  assert.equal(await page.getByRole('link', {name:'Edit', exact:true}).getAttribute('href'), 'https://example.org/familypedia/sharing/demo/edit/');
+  assert.equal(await page.getByRole('link', {name:'First family', exact:true}).getAttribute('href'), 'https://example.org/familypedia/sharing/demo/edit/');
   await page.locator('[name="q"]').fill('Nobody in this family');
   await page.getByRole('button', {name:'Search', exact:true}).click();
   await page.waitForURL(/Nobody/);
@@ -265,6 +271,15 @@ test('person selection preserves dates and sharing submits the visible branch', 
   assert.equal(await page.locator('[name="share_password"]').inputValue(), 'orchard river lantern', 'The edit form displays the saved share password');
   assert.equal(await page.locator('[name="share_password"]').getAttribute('type'), 'text');
   assert.deepEqual(await picked(), [1, 3], 'Editing loads the saved checkbox selection');
+  await page.locator('[name="share_password"]').fill('');
+  await box(1).uncheck(); await box(3).uncheck();
+  await page.locator('form').evaluate(form => form.addEventListener('submit', event => {
+   window.sharingDelete = {name:event.submitter.name, prevented:event.defaultPrevented};
+   event.preventDefault();
+  }));
+  await page.getByRole('button', {name:'Delete shared view', exact:true}).click();
+  assert.deepEqual(await page.evaluate(() => window.sharingDelete), {name:'delete_share', prevented:false}, 'Deleting a view bypasses password and selection validation');
+
   assert.deepEqual(errors, []);
  } finally {
   if (browser) { await browser.close(); }

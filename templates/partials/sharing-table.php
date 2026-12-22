@@ -23,7 +23,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 					<th scope="col"><?php echo esc_html( __( 'Matching people', 'family-wiki' ) ); ?></th>
 				<?php endif; ?>
 				<th scope="col"><?php echo esc_html( __( 'Share link', 'family-wiki' ) ); ?></th>
-				<th scope="col"><?php echo esc_html( __( 'Actions', 'family-wiki' ) ); ?></th>
+				<th scope="col"><?php echo esc_html( __( 'Password', 'family-wiki' ) ); ?></th>
 			</tr></thead>
 			<tbody>
 				<?php foreach ( $familypedia_sharing_rows as $familypedia_row ) : ?>
@@ -34,10 +34,11 @@ if ( ! defined( 'ABSPATH' ) ) {
 							<td><?php echo esc_html( implode( ', ', $familypedia_row['matches'] ) ); ?></td>
 						<?php endif; ?>
 						<td><a href="<?php echo esc_url( home_url( '/' . App::URL_PATH . '/shared/' . $familypedia_row['key'] . '/' ) ); ?>" target="_blank" rel="noopener noreferrer"><?php echo esc_html( __( 'Open shared view', 'family-wiki' ) ); ?></a></td>
-						<td><a href="<?php echo esc_url( Shared_View::editor_url( $familypedia_row['key'] ) ); ?>"><?php echo esc_html( __( 'Edit', 'family-wiki' ) ); ?></a></td>
+						<td><button class="familypedia-sharing-copy" type="button" data-sharing-copy="<?php echo esc_attr( $familypedia_row['key'] ); ?>"><?php echo esc_html( __( 'Copy password', 'family-wiki' ) ); ?></button></td>
 					</tr>
 				<?php endforeach; ?>
 			</tbody>
 		</table>
 	</div>
+	<p data-sharing-copy-status role="status" aria-live="polite"></p>
 <?php endif; ?>

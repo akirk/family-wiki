@@ -20,7 +20,7 @@ for ( $i = 1; $i <= 30; ++$i ) {
 \Family_Wiki\Person::update( 'exact_birth_date_unknown', true, 4 );
 
 $path = parse_url( $_SERVER['REQUEST_URI'], PHP_URL_PATH );
-$assets = array( '/person-search.js', '/family-entry.js', '/sharing.js', '/settings.css', '/interactive-tree.js', '/related-model.js', '/related-view.js', '/lib/agentree/agentree.js', '/lib/agentree/fan.js', '/tree.css', '/app.css' );
+$assets = array( '/person-search.js', '/family-entry.js', '/sharing.js', '/sharing-overview.js', '/settings.css', '/interactive-tree.js', '/related-model.js', '/related-view.js', '/lib/agentree/agentree.js', '/lib/agentree/fan.js', '/tree.css', '/app.css' );
 if ( in_array( $path, $assets, true ) ) {
 	header( 'Content-Type: ' . ( '.css' === substr( $path, -4 ) ? 'text/css' : 'application/javascript' ) );
 	readfile( __DIR__ . '/../assets' . $path );
@@ -44,6 +44,18 @@ if ( in_array( $path, array( '/sharing', '/sharing/new', '/sharing/demo/edit', '
 		'demo' => array( 'label' => 'First family', 'base_person' => 1, 'people' => array( 1, 3 ), 'password_display' => \Family_Wiki\Shared_View::encrypt_password( $fixture_password, 'fixture-site-secret' ) ),
 		'other' => array( 'label' => 'Other family', 'base_person' => 1, 'people' => array( 5, 6 ) ),
 	);
+	if ( '/sharing' === $path && isset( $_POST['copy_share'] ) ) {
+		header( 'Content-Type: application/json' );
+		if ( 'fixture' !== ( $_POST['_wpnonce'] ?? '' ) ) {
+			http_response_code( 403 );
+			echo json_encode( array( 'success' => false, 'data' => array( 'message' => 'Invalid nonce' ) ) );
+		} else {
+			$fixture_copy_key = $_POST['share_key'] ?? '';
+			$fixture_copy_password = \Family_Wiki\Shared_View::decrypt_password( $fixture_shares[ $fixture_copy_key ]['password_display'] ?? '', 'fixture-site-secret' );
+			echo json_encode( array( 'success' => true, 'data' => array( 'password' => $fixture_copy_password ) ) );
+		}
+		exit;
+	}
 	if ( '/sharing' === $path ) {
 		define( 'ABSPATH', __DIR__ . '/' );
 		$familypedia_query = isset( $_GET['q'] ) ? (string) $_GET['q'] : '';
@@ -52,7 +64,9 @@ if ( in_array( $path, array( '/sharing', '/sharing/new', '/sharing/demo/edit', '
 		?><!doctype html><html><head><link rel="stylesheet" href="/app.css"><link rel="stylesheet" href="/settings.css"></head><body class="familypedia">
 		<form method="get" action="/sharing"><label>Find shares containing a person <input type="search" name="q" list="sharing-people" value="<?php echo esc_attr( $familypedia_query ); ?>"></label><button type="submit">Search</button>
 		<datalist id="sharing-people"><?php foreach ( $fixture_labels as $id => $label ) { ?><option value="<?php echo esc_attr( $label ); ?>" data-person-id="<?php echo $id; ?>"></option><?php } ?></datalist></form>
+		<div data-sharing-overview data-copy-url="/sharing" data-copy-nonce="fixture" data-copy-label="Copy password" data-copied="Copied" data-copy-loading="Copying" data-copy-error="Copy failed" data-copy-manual="Copy this password:">
 		<?php require __DIR__ . '/../templates/partials/sharing-table.php'; ?>
+		</div><script src="/sharing-overview.js"></script>
 		</body></html><?php
 		exit;
 	}
@@ -146,6 +160,7 @@ if ( in_array( $path, array( '/sharing', '/sharing/new', '/sharing/demo/edit', '
 				<p class="familypedia-settings__help" data-sharing-password-hint aria-live="polite">Try several unrelated words (15+ characters).</p>
 			</div>
 		</div></div><button type="submit">Save</button>
+		<?php if ( '/sharing/demo/edit' === $path ) { ?><button type="submit" name="delete_share" value="1" formnovalidate>Delete shared view</button><?php } ?>
 	</form>
 	<script src="/lib/agentree/agentree.js"></script><script src="/related-model.js"></script><script src="/related-view.js"></script><script src="/lib/agentree/fan.js"></script><script src="/interactive-tree.js"></script><script src="/sharing.js"></script></body></html>
 	<?php
