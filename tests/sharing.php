@@ -1,6 +1,6 @@
 <?php
 /** Run with php tests/sharing.php; selection has no WordPress dependencies. */
-require __DIR__ . '/../src/Shared_View.php';
+require_once __DIR__ . '/../src/Shared_View.php';
 
 use Family_Wiki\Shared_View;
 
