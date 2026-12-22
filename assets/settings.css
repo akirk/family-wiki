@@ -117,15 +117,15 @@
 }
 
 .familypedia-button.familypedia-settings__remove {
-	border-color: #b32d2e;
-	color: #b32d2e;
+	border-color: var(--familypedia-error);
+	color: var(--familypedia-error);
 }
 
 .familypedia-button.familypedia-settings__remove:hover,
 .familypedia-button.familypedia-settings__remove:focus {
-	background: #fcf0f1;
-	border-color: #b32d2e;
-	color: #b32d2e;
+	background: light-dark(#fcf0f1, #43282b);
+	border-color: var(--familypedia-error);
+	color: var(--familypedia-error);
 }
 
 @media (max-width: 600px) {
