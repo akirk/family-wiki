@@ -44,7 +44,7 @@ $familypedia_shares[''] = array(
 		<input type="hidden" name="familypedia_manage_share" value="1" />
 		<input type="hidden" name="familypedia_checked_people" value="1" />
 		<input type="hidden" name="share_key" value="<?php echo esc_attr( $familypedia_key ); ?>" />
-		<p><label><?php esc_html_e( 'Name', 'family-wiki' ); ?> <input name="share_label" value="<?php echo esc_attr( $familypedia_share['label'] ); ?>" required /></label></p>
+		<p><label><?php esc_html_e( 'Name', 'family-wiki' ); ?> <input type="text" name="share_label" value="<?php echo esc_attr( $familypedia_share['label'] ); ?>" required /></label></p>
 		<p><label><?php esc_html_e( 'Base person', 'family-wiki' ); ?>
 			<select name="base_person" required>
 				<option value=""><?php esc_html_e( 'Choose a person', 'family-wiki' ); ?></option>
