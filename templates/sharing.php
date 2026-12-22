@@ -46,10 +46,10 @@ $familypedia_shares[''] = array(
 		<input type="hidden" name="share_key" value="<?php echo esc_attr( $familypedia_key ); ?>" />
 		<div class="familypedia-settings__fields familypedia-sharing-details">
 			<div class="familypedia-settings__field">
-				<label><?php esc_html_e( 'Name', 'family-wiki' ); ?> <input type="text" name="share_label" value="<?php echo esc_attr( $familypedia_share['label'] ); ?>" required /></label>
+				<label><?php esc_html_e( 'Name', 'family-wiki' ); ?> <input type="text" name="share_label" placeholder="<?php esc_attr_e( 'e.g. Dad’s side of the family', 'family-wiki' ); ?>" value="<?php echo esc_attr( $familypedia_share['label'] ); ?>" required /></label>
 			</div>
 			<div class="familypedia-settings__field">
-				<label><?php esc_html_e( 'Password', 'family-wiki' ); ?> <input type="password" name="share_password" autocomplete="new-password" <?php echo $familypedia_key ? '' : 'required'; ?> /></label>
+				<label><?php esc_html_e( 'Password', 'family-wiki' ); ?> <input type="password" name="share_password" placeholder="<?php echo esc_attr( $familypedia_key ? __( 'Keep current password', 'family-wiki' ) : __( 'Choose a password to share with relatives', 'family-wiki' ) ); ?>" autocomplete="new-password" <?php echo $familypedia_key ? '' : 'required'; ?> /></label>
 				<?php if ( $familypedia_key ) : ?>
 					<p class="familypedia-settings__help"><?php esc_html_e( 'Leave blank to keep the current password.', 'family-wiki' ); ?></p>
 				<?php endif; ?>
