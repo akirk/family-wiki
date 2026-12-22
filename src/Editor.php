@@ -902,7 +902,11 @@ class Editor {
 	}
 
 	/**
-	 * The label the picker uses for a person, matching name_index().
+	 * Shared person-selection label for the family tree, forms and autocomplete.
+	 *
+	 * Reuse this formatter for person pickers. It adds facts only as needed to
+	 * distinguish namesakes; an ID is the final fallback, not a default suffix.
+	 * Submit the selected person's ID separately from this display label.
 	 */
 	public static function label_for( $post_id, $key = '' ) {
 		$post_id = (int) $post_id;
