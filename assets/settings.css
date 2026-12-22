@@ -233,7 +233,9 @@
 	margin-bottom: 1.25rem;
 }
 
-.familypedia-sharing-details input {
+body.familypedia .familypedia-sharing-details input[type="text"],
+body.familypedia .familypedia-sharing-details input[type="password"] {
+	font-weight: 400;
 	box-sizing: border-box;
 	display: block;
 	width: 100%;
