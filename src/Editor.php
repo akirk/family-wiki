@@ -53,6 +53,7 @@ class Editor {
 						'default'           => '',
 						'sanitize_callback' => array( Person::class, 'normalize_date' ),
 					),
+					// phpcs:ignore WordPressVIPMinimum.Performance.WPQueryParams.PostNotIn_exclude -- REST argument schema, not a query exclusion list.
 					'exclude'      => array(
 						'type'    => 'integer',
 						'default' => 0,
@@ -112,7 +113,9 @@ class Editor {
 				's'              => $search,
 				'search_columns' => array( 'post_title' ),
 				'posts_per_page' => 20,
+				// phpcs:ignore WordPressVIPMinimum.Performance.WPQueryParams.PostNotIn_post__not_in -- Exclude only the current person's single ID from this bounded title search.
 				'post__not_in'   => array( absint( $request['exclude'] ) ),
+				// phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- Birth-date and wiki-page filters must run before LIMIT so valid people are not crowded out; only runs for explicit title searches.
 				'meta_query'     => $meta_query,
 			)
 		);
