@@ -18,6 +18,8 @@
 	}
 
 	function select(input, person) {
+		var previous = selections.get(input);
+		if (person && previous && person.id === previous.id && person.label === previous.label) { return; }
 		if (person) { selections.set(input, person); }
 		else { selections.delete(input); }
 		input.dispatchEvent(new CustomEvent('familypedia-person-selected', { bubbles: true, detail: person }));
@@ -49,7 +51,10 @@
 		if (!state) { return; }
 		cancel(state);
 		state.message.textContent = '';
-		var selected = state.results.find(function (person) { return person.label === input.value; });
+		var selected = selections.get(input);
+		if (!selected || selected.label !== input.value) {
+			selected = state.results.find(function (person) { return person.label === input.value; });
+		}
 		if (selected) {
 			select(input, selected);
 			return;
@@ -85,6 +90,9 @@
 				if (!Array.isArray(people)) { throw new Error('Invalid search response'); }
 				if (state.version !== version || active !== input || !input.isConnected || input.value.trim() !== search) { return; }
 				state.results = people;
+				// Choosing an option whose label is already typed may not emit input.
+				var exact = people.find(function (person) { return person.label === input.value; });
+				if (exact) { select(input, exact); }
 				var options = people.map(function (person) {
 					var option = document.createElement('option');
 					option.value = person.label;
@@ -97,6 +105,13 @@
 				}
 			}
 		}, 250);
+	});
+
+	document.addEventListener('change', function (event) {
+		var state = picker(event.target);
+		if (!state) { return; }
+		var selected = state.results.find(function (person) { return person.label === event.target.value; });
+		if (selected) { select(event.target, selected); }
 	});
 
 	// FormData is used by both native submission and the family-card AJAX save.

@@ -56,7 +56,10 @@ $familypedia_graph_groups = array(
 				<template data-family-template>
 					<div class="familypedia-family-card familypedia-family-card--entry" data-family-row>
 						<label><?php esc_html_e( 'Name', 'family-wiki' ); ?><input type="text" data-family-field="name" list="relative-people" required autocomplete="off" /></label>
-						<label data-family-dates><?php esc_html_e( 'Birth / death (optional)', 'family-wiki' ); ?><input type="text" data-family-field="years" data-family-unknown="<?php echo esc_attr__( 'Not recorded', 'family-wiki' ); ?>" placeholder="1923–2000" /></label>
+						<div class="familypedia-family-dates" data-family-dates>
+							<label><?php esc_html_e( 'Birth', 'family-wiki' ); ?><input type="text" data-family-field="birth" maxlength="10" placeholder="1923-05-06" /></label>
+							<label><?php esc_html_e( 'Death', 'family-wiki' ); ?><input type="text" data-family-field="death" maxlength="10" placeholder="2000-10-12" /></label>
+						</div>
 						<?php if ( 'siblings' === $familypedia_group ) : ?>
 							<input type="hidden" data-family-field="relationship" value="sibling" />
 						<?php elseif ( 'spouses' === $familypedia_group ) : ?>

@@ -168,7 +168,13 @@ class Editor {
 			$name = isset( $row['name'] ) && is_string( $row['name'] ) ? sanitize_text_field( $row['name'] ) : '';
 			$relationship = isset( $row['relationship'] ) && is_string( $row['relationship'] ) ? sanitize_text_field( $row['relationship'] ) : '';
 			$years = isset( $row['years'] ) && is_string( $row['years'] ) ? sanitize_text_field( $row['years'] ) : '';
-			if ( '' === trim( $name ) && '' === trim( $years ) ) {
+			if ( isset( $row['birth'] ) || isset( $row['death'] ) ) {
+				$years = array();
+				foreach ( array( 'birth', 'death' ) as $event ) {
+					$years[ $event ] = isset( $row[ $event ] ) && is_string( $row[ $event ] ) ? sanitize_text_field( $row[ $event ] ) : '';
+				}
+			}
+			if ( '' === trim( $name ) && ! array_filter( (array) $years ) ) {
 				continue;
 			}
 			$result = self::add_relative( $id, $relationship, $name, $years );
@@ -276,6 +282,19 @@ class Editor {
 				if ( $existing_date && ( substr( $existing_date, 0, 4 ) !== substr( $date, 0, 4 ) || ( 10 === strlen( $date ) && ! Person::field( 'exact_' . $event . '_date_unknown', $relative ) && $existing_date !== $date ) ) ) {
 					return new \WP_Error( 'years', __( 'These dates conflict with recorded dates. Edit the person’s facts to change them.', 'family-wiki' ) );
 				}
+			}
+		}
+		if ( $relative && $dates ) {
+			$combined = $dates;
+			foreach ( array( 'birth', 'death' ) as $event ) {
+				$existing = Person::normalize_date( Person::field( $event . '_date', $relative ) );
+				if ( $existing && ! isset( $combined[ $event ] ) ) {
+					$combined[ $event ] = Person::field( 'exact_' . $event . '_date_unknown', $relative ) ? substr( $existing, 0, 4 ) : $existing;
+				}
+			}
+			$validated = self::parse_relative_years( $combined );
+			if ( is_wp_error( $validated ) ) {
+				return $validated;
 			}
 		}
 		foreach ( $links as $link ) {
@@ -418,8 +437,25 @@ class Editor {
 		Person::update( 'marriages', $rows, $id );
 	}
 
-	/** Accept birth and death years or exact ISO dates. */
+	/** Accept a legacy range or separate birth/death fields with years or ISO dates. */
 	public static function parse_relative_years( $years ) {
+		if ( is_array( $years ) ) {
+			$dates = array();
+			foreach ( array( 'birth', 'death' ) as $event ) {
+				if ( empty( $years[ $event ] ) ) {
+					continue;
+				}
+				$parsed = self::parse_relative_years( $years[ $event ] );
+				if ( is_wp_error( $parsed ) ) {
+					return $parsed;
+				}
+				if ( 1 !== count( $parsed ) ) {
+					return new \WP_Error( 'years', __( 'Enter a single year or date in each field.', 'family-wiki' ) );
+				}
+				$dates[ $event ] = $parsed['birth'];
+			}
+			return isset( $dates['birth'], $dates['death'] ) ? self::parse_relative_years( $dates['birth'] . ' – ' . $dates['death'] ) : $dates;
+		}
 		$years = trim( $years );
 		if ( '' === $years ) {
 			return array();

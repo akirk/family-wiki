@@ -88,6 +88,21 @@
 	max-width: 100%;
 }
 
+.familypedia-family-card--entry {
+	width: 20rem;
+}
+
+.familypedia-family-dates {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 14ch), 1fr));
+	gap: 0.5rem;
+}
+
+.familypedia-family-dates input {
+	box-sizing: border-box;
+	min-width: 0;
+}
+
 .familypedia-family-card > a,
 .familypedia-family-card small {
 	display: block;

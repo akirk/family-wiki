@@ -43,3 +43,12 @@ jobs:
           node-version: '22'
       - name: Run related tree regressions
         run: node --test tests/related-view.mjs
+
+      - name: Install Chromium for person-picker regressions
+        run: |
+          npm install --prefix "$RUNNER_TEMP/person-picker" --no-save playwright@1.62.1
+          "$RUNNER_TEMP/person-picker/node_modules/.bin/playwright" install chromium
+      - name: Run person-picker browser regressions
+        env:
+          NODE_PATH: ${{ runner.temp }}/person-picker/node_modules
+        run: node --test tests/person-picker.cjs
