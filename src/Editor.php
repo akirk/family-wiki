@@ -84,7 +84,7 @@ class Editor {
 			if ( ! Wiki_Page::is_page( $person ) && current_user_can( 'read_post', $person->ID ) ) {
 				$out[] = array(
 					'id'    => (int) $person->ID,
-					'label' => self::selection_label( $person->ID ),
+					'label' => self::label_for( $person->ID ),
 				);
 			}
 		}
@@ -94,11 +94,6 @@ class Editor {
 	/** Enqueue the shared picker; templates provide its endpoint and REST nonce. */
 	public static function enqueue_autocomplete() {
 		wp_app_enqueue_script( 'familypedia-person-search', Assets::url( 'person-search.js' ), array(), Assets::version( 'person-search.js' ), true, App::URL_PATH );
-	}
-
-	/** A stable label: selecting a person never depends on the other search results. */
-	public static function selection_label( $post_id ) {
-		return self::picker_label( $post_id, 2 ) . ' (#' . (int) $post_id . ')';
 	}
 
 	/** Create a stub or link an existing relative, keeping both sides in sync. */
@@ -812,7 +807,7 @@ class Editor {
 			if ( ! $person || Person::POST_TYPE !== $person->post_type || 'publish' !== $person->post_status || Wiki_Page::is_page( $person ) || ! current_user_can( 'read_post', $id ) || $id === (int) $exclude ) {
 				return 0;
 			}
-			if ( '#' . $id === $entered || self::selection_label( $id ) === $entered || self::label_for( $id ) === $entered ) {
+			if ( '#' . $id === $entered || self::label_for( $id ) === $entered ) {
 				return $id;
 			}
 			return 0;

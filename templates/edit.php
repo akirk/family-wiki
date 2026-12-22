@@ -72,7 +72,7 @@ if ( empty( $familypedia_marriages ) ) {
 $familypedia_children = array();
 if ( $familypedia_id ) {
 	foreach ( Person::field( 'children', $familypedia_id ) as $familypedia_child ) {
-		$familypedia_children[] = Editor::selection_label( $familypedia_child->ID );
+		$familypedia_children[] = Editor::label_for( $familypedia_child->ID );
 	}
 }
 $familypedia_children[] = '';
@@ -88,7 +88,7 @@ $familypedia_relative = function ( $field, $name_field ) use ( $familypedia_id )
 
 	$related = Person::field( $field, $familypedia_id );
 	if ( $related ) {
-		return Editor::selection_label( $related->ID );
+		return Editor::label_for( $related->ID );
 	}
 
 	return (string) Person::field( $name_field, $familypedia_id );
@@ -255,7 +255,7 @@ $familypedia_value = function ( $field ) use ( $familypedia_id ) {
 					)
 				);
 				$familypedia_spouse = $familypedia_marriage['spouse']
-					? Editor::selection_label( $familypedia_marriage['spouse'] )
+					? Editor::label_for( $familypedia_marriage['spouse'] )
 					: $familypedia_marriage['spouse_name'];
 				?>
 				<fieldset class="familypedia-marriage" data-familypedia-row>

@@ -252,11 +252,16 @@ namespace {
 
 	// Selected IDs bypass the global name index, even with identical names.
 	$GLOBALS['people_queries'] = array();
-	check( Editor::selection_label( $first ) === 'Namesake (1900–1980) · Vienna (#3)', 'Search label contains stable identity and distinguishing facts' );
 	check( Editor::resolve_person( '#' . $second ) === $second, 'Selected ID resolves the intended namesake' );
-	check( Editor::resolve_person( Editor::selection_label( $first ) ) === $first, 'Readable selected label works without JavaScript' );
 	check( $GLOBALS['people_queries'] === array(), 'Selected people resolve without querying the people collection' );
+	check( Editor::resolve_person( Editor::label_for( $first ) ) === $first, 'Existing picker label works without JavaScript' );
 	check( Editor::resolve_person( 'Namesake' ) === 0, 'Ambiguous plain name cannot silently select a namesake' );
+	$namesakes = ( new Editor() )->search_relatives( array( 'search' => 'Namesake', 'exclude' => 0 ) );
+	check( $namesakes === array(
+		array( 'id' => $first, 'label' => 'Namesake (1900–1980) · Vienna · Parents: Pat' ),
+		array( 'id' => $second, 'label' => 'Namesake (1900–1980) · Vienna' ),
+	), 'Autocomplete uses the existing family-tree labels rather than always showing IDs' );
+
 	check( is_wp_error( Editor::add_relative( 2, 'father', 'Namesake' ) ), 'Ambiguous name cannot create a duplicate in family entry' );
 	check( is_wp_error( Editor::add_relative( 2, 'father', '#99999' ) ), 'Deleted selection cannot create a stub' );
 
@@ -283,9 +288,12 @@ namespace {
 	check( $editor->search_relatives( array( 'search' => 'S', 'exclude' => 1 ) ) === array(), 'One character does not enumerate people' );
 	$GLOBALS['people_queries'] = array();
 	$matches = $editor->search_relatives( array( 'search' => 'Search', 'exclude' => 1 ) );
-	check( count( $matches ) === 20 && $matches[0] === array( 'id' => 2, 'label' => 'Search Person 2 (1923) (#2)' ), 'Search returns at most twenty useful, stable suggestions' );
+	check( count( $matches ) === 20 && $matches[0] === array( 'id' => 2, 'label' => 'Search Person 2 (1923)' ), 'Search returns at most twenty useful, stable suggestions' );
 	check( array_intersect( array( 1, 3, 4, 5 ), array_column( $matches, 'id' ) ) === array(), 'Search excludes self, drafts, wiki pages and content-only matches' );
-	check( count( $GLOBALS['people_queries'] ) === 1 && $GLOBALS['people_queries'][0]['posts_per_page'] === 20, 'Search executes one bounded people query' );
+	check( $GLOBALS['people_queries'][0]['posts_per_page'] === 20, 'Search bounds the initial people query' );
+	foreach ( array_slice( $GLOBALS['people_queries'], 1 ) as $query ) {
+		check( ! empty( $query['title'] ), 'Disambiguation queries only namesakes, not the whole family' );
+	}
 	check( Editor::resolve_person( '#3' ) === 0 && Editor::resolve_person( '#4' ) === 0, 'Forged IDs cannot select drafts or wiki pages' );
 	$GLOBALS['people'][99] = clone $GLOBALS['people'][2];
 	$GLOBALS['people'][99]->ID = 99;
