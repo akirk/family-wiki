@@ -166,3 +166,12 @@
 	cursor: pointer;
 }
 .familypedia-sharing-collapse { min-width: 1.6rem; padding: 0 0.3rem; }
+
+.familypedia-sharing-row {
+	position: relative;
+	padding-inline-start: 2rem;
+}
+.familypedia-sharing-collapse {
+	position: absolute;
+	inset-inline-start: 0;
+}
