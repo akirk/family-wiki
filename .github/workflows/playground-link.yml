@@ -1,7 +1,7 @@
 name: Add Playground links
 
 on:
-  pull_request:
+  pull_request_target:
     types:
       - opened
       - synchronize
@@ -16,8 +16,9 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Read blueprint JSON through the API; never check out or execute PR code here.
   update-pr-description:
-    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    if: github.event_name == 'pull_request_target'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -28,7 +29,6 @@ jobs:
         env:
           HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-          HEAD_REF: ${{ github.event.pull_request.head.ref }}
         with:
           script: |
             const headRepo = process.env.HEAD_REPO;
@@ -62,8 +62,8 @@ jobs:
                   pluginData.url === repoUrl
                 ) {
                   pluginData.url = headUrl;
-                  pluginData.ref = `dist/${process.env.HEAD_REF}`;
-                  pluginData.refType = 'branch';
+                  pluginData.ref = headSha;
+                  pluginData.refType = 'commit';
                 }
               }
               return copy;
