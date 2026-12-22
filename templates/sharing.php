@@ -21,7 +21,12 @@ $familypedia_page_title = __( 'Sharing', 'family-wiki' );
 $familypedia_query = isset( $_GET['q'] ) && is_string( $_GET['q'] ) ? sanitize_text_field( wp_unslash( $_GET['q'] ) ) : '';
 $familypedia_people = Tree::get_people();
 $familypedia_labels = Shared_View::person_choices();
-$familypedia_sharing_rows = Shared_View::overview_rows( Shared_View::shares(), $familypedia_people, $familypedia_labels, $familypedia_query );
+$familypedia_shares = Shared_View::shares();
+$familypedia_sharing_rows = Shared_View::overview_rows( $familypedia_shares, $familypedia_people, $familypedia_labels, $familypedia_query );
+$familypedia_share_passwords = array();
+foreach ( $familypedia_sharing_rows as $familypedia_row ) {
+	$familypedia_share_passwords[ $familypedia_row['key'] ] = Shared_View::decrypt_password( $familypedia_shares[ $familypedia_row['key'] ]['password_display'] ?? '', wp_salt( 'auth' ) );
+}
 $familypedia_sharing_enabled = Shared_View::is_enabled();
 wp_app_enqueue_script( 'familypedia-sharing-overview', Assets::url( 'sharing-overview.js' ), array(), Assets::version( 'sharing-overview.js' ), true, App::URL_PATH );
 wp_app_enqueue_style( 'familypedia-settings', Assets::url( 'settings.css' ), array(), Assets::version( 'settings.css' ), App::URL_PATH );
@@ -58,7 +63,7 @@ require __DIR__ . '/partials/header.php';
 		<?php endif; ?>
 	</div>
 </form>
-<div data-sharing-overview data-copy-url="<?php echo esc_url( Shared_View::management_url() ); ?>" data-copy-nonce="<?php echo esc_attr( wp_create_nonce( 'familypedia_manage_share' ) ); ?>" data-copy-label="<?php esc_attr_e( 'Copy password', 'family-wiki' ); ?>" data-copied="<?php esc_attr_e( 'Copied', 'family-wiki' ); ?>" data-copy-loading="<?php esc_attr_e( 'Copying password…', 'family-wiki' ); ?>" data-copy-error="<?php esc_attr_e( 'Unable to copy the password. Please try again.', 'family-wiki' ); ?>" data-copy-manual="<?php esc_attr_e( 'Copy this password:', 'family-wiki' ); ?>">
+<div data-sharing-overview data-copy-label="<?php esc_attr_e( 'Copy password', 'family-wiki' ); ?>" data-copied="<?php esc_attr_e( 'Copied', 'family-wiki' ); ?>" data-copy-error="<?php esc_attr_e( 'Unable to copy the password. Open the editor to select and copy it.', 'family-wiki' ); ?>" data-copy-unavailable="<?php esc_attr_e( 'Enter this password once in the editor before copying it.', 'family-wiki' ); ?>">
 	<?php require __DIR__ . '/partials/sharing-table.php'; ?>
 </div>
 <?php require __DIR__ . '/partials/footer.php'; ?>

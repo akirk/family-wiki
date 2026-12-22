@@ -1,33 +1,39 @@
-/* Copy a share password on demand; the overview contains no password values. */
+/* Copy directly from the administrator's page, preserving the click gesture. */
 (function () {
 	'use strict';
+	function copyFallback(password) {
+		var previous = document.activeElement;
+		var field = document.createElement('textarea');
+		field.value = password; field.readOnly = true;
+		field.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:1px;opacity:0';
+		document.body.appendChild(field);
+		try {
+			field.select(); field.setSelectionRange(0, field.value.length);
+			return document.execCommand('copy');
+		} finally {
+			field.remove();
+			if (previous) { previous.focus({preventScroll: true}); }
+		}
+	}
 	document.querySelectorAll('[data-sharing-overview]').forEach(function (overview) {
 		var status = overview.querySelector('[data-sharing-copy-status]');
 		overview.querySelectorAll('[data-sharing-copy]').forEach(function (button) {
 			button.addEventListener('click', async function () {
+				var password = button.dataset.sharingPassword;
+				if (!password) { status.textContent = overview.dataset.copyUnavailable; return; }
 				button.disabled = true;
-				status.textContent = overview.dataset.copyLoading;
 				try {
-					var body = new FormData();
-					body.set('familypedia_manage_share', '1'); body.set('copy_share', '1');
-					body.set('share_key', button.dataset.sharingCopy); body.set('_wpnonce', overview.dataset.copyNonce);
-					var response = await fetch(overview.dataset.copyUrl, {method: 'POST', credentials: 'same-origin', cache: 'no-store', body: body});
-					var result = await response.json();
-					if (!response.ok || !result.success || !result.data || typeof result.data.password !== 'string') {
-						throw new Error(result.data && result.data.message || overview.dataset.copyError);
+					if (navigator.clipboard && window.isSecureContext) {
+						try { await navigator.clipboard.writeText(password); }
+						catch (error) { if (!copyFallback(password)) { throw error; } }
+					} else if (!copyFallback(password)) {
+						throw new Error('clipboard');
 					}
-					try {
-						if (!navigator.clipboard) { throw new Error('clipboard'); }
-						await navigator.clipboard.writeText(result.data.password);
-						button.textContent = overview.dataset.copied;
-						status.textContent = overview.dataset.copied;
-					} catch (error) {
-						window.prompt(overview.dataset.copyManual, result.data.password);
-						status.textContent = '';
-					}
+					button.textContent = overview.dataset.copied;
+					status.textContent = overview.dataset.copied;
 				} catch (error) {
 					button.textContent = overview.dataset.copyLabel;
-					status.textContent = error.message || overview.dataset.copyError;
+					status.textContent = overview.dataset.copyError;
 				} finally {
 					button.disabled = false;
 				}

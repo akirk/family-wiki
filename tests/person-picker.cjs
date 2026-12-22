@@ -251,17 +251,21 @@ test('person selection preserves dates and sharing submits the visible branch', 
   assert.deepEqual(await previewPeople(), [1, 3], 'Undo restores the preview together with the selection');
   await page.goto(url + '/sharing');
   assert.deepEqual(await page.locator('tbody tr').evaluateAll(rows => rows.map(row => row.dataset.sharingKey)), ['demo', 'other'], 'Sharing opens as a table of saved views');
-  assert.equal((await page.content()).includes('orchard river lantern'), false, 'The overview does not embed passwords');
   for (const width of [320, 390, 1280]) {
    await page.setViewportSize({width, height:900});
    assert.equal(await page.locator('.familypedia-sharing-table-wrap').evaluate(node => node.scrollWidth <= node.clientWidth + 1), true, `Shared views fit without horizontal scrolling at ${width}px`);
    assert.equal(await page.locator('[data-sharing-copy="demo"]').evaluate(node => { const bounds = node.getBoundingClientRect(); return bounds.left >= 0 && bounds.right <= innerWidth; }), true, `Copy password is on screen at ${width}px`);
   }
 
+  const copyRequests = [];
+  const recordCopyRequest = request => { if (request.method() === 'POST' && new URL(request.url()).pathname === '/sharing') { copyRequests.push(request.url()); } };
+  page.on('request', recordCopyRequest);
   await page.context().grantPermissions(['clipboard-read', 'clipboard-write'], {origin:url});
   await page.locator('[data-sharing-copy="demo"]').click();
   await page.waitForFunction(() => document.querySelector('[data-sharing-copy="demo"]').textContent === 'Copied');
-  assert.equal(await page.evaluate(() => navigator.clipboard.readText()), 'orchard river lantern', 'Copy password retrieves and copies the current share password');
+  assert.equal(await page.evaluate(() => navigator.clipboard.readText()), 'orchard river lantern', 'Copy password copies the current share password');
+  assert.deepEqual(copyRequests, [], 'Copying is local and needs no extra server request');
+  page.off('request', recordCopyRequest);
   assert.equal(await page.getByRole('link', {name:'Edit', exact:true}).count(), 0, 'The view name already links to editing');
 
   await page.locator('[name="q"]').fill('Synthetic Person 1');

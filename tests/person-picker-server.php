@@ -44,28 +44,17 @@ if ( in_array( $path, array( '/sharing', '/sharing/new', '/sharing/demo/edit', '
 		'demo' => array( 'label' => 'First family', 'base_person' => 1, 'people' => array( 1, 3 ), 'password_display' => \Family_Wiki\Shared_View::encrypt_password( $fixture_password, 'fixture-site-secret' ) ),
 		'other' => array( 'label' => 'Other family', 'base_person' => 1, 'people' => array( 5, 6 ) ),
 	);
-	if ( '/sharing' === $path && isset( $_POST['copy_share'] ) ) {
-		header( 'Content-Type: application/json' );
-		if ( 'fixture' !== ( $_POST['_wpnonce'] ?? '' ) ) {
-			http_response_code( 403 );
-			echo json_encode( array( 'success' => false, 'data' => array( 'message' => 'Invalid nonce' ) ) );
-		} else {
-			$fixture_copy_key = $_POST['share_key'] ?? '';
-			$fixture_copy_password = \Family_Wiki\Shared_View::decrypt_password( $fixture_shares[ $fixture_copy_key ]['password_display'] ?? '', 'fixture-site-secret' );
-			echo json_encode( array( 'success' => true, 'data' => array( 'password' => $fixture_copy_password ) ) );
-		}
-		exit;
-	}
 	if ( '/sharing' === $path ) {
 		define( 'ABSPATH', __DIR__ . '/' );
 		$familypedia_query = isset( $_GET['q'] ) ? (string) $_GET['q'] : '';
 		$fixture_labels = \Family_Wiki\Shared_View::person_choices();
+		$familypedia_share_passwords = array( 'demo' => \Family_Wiki\Shared_View::decrypt_password( $fixture_shares['demo']['password_display'], 'fixture-site-secret' ) );
 		$familypedia_sharing_rows = \Family_Wiki\Shared_View::overview_rows( $fixture_shares, $GLOBALS['fixture_tree'], $fixture_labels, $familypedia_query );
 		?><!doctype html><html><head><link rel="stylesheet" href="/app.css"><link rel="stylesheet" href="/settings.css"></head><body class="familypedia">
 		<div class="familypedia-page"><main class="familypedia-main">
 		<form class="familypedia-sharing-search" method="get" action="/sharing"><label for="sharing-person">Find shares containing a person</label><div><input type="search" id="sharing-person" name="q" list="sharing-people" value="<?php echo esc_attr( $familypedia_query ); ?>"><button type="submit">Search</button></div>
 		<datalist id="sharing-people"><?php foreach ( $fixture_labels as $id => $label ) { ?><option value="<?php echo esc_attr( $label ); ?>" data-person-id="<?php echo $id; ?>"></option><?php } ?></datalist></form>
-		<div data-sharing-overview data-copy-url="/sharing" data-copy-nonce="fixture" data-copy-label="Copy password" data-copied="Copied" data-copy-loading="Copying" data-copy-error="Copy failed" data-copy-manual="Copy this password:">
+		<div data-sharing-overview data-copy-label="Copy password" data-copied="Copied" data-copy-error="Copy failed" data-copy-unavailable="Enter this password once in the editor before copying it.">
 		<?php require __DIR__ . '/../templates/partials/sharing-table.php'; ?>
 		</div></main></div><script src="/sharing-overview.js"></script>
 		</body></html><?php

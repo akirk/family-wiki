@@ -521,15 +521,6 @@ class Shared_View {
 		if ( $key && ! isset( $shares[ $key ] ) ) {
 			wp_die( esc_html__( 'Shared view not found.', 'family-wiki' ), '', array( 'response' => 404 ) );
 		}
-		if ( isset( $_POST['copy_share'] ) ) {
-			nocache_headers();
-			header( 'Cache-Control: private, no-store, max-age=0' );
-			$password = self::decrypt_password( $shares[ $key ]['password_display'] ?? '', wp_salt( 'auth' ) );
-			if ( '' === $password ) {
-				wp_send_json_error( array( 'message' => __( 'Open the shared view’s editor and enter its password once before copying it.', 'family-wiki' ) ), 400 );
-			}
-			wp_send_json_success( array( 'password' => $password ) );
-		}
 		if ( isset( $_POST['delete_share'] ) ) {
 			unset( $shares[ $key ] );
 		} else {
