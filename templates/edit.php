@@ -61,6 +61,7 @@ if ( current_user_can( 'upload_files' ) ) {
 	wp_enqueue_media( $familypedia_id ? array( 'post' => $familypedia_id ) : array() );
 }
 
+Editor::enqueue_autocomplete();
 require __DIR__ . '/partials/header.php';
 
 $familypedia_marriages = $familypedia_id ? Person::field( 'marriages', $familypedia_id ) : array();
@@ -100,11 +101,7 @@ $familypedia_value = function ( $field ) use ( $familypedia_id ) {
 
 <h1><?php echo esc_html( $familypedia_page_title ); ?></h1>
 
-<datalist id="familypedia-people-list">
-	<?php foreach ( Editor::person_labels( $familypedia_id ) as $familypedia_label ) : ?>
-		<option value="<?php echo esc_attr( $familypedia_label ); ?>"></option>
-	<?php endforeach; ?>
-</datalist>
+<datalist id="familypedia-people-list" data-person-search="<?php echo esc_url( rest_url( 'familypedia/v1/relative-search' ) ); ?>" data-person-nonce="<?php echo esc_attr( wp_create_nonce( 'wp_rest' ) ); ?>" data-person-exclude="<?php echo esc_attr( $familypedia_id ); ?>" data-person-error="<?php esc_attr_e( 'Could not load suggestions. Type again to retry.', 'family-wiki' ); ?>"></datalist>
 
 <form class="familypedia-form" method="post" action="<?php echo esc_url( $familypedia_id ? Person::edit_url( $familypedia_id ) : home_url( '/' . App::URL_PATH . '/new/' ) ); ?>">
 	<input type="hidden" name="familypedia_action" value="<?php echo esc_attr( Editor::ACTION ); ?>" />
@@ -206,12 +203,12 @@ $familypedia_value = function ( $field ) use ( $familypedia_id ) {
 
 		<p class="familypedia-field">
 			<label for="familypedia-father"><?php esc_html_e( 'Father', 'family-wiki' ); ?></label>
-			<input id="familypedia-father" type="text" name="father" list="familypedia-people-list" value="<?php echo esc_attr( $familypedia_relative( 'father', 'father_name' ) ); ?>" />
+			<input id="familypedia-father" type="text" name="father" data-person-relationship="parent" list="familypedia-people-list" value="<?php echo esc_attr( $familypedia_relative( 'father', 'father_name' ) ); ?>" />
 		</p>
 
 		<p class="familypedia-field">
 			<label for="familypedia-mother"><?php esc_html_e( 'Mother', 'family-wiki' ); ?></label>
-			<input id="familypedia-mother" type="text" name="mother" list="familypedia-people-list" value="<?php echo esc_attr( $familypedia_relative( 'mother', 'mother_name' ) ); ?>" />
+			<input id="familypedia-mother" type="text" name="mother" data-person-relationship="parent" list="familypedia-people-list" value="<?php echo esc_attr( $familypedia_relative( 'mother', 'mother_name' ) ); ?>" />
 		</p>
 	</fieldset>
 
@@ -222,7 +219,7 @@ $familypedia_value = function ( $field ) use ( $familypedia_id ) {
 		<div data-familypedia-rows>
 			<?php foreach ( $familypedia_children as $familypedia_child_label ) : ?>
 				<p class="familypedia-field familypedia-row" data-familypedia-row>
-					<input type="text" name="children[]" list="familypedia-people-list" value="<?php echo esc_attr( $familypedia_child_label ); ?>" aria-label="<?php esc_attr_e( 'Child', 'family-wiki' ); ?>" />
+					<input type="text" name="children[]" data-person-relationship="child" list="familypedia-people-list" value="<?php echo esc_attr( $familypedia_child_label ); ?>" aria-label="<?php esc_attr_e( 'Child', 'family-wiki' ); ?>" />
 					<button type="button" class="familypedia-row__remove" data-familypedia-remove><?php esc_html_e( 'Remove', 'family-wiki' ); ?></button>
 				</p>
 			<?php endforeach; ?>
