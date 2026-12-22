@@ -153,3 +153,21 @@ For a visual check of apostrophes in the interactive tree, select Louise d'Orlé
 Add a **Contact** block to a person’s page for addresses, phone numbers, email, links and notes. Its contents are ordinary paragraphs and lists, with no required fields or format rules. Select existing paragraphs and choose the Contact transform to wrap them.
 
 **Contacts** in the app menu lists contact blocks from published person pages in name order. Search by name or any contact text. Changes on the person’s page appear in the directory automatically. The directory uses the app’s family access requirement and excludes password-protected pages until unlocked.
+
+### Shared family views
+
+Administrators can open **Sharing** in the Familypedia menu to create a
+password-protected, read-only view without WordPress accounts. Select a starting
+person or couple and how many generations to go upward. The view includes those
+ancestors, their descendants, and partners; partners do not bring in their own
+unrelated family branches. Exclude individual branches to narrow the selection.
+
+Save the view, then send its link and password to relatives. Open the link in an
+incognito window to try it. Visitors can browse the existing tree, profiles,
+related pages, contacts, calendar, and reunions attended by included people.
+Changing the password invalidates existing sessions; revoking the view disables
+its link. Browser sessions last one week and can be closed from the shared view.
+
+The selection controls which records are browsable. Article text, photos, and
+reunion descriptions are shared as written, including references to other people;
+this feature does not redact content or protect direct WordPress upload URLs.

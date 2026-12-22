@@ -1,0 +1,40 @@
+<?php
+/** Run with php tests/sharing.php; selection has no WordPress dependencies. */
+require __DIR__ . '/../src/Shared_View.php';
+
+use Family_Wiki\Shared_View;
+
+function check_shared_selection( $actual, $expected, $message ) {
+	sort( $actual );
+	if ( $actual !== $expected ) {
+		throw new RuntimeException( $message . ': ' . json_encode( $actual ) );
+	}
+}
+
+// 1 is the starting grandparent; 2 is their partner. 3/4 are their
+// parents, 5 a sibling, 6 a niece, 7 a niece's partner. 8/9 belong
+// exclusively to that partner's family and must not expand the selection.
+$people = array(
+	1 => array( 'parents' => array( 3, 4 ), 'children' => array( 10 ), 'partners' => array( array( 'id' => 2 ) ) ),
+	2 => array( 'parents' => array(), 'children' => array( 10 ), 'partners' => array( array( 'id' => 1 ) ) ),
+	3 => array( 'parents' => array( 11 ), 'children' => array( 1, 5 ), 'partners' => array( array( 'id' => 4 ) ) ),
+	4 => array( 'parents' => array(), 'children' => array( 1, 5 ), 'partners' => array( array( 'id' => 3 ) ) ),
+	5 => array( 'parents' => array( 3, 4 ), 'children' => array( 6 ), 'partners' => array() ),
+	6 => array( 'parents' => array( 5 ), 'children' => array(), 'partners' => array( array( 'id' => 7 ) ) ),
+	7 => array( 'parents' => array( 8 ), 'children' => array( 9 ), 'partners' => array( array( 'id' => 6 ) ) ),
+	8 => array( 'parents' => array(), 'children' => array( 7 ), 'partners' => array() ),
+	9 => array( 'parents' => array( 7 ), 'children' => array(), 'partners' => array() ),
+	10 => array( 'parents' => array( 1, 2 ), 'children' => array(), 'partners' => array() ),
+	11 => array( 'parents' => array(), 'children' => array( 3, 12 ), 'partners' => array() ),
+	12 => array( 'parents' => array( 11 ), 'children' => array(), 'partners' => array() ),
+);
+check_shared_selection( Shared_View::select_people( $people, array( 1, 2 ), 1 ), array( 1, 2, 3, 4, 5, 6, 7, 10 ), 'One generation includes siblings, nieces and partners without expanding in-laws' );
+check_shared_selection( Shared_View::select_people( $people, array( 1, 2 ), 2 ), array( 1, 2, 3, 4, 5, 6, 7, 10, 11, 12 ), 'Going upward another generation adds that ancestor and their other descendants' );
+check_shared_selection( Shared_View::select_people( $people, array( 1, 2 ), 1, array( 5 ) ), array( 1, 2, 3, 4, 10 ), 'Excluding a sibling stops their descendant branch' );
+check_shared_selection( Shared_View::select_people( $people, array( 1 ), 0 ), array( 1, 2, 10 ), 'Zero generations still includes descendants and partners' );
+$people[10]['children'] = array( 1 );
+check_shared_selection( Shared_View::select_people( $people, array( 1 ), 0 ), array( 1, 2, 10 ), 'Cyclic genealogy terminates and does not duplicate people' );
+if ( array( 'do_not_allow' ) !== Shared_View::read_only_caps( array( 'edit_pages' ) ) ) {
+	throw new RuntimeException( 'Shared requests must deny capabilities even for multisite super administrators.' );
+}
+echo "Shared branch selection and read-only capability checks passed.\n";

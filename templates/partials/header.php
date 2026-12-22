@@ -61,6 +61,25 @@ $familypedia_breadcrumb_section = App::breadcrumb_section( $wp_app_route['templa
 			</form>
 		</header>
 
+		<?php if ( class_exists( Shared_View::class ) && Shared_View::is_request() ) : ?>
+			<nav aria-label="<?php esc_attr_e( 'Shared family view', 'family-wiki' ); ?>">
+				<a href="<?php echo esc_url( home_url( '/' . App::URL_PATH . '/' ) ); ?>"><?php esc_html_e( 'Family Tree', 'family-wiki' ); ?></a> ·
+				<a href="<?php echo esc_url( home_url( '/' . App::URL_PATH . '/all/' ) ); ?>"><?php esc_html_e( 'All Pages', 'family-wiki' ); ?></a> ·
+				<a href="<?php echo esc_url( Contact::url() ); ?>"><?php esc_html_e( 'Contacts', 'family-wiki' ); ?></a> ·
+				<a href="<?php echo esc_url( Reunion::url() ); ?>"><?php esc_html_e( 'Reunions and visits', 'family-wiki' ); ?></a>
+				<?php if ( Calendar::is_calendar_enabled() ) : ?>
+					· <a href="<?php echo esc_url( Calendar::get_calendar_url() ); ?>"><?php esc_html_e( 'Calendar', 'family-wiki' ); ?></a>
+				<?php endif; ?>
+				<?php if ( Calendar::is_birthdays_enabled() ) : ?>
+					· <a href="<?php echo esc_url( Calendar::get_birthdays_url() ); ?>"><?php esc_html_e( 'Birthdays', 'family-wiki' ); ?></a>
+				<?php endif; ?>
+				<form method="post">
+					<?php wp_nonce_field( 'familypedia_share_' . wp_app_get_route_var( 'share_key' ) ); ?>
+					<button class="familypedia-button" name="familypedia_share_logout" value="1"><?php esc_html_e( 'Close shared view', 'family-wiki' ); ?></button>
+				</form>
+			</nav>
+		<?php endif; ?>
+
 		<?php if ( $familypedia_notice ) : ?>
 			<p class="familypedia-notice familypedia-notice--<?php echo esc_attr( $familypedia_notice['type'] ); ?>"><?php echo esc_html( $familypedia_notice['message'] ); ?></p>
 		<?php endif; ?>

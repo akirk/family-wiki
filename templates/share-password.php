@@ -1,0 +1,25 @@
+<?php
+/**
+ * Password form for a shared family view.
+ *
+ * @package Familypedia
+ */
+namespace Family_Wiki;
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+$familypedia_page_title = __( 'Shared Familypedia', 'family-wiki' );
+require __DIR__ . '/partials/header.php';
+?>
+<h1><?php esc_html_e( 'Shared Familypedia', 'family-wiki' ); ?></h1>
+<p><?php esc_html_e( 'Enter the password you received to explore this part of the family.', 'family-wiki' ); ?></p>
+<?php if ( isset( $_POST['familypedia_share_password'] ) ) : // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Password handling already verified the nonce. ?>
+	<p role="alert"><?php esc_html_e( 'Unable to open this view. Check the password or try again in 15 minutes.', 'family-wiki' ); ?></p>
+<?php endif; ?>
+<form method="post">
+	<?php wp_nonce_field( 'familypedia_share_' . wp_app_get_route_var( 'share_key' ) ); ?>
+	<p><label><?php esc_html_e( 'Password', 'family-wiki' ); ?> <input type="password" name="familypedia_share_password" autocomplete="current-password" required /></label></p>
+	<button class="familypedia-button familypedia-button--primary" type="submit"><?php esc_html_e( 'Open Familypedia', 'family-wiki' ); ?></button>
+</form>
+<?php require __DIR__ . '/partials/footer.php'; ?>

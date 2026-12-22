@@ -445,6 +445,10 @@ class Tree {
 	 * Index of every person on this site, with relationships made symmetric.
 	 */
 	public static function get_people() {
+		return apply_filters( 'familypedia_tree_people', self::unfiltered_people() );
+	}
+
+	private static function unfiltered_people() {
 		if ( isset( self::$people ) ) {
 			return self::$people;
 		}

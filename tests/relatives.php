@@ -249,6 +249,9 @@ namespace {
 	Person::update( 'father_name', 'Pat', $first );
 	check( Editor::label_for( $first ) === 'Namesake (1900–1980) · Vienna · Parents: Pat', 'Parents distinguish names before IDs' );
 	check( ! in_array( Editor::label_for( $first ), Editor::person_labels( $first ), true ), 'Picker excludes current person' );
+	require_once __DIR__ . '/../src/Shared_View.php';
+	$share_labels = Family_Wiki\Shared_View::person_choices();
+	check( $share_labels[ $first ] === 'Namesake (1900–1980) · Vienna · Parents: Pat' && $share_labels[ $second ] === 'Namesake (1900–1980) · Vienna', 'Sharing uses the shared labels and keeps selected IDs separate' );
 
 	// Selected IDs bypass the global name index, even with identical names.
 	$GLOBALS['people_queries'] = array();

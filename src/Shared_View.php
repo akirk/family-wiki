@@ -1,0 +1,341 @@
+<?php
+/**
+ * Password-protected, read-only views of a section of the family.
+ *
+ * @package Familypedia
+ */
+
+namespace Family_Wiki;
+
+class Shared_View {
+	const OPTION = 'familypedia_shared_views';
+	private static $key = '';
+	private static $share;
+	private static $ids;
+	private static $authenticated = false;
+	private static $path = '';
+
+	public function __construct() {
+		add_action( 'wp_loaded', array( $this, 'save' ) );
+		if ( ! self::is_request() ) {
+			return;
+		}
+		if ( ! defined( 'DONOTCACHEPAGE' ) ) {
+			define( 'DONOTCACHEPAGE', true );
+		}
+		// Sharing never gives a visitor WordPress editing capabilities, including
+		// when an editor opens a shared URL in their existing browser session.
+		add_filter( 'map_meta_cap', array( __CLASS__, 'read_only_caps' ) );
+		add_filter( 'home_url', array( __CLASS__, 'shared_url' ), 10, 2 );
+		add_action( 'wp_loaded', array( $this, 'authenticate' ), 1 );
+		add_action( 'template_redirect', array( __CLASS__, 'dispatch' ), -100 );
+	}
+
+	public static function management_url() {
+		return home_url( '/' . App::URL_PATH . '/sharing/' );
+	}
+
+	public static function person_choices() {
+		$labels = array();
+		foreach ( Tree::get_people() as $id => $person ) {
+			$labels[ $id ] = Editor::label_for( $id );
+		}
+		natcasesort( $labels );
+		return $labels;
+	}
+
+	public static function shares() {
+		$shares = get_option( self::OPTION, array() );
+		return is_array( $shares ) ? $shares : array();
+	}
+
+	/** Recognize sharing independently of query parameters and WordPress routes. */
+	public static function is_request() {
+		if ( self::$share ) {
+			return true;
+		}
+		if ( empty( $_SERVER['REQUEST_URI'] ) ) {
+			return false;
+		}
+		$path = wp_parse_url( wp_unslash( $_SERVER['REQUEST_URI'] ), PHP_URL_PATH ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Compared to an exact path and a restricted identifier.
+		$base = wp_parse_url( home_url( '/' . App::URL_PATH . '/shared/' ), PHP_URL_PATH );
+		if ( ! preg_match( '#^' . preg_quote( $base, '#' ) . '([a-z0-9]+)(?:/|$)#', $path, $match ) ) {
+			return false;
+		}
+		$shares = self::shares();
+		if ( empty( $shares[ $match[1] ] ) ) {
+			return false;
+		}
+		self::$key = $match[1];
+		self::$path = ltrim( substr( $path, strlen( $base . self::$key ) ), '/' );
+		self::$share = $shares[ self::$key ];
+		return true;
+	}
+
+	public static function read_only_caps( $caps ) {
+		return array( 'do_not_allow' );
+	}
+
+	/** Keep existing templates, forms, and tree links within the shared view. */
+	public static function shared_url( $url, $path ) {
+		$prefix = '/' . App::URL_PATH . '/';
+		if ( 0 === strpos( $path, $prefix ) && 0 !== strpos( $path, $prefix . 'shared/' ) ) {
+			$url = str_replace( $prefix, $prefix . 'shared/' . self::$key . '/', $url );
+		}
+		return $url;
+	}
+
+	public function authenticate() {
+		nocache_headers();
+		header( 'Cache-Control: private, no-store, max-age=0' );
+		header( 'X-Robots-Tag: noindex, nofollow, noarchive' );
+		$cookie = 'familypedia_share_' . self::$key;
+		$token = isset( $_COOKIE[ $cookie ] ) && is_string( $_COOKIE[ $cookie ] ) ? sanitize_text_field( wp_unslash( $_COOKIE[ $cookie ] ) ) : '';
+		$session_key = 'fw_share_session_' . wp_hash( $token );
+		$session = $token ? get_transient( $session_key ) : false;
+		self::$authenticated = is_array( $session ) && $session['key'] === self::$key && $session['password'] === self::$share['password'];
+		if ( isset( $_POST['familypedia_share_logout'] ) ) {
+			check_admin_referer( 'familypedia_share_' . self::$key );
+			delete_transient( $session_key );
+			self::$authenticated = false;
+			setcookie( $cookie, '', $this->cookie_options( time() - HOUR_IN_SECONDS ) );
+		}
+		if ( isset( $_POST['familypedia_share_password'] ) ) {
+			check_admin_referer( 'familypedia_share_' . self::$key );
+			$attempt_key = 'fw_share_attempt_' . wp_hash( self::$key . ( $_SERVER['REMOTE_ADDR'] ?? '' ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Only used as hash input.
+			$attempts = (int) get_transient( $attempt_key );
+			$password = is_string( $_POST['familypedia_share_password'] ) ? wp_unslash( $_POST['familypedia_share_password'] ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Passwords must be verified without modification.
+			if ( $attempts < 10 && wp_check_password( $password, self::$share['password'] ) ) {
+				$token = wp_generate_password( 48, false );
+				set_transient(
+					'fw_share_session_' . wp_hash( $token ),
+					array(
+						'key'      => self::$key,
+						'password' => self::$share['password'],
+					),
+					WEEK_IN_SECONDS
+				);
+				setcookie( $cookie, $token, $this->cookie_options( time() + WEEK_IN_SECONDS ) );
+				delete_transient( $attempt_key );
+				wp_safe_redirect( home_url( '/' . App::URL_PATH . '/' ) );
+				exit;
+			}
+			set_transient( $attempt_key, $attempts + 1, 15 * MINUTE_IN_SECONDS );
+		}
+		if ( self::$authenticated ) {
+			$this->scope();
+		}
+	}
+
+	private function cookie_options( $expires ) {
+		return array(
+			'expires'  => $expires,
+			'path'     => wp_parse_url( home_url( '/' . App::URL_PATH . '/' ), PHP_URL_PATH ),
+			'secure'   => is_ssl(),
+			'httponly' => true,
+			'samesite' => 'Lax',
+		);
+	}
+
+	/** Ascend first, descend from those ancestors, then add partners once. */
+	public static function select_people( $people, $roots, $generations, $excluded = array() ) {
+		$excluded = array_fill_keys( array_map( 'intval', $excluded ), true );
+		$ancestors = array();
+		$frontier = array_map( 'intval', $roots );
+		for ( $level = 0; $level <= $generations && $frontier; ++$level ) {
+			$next = array();
+			foreach ( $frontier as $id ) {
+				if ( ! isset( $people[ $id ] ) || isset( $excluded[ $id ] ) || isset( $ancestors[ $id ] ) ) {
+					continue;
+				}
+				$ancestors[ $id ] = true;
+				$next = array_merge( $next, $people[ $id ]['parents'] );
+			}
+			$frontier = $next;
+		}
+		$selected = array();
+		$pending = array_keys( $ancestors );
+		while ( $pending ) {
+			$id = array_pop( $pending );
+			if ( ! isset( $people[ $id ] ) || isset( $excluded[ $id ] ) || isset( $selected[ $id ] ) ) {
+				continue;
+			}
+			$selected[ $id ] = true;
+			$pending = array_merge( $pending, $people[ $id ]['children'] );
+		}
+		// Partners do not bring in their ancestors or unrelated descendants.
+		foreach ( array_keys( $selected ) as $id ) {
+			foreach ( $people[ $id ]['partners'] as $partner ) {
+				if ( isset( $people[ $partner['id'] ] ) && ! isset( $excluded[ $partner['id'] ] ) ) {
+					$selected[ $partner['id'] ] = true;
+				}
+			}
+		}
+		return array_keys( $selected );
+	}
+
+	private function scope() {
+		remove_filter( 'home_url', array( __CLASS__, 'shared_url' ), 10 );
+		$people = Tree::get_people();
+		add_filter( 'home_url', array( __CLASS__, 'shared_url' ), 10, 2 );
+		self::$ids = array_fill_keys( self::select_people( $people, self::$share['roots'], self::$share['generations'], self::$share['excluded'] ), true );
+		// Include published related pages below selected people, at every depth.
+		$pages = Person::get_all();
+		foreach ( $pages as $page ) {
+			if ( Reunion::is_reunion( $page ) && array_intersect( Reunion::data( $page->ID )['attendees'], array_keys( self::$ids ) ) ) {
+				self::$ids[ $page->ID ] = true;
+			}
+		}
+		do {
+			$changed = false;
+			foreach ( $pages as $page ) {
+				if ( ! isset( self::$ids[ $page->ID ] ) && isset( self::$ids[ $page->post_parent ] ) ) {
+					self::$ids[ $page->ID ] = true;
+					$changed = true;
+				}
+			}
+		} while ( $changed );
+		add_action( 'pre_get_posts', array( __CLASS__, 'scope_query' ) );
+		add_filter( 'familypedia_tree_people', array( __CLASS__, 'scope_tree' ) );
+		add_filter( 'familypedia_cache_browsing_data', '__return_false' );
+	}
+
+	public static function can_read( $id = 0 ) {
+		return self::$authenticated && ( ! $id || isset( self::$ids[ $id ] ) );
+	}
+
+	public static function allows( $id ) {
+		return ! self::is_request() || ( self::$authenticated && isset( self::$ids[ $id ] ) );
+	}
+
+	public static function scope_query( $query ) {
+		if ( ! in_array( Person::POST_TYPE, (array) $query->get( 'post_type' ), true ) ) {
+			return;
+		}
+		$ids = array_keys( self::$ids );
+		if ( $query->get( 'post__in' ) ) {
+			$ids = array_intersect( $ids, $query->get( 'post__in' ) );
+		}
+		$query->set( 'post__in', $ids ? array_values( $ids ) : array( 0 ) );
+		$query->set( 'post_status', 'publish' );
+	}
+
+	public static function scope_tree( $people ) {
+		$people = array_intersect_key( $people, self::$ids );
+		$ids = array_keys( $people );
+		foreach ( $people as $id => &$person ) {
+			$person['url'] = Person::url( $id );
+			$person['parents'] = array_values( array_intersect( $person['parents'], $ids ) );
+			$person['children'] = array_values( array_intersect( $person['children'], $ids ) );
+			$person['partners'] = array_values(
+				array_filter(
+					$person['partners'],
+					static function ( $partner ) use ( $people ) {
+						return ! $partner['id'] || isset( $people[ $partner['id'] ] );
+					}
+				)
+			);
+		}
+		return $people;
+	}
+
+	/** Render only the shared dispatcher, regardless of query-string route overrides. */
+	public static function dispatch() {
+		global $wp_app_route;
+		set_query_var( 'wp_app_path', App::URL_PATH );
+		set_query_var( 'share_key', self::$key );
+		set_query_var( 'shared_path', self::$path );
+		$wp_app_route = array(
+			'app_path' => App::URL_PATH,
+			'template' => 'shared.php',
+		); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Provide the same template context as WpApp's router.
+		self::render();
+		exit;
+	}
+
+	public static function render() {
+		if ( ! self::is_request() ) {
+			status_header( 404 );
+			return;
+		}
+		if ( ! self::$authenticated ) {
+			require dirname( __DIR__ ) . '/templates/share-password.php';
+			return;
+		}
+		$path = trim( wp_app_get_route_var( 'shared_path', '' ), '/' );
+		$routes = array(
+			''                 => 'interactive-tree',
+			'all'              => 'all',
+			'tree'             => 'tree',
+			'interactive-tree' => 'interactive-tree',
+			'contacts'         => 'contacts',
+			'reunions'         => 'reunions',
+		);
+		if ( Calendar::is_calendar_enabled() ) {
+			$routes['calendar'] = 'calendar';
+		}
+		if ( Calendar::is_birthdays_enabled() ) {
+			$routes['birthdays'] = 'birthdays';
+		}
+		set_query_var( 'person', '' );
+		set_query_var( 'related', '' );
+		if ( isset( $routes[ $path ] ) ) {
+			$template = $routes[ $path ];
+			if ( '' === $path || 'interactive-tree' === $path || 'tree' === $path ) {
+				$root = self::$share['roots'][0];
+				if ( self::allows( $root ) ) {
+					set_query_var( 'person', Person::path( $root ) );
+				}
+			}
+		} elseif ( preg_match( '#^(interactive-tree|tree)/(.+)$#', $path, $match ) ) {
+			$template = $match[1];
+			set_query_var( 'person', $match[2] );
+			if ( ! App::routed_person() ) {
+				$template = '404';
+			}
+		} elseif ( preg_match( '#^calendar/([0-9]{1,2})$#', $path, $match ) && isset( $routes['calendar'] ) ) {
+			$template = 'calendar';
+			set_query_var( 'calendar_month', $match[1] );
+		} else {
+			set_query_var( 'person', $path );
+			$template = App::routed_person() ? 'person' : '404';
+		}
+		global $wp_app_route;
+		$wp_app_route['template'] = $template . '.php';
+		require dirname( __DIR__ ) . '/templates/' . $template . '.php';
+	}
+
+	public function save() {
+		if ( empty( $_POST['familypedia_manage_share'] ) ) {
+			return;
+		}
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_die( esc_html__( 'You do not have permission to manage sharing.', 'family-wiki' ), '', array( 'response' => 403 ) );
+		}
+		check_admin_referer( 'familypedia_manage_share' );
+		$shares = self::shares();
+		$key = isset( $_POST['share_key'] ) ? sanitize_key( wp_unslash( $_POST['share_key'] ) ) : '';
+		if ( isset( $_POST['delete_share'] ) ) {
+			unset( $shares[ $key ] );
+		} else {
+			$people = Tree::get_people();
+			$roots = isset( $_POST['roots'] ) ? array_values( array_intersect( array_map( 'absint', (array) $_POST['roots'] ), array_keys( $people ) ) ) : array();
+			$excluded = isset( $_POST['excluded'] ) ? array_values( array_intersect( array_map( 'absint', (array) $_POST['excluded'] ), array_keys( $people ) ) ) : array();
+			$password = isset( $_POST['share_password'] ) && is_string( $_POST['share_password'] ) ? wp_unslash( $_POST['share_password'] ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Preserve the password exactly before hashing.
+			if ( ! $roots || ( ! isset( $shares[ $key ] ) && '' === $password ) ) {
+				wp_die( esc_html__( 'Choose at least one starting person and a password.', 'family-wiki' ) );
+			}
+			$key = isset( $shares[ $key ] ) ? $key : strtolower( wp_generate_password( 20, false ) );
+			$shares[ $key ] = array(
+				'label'       => isset( $_POST['share_label'] ) ? sanitize_text_field( wp_unslash( $_POST['share_label'] ) ) : '',
+				'roots'       => $roots,
+				'generations' => min( 10, max( 0, isset( $_POST['generations'] ) ? (int) $_POST['generations'] : 2 ) ),
+				'excluded'    => $excluded,
+				'password'    => '' !== $password ? wp_hash_password( $password ) : $shares[ $key ]['password'],
+			);
+		}
+		update_option( self::OPTION, $shares, false );
+		wp_safe_redirect( self::management_url() );
+		exit;
+	}
+}

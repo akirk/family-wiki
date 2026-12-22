@@ -21,6 +21,7 @@ namespace {
 	function verify_app_privacy( $condition, $message ) { if ( ! $condition ) { throw new RuntimeException( $message ); } }
 	require __DIR__ . '/../src/Person.php';
 	require __DIR__ . '/../src/Front_Page.php';
+	require __DIR__ . '/../src/Shared_View.php';
 	require __DIR__ . '/../src/App.php';
 	foreach ( array( -1, 0, 1 ) as $visibility ) {
 		$GLOBALS['app_privacy_options'] = array( 'blog_public' => $visibility, 'family_wiki_app_migration' => '2.0.0' );
@@ -35,4 +36,6 @@ namespace {
 		}
 	}
 	echo "App login, capability and REST protection survive disabling site privacy.\n";
+	// Run sharing regressions through the existing privacy entry point in CI.
+	require __DIR__ . '/sharing.php';
 }

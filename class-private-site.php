@@ -97,6 +97,10 @@ class Private_Site {
 	}
 
 	public function parse_request() {
+		if ( class_exists( Shared_View::class ) && Shared_View::is_request() ) {
+			return;
+		}
+
 		if ( ! self::is_private() ) {
 			return;
 		}
