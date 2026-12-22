@@ -242,14 +242,15 @@ class Shared_View {
 
 	/** Render only the shared dispatcher, regardless of query-string route overrides. */
 	public static function dispatch() {
-		global $wp_app_route; // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- WpApp's shared template context.
+		global $wp_app_route;
 		set_query_var( 'wp_app_path', App::URL_PATH );
 		set_query_var( 'share_key', self::$key );
 		set_query_var( 'shared_path', self::$path );
+		// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound, WordPress.WP.GlobalVariablesOverride.Prohibited -- Provide WpApp's required template context.
 		$wp_app_route = array(
 			'app_path' => App::URL_PATH,
 			'template' => 'shared.php',
-		); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Provide the same template context as WpApp's router.
+		);
 		self::render();
 		exit;
 	}
@@ -301,8 +302,8 @@ class Shared_View {
 			set_query_var( 'person', $path );
 			$template = App::routed_person() ? 'person' : '404';
 		}
-		global $wp_app_route; // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- WpApp's shared template context.
-		$wp_app_route['template'] = $template . '.php';
+		global $wp_app_route;
+		$wp_app_route['template'] = $template . '.php'; // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Update WpApp's required template context.
 		require dirname( __DIR__ ) . '/templates/' . $template . '.php';
 	}
 
