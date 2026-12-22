@@ -148,7 +148,7 @@ test('person selection preserves dates and sharing submits the visible branch', 
    });
   }), true, 'The initial preview fits the selected family without cropping its cards');
   assert.deepEqual(await preview.locator('[data-tree-search] option').evaluateAll(options => options.filter(option => option.value).map(option => Number(option.value)).sort((a, b) => a - b)), [1, 2, 3, 4, 5], 'Preview search contains selected people only');
-  assert.equal(await page.locator('[data-sharing-count]').textContent(), '5 people included');
+  assert.equal(await page.locator('[data-sharing-count]').textContent(), 'People to share (5)');
   await box(3).uncheck();
   assert.deepEqual(await picked(), [1, 2, 4, 5], 'Checkboxes adjust individual people without traversing downwards');
   assert.deepEqual(await previewPeople(), [1, 2, 4, 5], 'Individual checkbox edits update the preview immediately');

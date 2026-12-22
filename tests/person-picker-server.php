@@ -73,7 +73,7 @@ if ( '/sharing' === $path || '/sharing/selection' === $path ) {
 	}
 	?>
 	<!doctype html><html><head><link rel="stylesheet" href="/app.css"><link rel="stylesheet" href="/tree.css"><link rel="stylesheet" href="/settings.css"></head><body class="familypedia">
-	<form data-sharing-selection data-selection-url="/sharing/selection" data-selection-nonce="fixture" data-selection-count="%d people included" data-selection-loading="Updating" data-selection-error="Selection failed" data-selection-required="Select at least one person to share.">
+	<form data-sharing-selection data-selection-url="/sharing/selection" data-selection-nonce="fixture" data-selection-count="People to share (%d)" data-selection-loading="Updating" data-selection-error="Selection failed" data-selection-required="Select at least one person to share.">
 		<select name="base_person" required>
 			<?php foreach ( array_keys( $GLOBALS['fixture_tree'] ) as $id ) : ?>
 				<option value="<?php echo $id; ?>" <?php selected( $id, \Family_Wiki\Shared_View::origin( array( 'roots' => array() ), 1 ) ); ?>><?php echo \Family_Wiki\Editor::label_for( $id ); ?></option>
@@ -85,7 +85,7 @@ if ( '/sharing' === $path || '/sharing/selection' === $path ) {
 			<button type="button" data-sharing-undo disabled>Undo</button>
 		</div>
 		<div data-sharing-outline><?php echo $outline( array(), 1 ); ?></div>
-		<p data-sharing-empty hidden>No matching people.</p><p data-sharing-count>0 people included</p><p data-sharing-status role="status"></p>
+		<p data-sharing-empty hidden>No matching people.</p><p data-sharing-count>People to share (0)</p><p data-sharing-status role="status"></p>
 		<section class="familypedia-sharing-preview">
 			<p data-sharing-preview-empty>Select people above to preview their tree.</p>
 			<div data-sharing-preview-tree hidden>

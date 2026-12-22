@@ -39,7 +39,7 @@ $familypedia_shares[''] = array(
 	<?php if ( $familypedia_key ) : ?>
 		<p><a href="<?php echo esc_url( home_url( '/' . App::URL_PATH . '/shared/' . $familypedia_key . '/' ) ); ?>"><?php echo esc_html( home_url( '/' . App::URL_PATH . '/shared/' . $familypedia_key . '/' ) ); ?></a></p>
 	<?php endif; ?>
-	<form method="post" action="<?php echo esc_url( Shared_View::management_url() ); ?>" data-sharing-selection data-selection-url="<?php echo esc_url( rest_url( 'familypedia/v1/sharing/selection' ) ); ?>" data-selection-nonce="<?php echo esc_attr( wp_create_nonce( 'wp_rest' ) ); ?>" data-selection-count="<?php /* translators: %d is the number of people selected for sharing. */ esc_attr_e( '%d people included', 'family-wiki' ); ?>" data-selection-loading="<?php esc_attr_e( 'Updating selection…', 'family-wiki' ); ?>" data-selection-required="<?php esc_attr_e( 'Select at least one person to share.', 'family-wiki' ); ?>" data-selection-error="<?php esc_attr_e( 'Unable to update the selection. Please try again.', 'family-wiki' ); ?>">
+	<form method="post" action="<?php echo esc_url( Shared_View::management_url() ); ?>" data-sharing-selection data-selection-url="<?php echo esc_url( rest_url( 'familypedia/v1/sharing/selection' ) ); ?>" data-selection-nonce="<?php echo esc_attr( wp_create_nonce( 'wp_rest' ) ); ?>" data-selection-count="<?php /* translators: %d is the number of people selected for sharing. */ esc_attr_e( 'People to share (%d)', 'family-wiki' ); ?>" data-selection-loading="<?php esc_attr_e( 'Updating selection…', 'family-wiki' ); ?>" data-selection-required="<?php esc_attr_e( 'Select at least one person to share.', 'family-wiki' ); ?>" data-selection-error="<?php esc_attr_e( 'Unable to update the selection. Please try again.', 'family-wiki' ); ?>">
 		<?php wp_nonce_field( 'familypedia_manage_share' ); ?>
 		<input type="hidden" name="familypedia_manage_share" value="1" />
 		<input type="hidden" name="familypedia_checked_people" value="1" />
@@ -64,7 +64,7 @@ $familypedia_shares[''] = array(
 			</select>
 		</label></p>
 		<fieldset>
-			<legend><?php esc_html_e( 'People to share', 'family-wiki' ); ?></legend>
+			<legend data-sharing-count aria-live="polite"><?php echo esc_html( sprintf( /* translators: %d is the number of people selected for sharing. */ __( 'People to share (%d)', 'family-wiki' ), count( $familypedia_selected ) ) ); ?></legend>
 			<div class="familypedia-sharing-tools" data-sharing-tools data-actions="<?php esc_attr_e( 'Selection actions', 'family-wiki' ); ?>" data-add-children="<?php esc_attr_e( 'Add all children and beyond', 'family-wiki' ); ?>" data-remove-children="<?php esc_attr_e( 'Remove all children and beyond', 'family-wiki' ); ?>" data-add-parents="<?php esc_attr_e( 'Add parents and beyond', 'family-wiki' ); ?>" data-remove-parents="<?php esc_attr_e( 'Remove parents and beyond', 'family-wiki' ); ?>" data-collapse="<?php esc_attr_e( 'Collapse branch', 'family-wiki' ); ?>" data-expand="<?php esc_attr_e( 'Expand branch', 'family-wiki' ); ?>">
 				<label><input type="checkbox" data-sharing-only <?php checked( ! empty( $familypedia_selected ) ); ?> /> <?php esc_html_e( 'Show selected people only', 'family-wiki' ); ?></label>
 				<label><?php esc_html_e( 'Filter people', 'family-wiki' ); ?> <input type="search" data-sharing-filter /></label>
@@ -73,7 +73,6 @@ $familypedia_shares[''] = array(
 			<div data-sharing-outline><?php echo Tree::render_checkboxes( 'people', $familypedia_selected, $familypedia_labels, $familypedia_origin ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped by the shared tree renderer. ?></div>
 			<p data-sharing-empty hidden><?php esc_html_e( 'No matching people.', 'family-wiki' ); ?></p>
 		</fieldset>
-		<p data-sharing-count aria-live="polite"><?php echo esc_html( sprintf( /* translators: %d is the number of people selected for sharing. */ __( '%d people included', 'family-wiki' ), count( $familypedia_selected ) ) ); ?></p>
 		<p data-sharing-status role="status" aria-live="polite"></p>
 		<section class="familypedia-sharing-preview" data-sharing-preview>
 			<h3><?php esc_html_e( 'Selected tree', 'family-wiki' ); ?></h3>
