@@ -93,6 +93,13 @@ test('existing dates lock individually, survive selection events and retries, an
   await page.waitForFunction(() => new FormData(document.querySelector('form')).get('relatives[0][name]') === '#5');
   assert.equal(await birth.isDisabled(), false);
   assert.equal(await death.isDisabled(), false);
+  await choose(4, 'Synthetic Person 4 (1940)');
+  await death.fill('2001');
+  await page.locator('button[type="submit"]').click();
+  await page.waitForFunction(() => document.querySelector('[data-family-status]').textContent === 'Saved');
+  const saved = page.locator('.familypedia-family-card').filter({ hasText: 'Synthetic Person 4' });
+  assert.equal(await saved.locator('small').textContent(), '1940–2001', 'Missing death is saved without changing the recorded birth');
+  assert.equal(await page.locator('[data-family-row]').count(), 0);
   assert.deepEqual(errors, []);
  } finally {
   if (browser) { await browser.close(); }
