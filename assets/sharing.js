@@ -98,6 +98,7 @@
 		}
 		function display() {
 			boxes().forEach(function (box) { box.checked = selected.has(box.value); });
+			if (selected.size && status.textContent === form.dataset.selectionRequired) { status.textContent = ''; }
 			count.textContent = form.dataset.selectionCount.replace('%d', selected.size);
 			undo.disabled = pending || !history.length;
 			prepare(); applyFilter(); updatePreview();
@@ -180,7 +181,15 @@
 		});
 		only.addEventListener('change', function () { closeMenus(); applyFilter(); });
 		filter.addEventListener('input', function () { closeMenus(); applyFilter(); });
-		form.addEventListener('submit', function (event) { if (pending) { event.preventDefault(); } });
+		form.addEventListener('submit', function (event) {
+			if (pending) { event.preventDefault(); return; }
+			if (event.submitter && event.submitter.formNoValidate) { return; }
+			if (!selected.size) {
+				event.preventDefault();
+				status.textContent = form.dataset.selectionRequired;
+				status.setAttribute('tabindex', '-1'); status.focus();
+			}
+		});
 		display();
 	});
 }());

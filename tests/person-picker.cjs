@@ -111,6 +111,22 @@ test('person selection preserves dates and sharing submits the visible branch', 
   assert.equal(await page.locator('[name="base_person"]').inputValue(), '1', 'Your selected person is the initial origin');
 
   assert.deepEqual(await picked(), [], 'The initial base person is not automatically shared');
+  await page.locator('form').evaluate(form => form.addEventListener('submit', event => {
+   window.sharingSubmitPrevented = event.defaultPrevented;
+   event.preventDefault();
+  }));
+  await page.locator('button[type="submit"]').click();
+  assert.equal(await page.locator('[name="share_password"]').evaluate(input => input.validity.valueMissing), true, 'A new share requires a password before submitting');
+  await page.locator('[name="share_password"]').fill('fixture-password');
+  await page.locator('button[type="submit"]').click();
+  assert.equal(await page.evaluate(() => window.sharingSubmitPrevented), true, 'An empty person selection is blocked before navigation');
+  assert.equal(await page.locator('[data-sharing-status]').textContent(), 'Select at least one person to share.');
+  await box(1).check();
+  assert.equal(await page.locator('[data-sharing-status]').textContent(), '', 'Selecting a person clears the validation message');
+  await page.locator('button[type="submit"]').click();
+  assert.equal(await page.evaluate(() => window.sharingSubmitPrevented), false, 'A password and checked person allow saving');
+  await box(1).uncheck();
+
   await page.locator('[name="base_person"]').selectOption('6'); await settled();
   assert.deepEqual(await picked(), [], 'Navigating to a new base keeps an empty selection empty');
   assert.equal(await page.locator('[data-sharing-outline] input').first().inputValue(), '6', 'The selectable tree is rooted at the chosen base');

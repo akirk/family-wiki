@@ -73,7 +73,7 @@ if ( '/sharing' === $path || '/sharing/selection' === $path ) {
 	}
 	?>
 	<!doctype html><html><head><link rel="stylesheet" href="/app.css"><link rel="stylesheet" href="/tree.css"><link rel="stylesheet" href="/settings.css"></head><body class="familypedia">
-	<form data-sharing-selection data-selection-url="/sharing/selection" data-selection-nonce="fixture" data-selection-count="%d people included" data-selection-loading="Updating" data-selection-error="Selection failed">
+	<form data-sharing-selection data-selection-url="/sharing/selection" data-selection-nonce="fixture" data-selection-count="%d people included" data-selection-loading="Updating" data-selection-error="Selection failed" data-selection-required="Select at least one person to share.">
 		<select name="base_person" required>
 			<?php foreach ( array_keys( $GLOBALS['fixture_tree'] ) as $id ) : ?>
 				<option value="<?php echo $id; ?>" <?php selected( $id, \Family_Wiki\Shared_View::origin( array( 'roots' => array() ), 1 ) ); ?>><?php echo \Family_Wiki\Editor::label_for( $id ); ?></option>
@@ -116,7 +116,7 @@ if ( '/sharing' === $path || '/sharing/selection' === $path ) {
 				</div>
 			</div>
 		</section>
-		<button type="submit">Save</button>
+		<input type="password" name="share_password" required><button type="submit">Save</button>
 	</form>
 	<script src="/lib/agentree/agentree.js"></script><script src="/related-model.js"></script><script src="/related-view.js"></script><script src="/lib/agentree/fan.js"></script><script src="/interactive-tree.js"></script><script src="/sharing.js"></script></body></html>
 	<?php

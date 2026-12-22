@@ -226,3 +226,16 @@
 
 .familypedia-sharing-preview { margin-block: 1.5rem; }
 .familypedia-sharing-preview .familypedia-explorer__viewport { height: 28rem; }
+
+.familypedia-sharing-details {
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+	max-width: 62rem;
+	margin-bottom: 1.25rem;
+}
+
+.familypedia-sharing-details input {
+	box-sizing: border-box;
+	display: block;
+	width: 100%;
+	margin-top: 0.25rem;
+}

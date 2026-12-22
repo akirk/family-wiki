@@ -39,12 +39,22 @@ $familypedia_shares[''] = array(
 	<?php if ( $familypedia_key ) : ?>
 		<p><a href="<?php echo esc_url( home_url( '/' . App::URL_PATH . '/shared/' . $familypedia_key . '/' ) ); ?>"><?php echo esc_html( home_url( '/' . App::URL_PATH . '/shared/' . $familypedia_key . '/' ) ); ?></a></p>
 	<?php endif; ?>
-	<form method="post" action="<?php echo esc_url( Shared_View::management_url() ); ?>" data-sharing-selection data-selection-url="<?php echo esc_url( rest_url( 'familypedia/v1/sharing/selection' ) ); ?>" data-selection-nonce="<?php echo esc_attr( wp_create_nonce( 'wp_rest' ) ); ?>" data-selection-count="<?php /* translators: %d is the number of people selected for sharing. */ esc_attr_e( '%d people included', 'family-wiki' ); ?>" data-selection-loading="<?php esc_attr_e( 'Updating selection…', 'family-wiki' ); ?>" data-selection-error="<?php esc_attr_e( 'Unable to update the selection. Please try again.', 'family-wiki' ); ?>">
+	<form method="post" action="<?php echo esc_url( Shared_View::management_url() ); ?>" data-sharing-selection data-selection-url="<?php echo esc_url( rest_url( 'familypedia/v1/sharing/selection' ) ); ?>" data-selection-nonce="<?php echo esc_attr( wp_create_nonce( 'wp_rest' ) ); ?>" data-selection-count="<?php /* translators: %d is the number of people selected for sharing. */ esc_attr_e( '%d people included', 'family-wiki' ); ?>" data-selection-loading="<?php esc_attr_e( 'Updating selection…', 'family-wiki' ); ?>" data-selection-required="<?php esc_attr_e( 'Select at least one person to share.', 'family-wiki' ); ?>" data-selection-error="<?php esc_attr_e( 'Unable to update the selection. Please try again.', 'family-wiki' ); ?>">
 		<?php wp_nonce_field( 'familypedia_manage_share' ); ?>
 		<input type="hidden" name="familypedia_manage_share" value="1" />
 		<input type="hidden" name="familypedia_checked_people" value="1" />
 		<input type="hidden" name="share_key" value="<?php echo esc_attr( $familypedia_key ); ?>" />
-		<p><label><?php esc_html_e( 'Name', 'family-wiki' ); ?> <input type="text" name="share_label" value="<?php echo esc_attr( $familypedia_share['label'] ); ?>" required /></label></p>
+		<div class="familypedia-settings__fields familypedia-sharing-details">
+			<div class="familypedia-settings__field">
+				<label><?php esc_html_e( 'Name', 'family-wiki' ); ?> <input type="text" name="share_label" value="<?php echo esc_attr( $familypedia_share['label'] ); ?>" required /></label>
+			</div>
+			<div class="familypedia-settings__field">
+				<label><?php esc_html_e( 'Password', 'family-wiki' ); ?> <input type="password" name="share_password" autocomplete="new-password" <?php echo $familypedia_key ? '' : 'required'; ?> /></label>
+				<?php if ( $familypedia_key ) : ?>
+					<p class="familypedia-settings__help"><?php esc_html_e( 'Leave blank to keep the current password.', 'family-wiki' ); ?></p>
+				<?php endif; ?>
+			</div>
+		</div>
 		<p><label><?php esc_html_e( 'Base person', 'family-wiki' ); ?>
 			<select name="base_person" required>
 				<option value=""><?php esc_html_e( 'Choose a person', 'family-wiki' ); ?></option>
@@ -74,7 +84,6 @@ $familypedia_shares[''] = array(
 			</div>
 		</section>
 		<noscript><p><?php esc_html_e( 'Check each person individually. Automatic branch selection requires JavaScript.', 'family-wiki' ); ?></p></noscript>
-		<p><label><?php esc_html_e( 'Password (leave blank to keep the current password)', 'family-wiki' ); ?> <input type="password" name="share_password" autocomplete="new-password" /></label></p>
 		<p><button class="familypedia-button familypedia-button--primary" type="submit"><?php esc_html_e( 'Save shared view', 'family-wiki' ); ?></button>
 		<?php if ( $familypedia_key ) : ?>
 			<button class="familypedia-button" name="delete_share" value="1" type="submit" formnovalidate><?php esc_html_e( 'Revoke shared view', 'family-wiki' ); ?></button>
