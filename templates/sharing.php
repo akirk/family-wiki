@@ -28,12 +28,11 @@ $familypedia_shares[''] = array(
 );
 ?>
 <h1><?php esc_html_e( 'Sharing', 'family-wiki' ); ?></h1>
-<p><?php esc_html_e( 'Choose a base person, then their maternal or paternal tree. Their ancestors and adjacent family branches will be selected, with the base person as the origin.', 'family-wiki' ); ?></p>
+<p><?php esc_html_e( 'Choose a base person to position the tree, then check the people you want to share.', 'family-wiki' ); ?></p>
 <?php foreach ( $familypedia_shares as $familypedia_key => $familypedia_share ) : ?>
 	<?php
 	$familypedia_selected = Shared_View::selected_people( $familypedia_people, $familypedia_share );
 	$familypedia_origin = Shared_View::origin( $familypedia_share, $familypedia_me );
-	$familypedia_side = $familypedia_share['side'] ?? '';
 	?>
 <section class="familypedia-settings__section">
 	<h2><?php echo esc_html( $familypedia_key ? $familypedia_share['label'] : __( 'New shared view', 'family-wiki' ) ); ?></h2>
@@ -44,7 +43,6 @@ $familypedia_shares[''] = array(
 		<?php wp_nonce_field( 'familypedia_manage_share' ); ?>
 		<input type="hidden" name="familypedia_manage_share" value="1" />
 		<input type="hidden" name="familypedia_checked_people" value="1" />
-		<input type="hidden" name="family_side" value="<?php echo esc_attr( $familypedia_side ); ?>" />
 		<input type="hidden" name="share_key" value="<?php echo esc_attr( $familypedia_key ); ?>" />
 		<p><label><?php esc_html_e( 'Name', 'family-wiki' ); ?> <input name="share_label" value="<?php echo esc_attr( $familypedia_share['label'] ); ?>" required /></label></p>
 		<p><label><?php esc_html_e( 'Base person', 'family-wiki' ); ?>
@@ -55,13 +53,8 @@ $familypedia_shares[''] = array(
 				<?php endforeach; ?>
 			</select>
 		</label></p>
-		<p role="group" aria-label="<?php esc_attr_e( 'Family side', 'family-wiki' ); ?>">
-			<button class="familypedia-button" type="button" data-sharing-side="maternal" aria-pressed="<?php echo 'maternal' === $familypedia_side ? 'true' : 'false'; ?>"><?php esc_html_e( 'Maternal tree', 'family-wiki' ); ?></button>
-			<button class="familypedia-button" type="button" data-sharing-side="paternal" aria-pressed="<?php echo 'paternal' === $familypedia_side ? 'true' : 'false'; ?>"><?php esc_html_e( 'Paternal tree', 'family-wiki' ); ?></button>
-		</p>
 		<fieldset>
 			<legend><?php esc_html_e( 'People to share', 'family-wiki' ); ?></legend>
-			<p><?php esc_html_e( 'Checked people are shared. You can adjust individual people after choosing a side.', 'family-wiki' ); ?></p>
 			<div class="familypedia-sharing-tools" data-sharing-tools data-actions="<?php esc_attr_e( 'Selection actions', 'family-wiki' ); ?>" data-parents="<?php esc_attr_e( 'Toggle parent tree', 'family-wiki' ); ?>" data-children="<?php esc_attr_e( 'Toggle child tree', 'family-wiki' ); ?>" data-collapse="<?php esc_attr_e( 'Collapse branch', 'family-wiki' ); ?>" data-expand="<?php esc_attr_e( 'Expand branch', 'family-wiki' ); ?>">
 				<label><input type="checkbox" data-sharing-only <?php checked( ! empty( $familypedia_selected ) ); ?> /> <?php esc_html_e( 'Show selected people only', 'family-wiki' ); ?></label>
 				<label><?php esc_html_e( 'Filter people', 'family-wiki' ); ?> <input type="search" data-sharing-filter /></label>

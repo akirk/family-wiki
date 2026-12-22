@@ -1,11 +1,9 @@
-/* Select sides or individual branches; filters and collapse never change sharing. */
+/* The base positions the tree; only checkboxes and branch actions change sharing. */
 (function () {
 	'use strict';
 	document.querySelectorAll('[data-sharing-selection]').forEach(function (form, formIndex) {
 		var base = form.querySelector('[name="base_person"]');
-		var side = form.querySelector('[name="family_side"]');
 		var outline = form.querySelector('[data-sharing-outline]');
-		var buttons = Array.from(form.querySelectorAll('[data-sharing-side]'));
 		var tools = form.querySelector('[data-sharing-tools]');
 		var only = form.querySelector('[data-sharing-only]');
 		var filter = form.querySelector('[data-sharing-filter]');
@@ -34,10 +32,10 @@
 		function boxes() { return Array.from(outline.querySelectorAll('input[name="people[]"]')); }
 		var selected = new Set(boxes().filter(function (box) { return box.checked; }).map(function (box) { return box.value; }));
 		function snapshot(structure) {
-			return { selected: Array.from(selected), base: committedBase, side: side.value, outline: structure ? outline.innerHTML : null };
+			return { selected: Array.from(selected), base: committedBase, outline: structure ? outline.innerHTML : null };
 		}
 		function remember(previous) {
-			if (previous.base === committedBase && previous.side === side.value && previous.selected.length === selected.size && previous.selected.every(function (id) { return selected.has(id); })) { return; }
+			if (previous.base === committedBase && previous.selected.length === selected.size && previous.selected.every(function (id) { return selected.has(id); })) { return; }
 			history.push(previous);
 			if (history.length > 20) { history.shift(); }
 		}
@@ -101,10 +99,6 @@
 		function display() {
 			boxes().forEach(function (box) { box.checked = selected.has(box.value); });
 			count.textContent = form.dataset.selectionCount.replace('%d', selected.size);
-			buttons.forEach(function (button) {
-				var active = button.dataset.sharingSide === side.value;
-				button.setAttribute('aria-pressed', String(active)); button.classList.toggle('familypedia-button--primary', active);
-			});
 			undo.disabled = pending || !history.length;
 			prepare(); applyFilter(); updatePreview();
 		}
@@ -131,21 +125,17 @@
 			}
 		}
 		function closeMenus() { outline.querySelectorAll('[data-sharing-menu][open]').forEach(function (menu) { menu.open = false; }); }
-		function chooseSide(value) {
+		function changeBase() {
 			closeMenus();
 			if (!base.value) { base.reportValidity(); return; }
-			request({ base_person: Number(base.value), side: value }, function (result) {
+			request({ base_person: Number(base.value), people: Array.from(selected) }, function (result) {
 				if (!result || !Array.isArray(result.people) || typeof result.outline !== 'string' || result.origin !== Number(base.value)) { throw new Error(form.dataset.selectionError); }
 				outline.innerHTML = result.outline;
-				selected = new Set(result.people.map(String)); committedBase = base.value; side.value = value;
-				collapsed.clear(); only.checked = true; filter.value = '';
+				selected = new Set(result.people.map(String)); committedBase = base.value;
+				collapsed.clear(); only.checked = false; filter.value = '';
 			}, snapshot(true));
 		}
-		buttons.forEach(function (button) { button.addEventListener('click', function () { chooseSide(button.dataset.sharingSide); }); });
-		base.addEventListener('change', function () {
-			if (side.value) { chooseSide(side.value); }
-			else { var previous = snapshot(false); committedBase = base.value; if (base.value) { selected.add(base.value); } remember(previous); display(); }
-		});
+		base.addEventListener('change', changeBase);
 		outline.addEventListener('change', function (event) {
 			if (event.target.name !== 'people[]' || pending) { return; }
 			var previous = snapshot(false);
@@ -177,7 +167,7 @@
 		undo.addEventListener('click', function () {
 			if (pending || !history.length) { return; }
 			var previous = history.pop();
-			selected = new Set(previous.selected); base.value = previous.base; committedBase = previous.base; side.value = previous.side;
+			selected = new Set(previous.selected); base.value = previous.base; committedBase = previous.base;
 			if (previous.outline !== null) { outline.innerHTML = previous.outline; }
 			status.textContent = ''; display();
 		});

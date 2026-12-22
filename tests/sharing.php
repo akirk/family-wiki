@@ -47,6 +47,11 @@ if ( 7 !== Shared_View::origin( array( 'roots' => array() ), 7 ) || 1 !== Shared
 check_shared_selection( Shared_View::selection_branch( $people, 1, 'parents' ), array( 1, 3, 4, 11 ), 'Parent selection follows ancestors without adding descendants or partners' );
 check_shared_selection( Shared_View::selection_branch( $people, 3, 'children' ), array( 1, 3, 5, 6, 10 ), 'Child selection follows every descendant branch' );
 check_shared_selection( Shared_View::selection_branch( $people, 1, 'single' ), array( 1 ), 'Single selection affects only that person' );
+$navigation_share = array( 'base_person' => 1, 'people' => array( 3, 4 ), 'roots' => array( 3 ) );
+check_shared_selection( Shared_View::selected_people( $people, $navigation_share ), array( 3, 4 ), 'An unchecked base remains outside the shared scope' );
+if ( 1 !== Shared_View::origin( $navigation_share ) || 3 !== Shared_View::shared_origin( $people, $navigation_share ) ) {
+	throw new RuntimeException( 'The selector can use an unshared base while the shared view starts from a selected person.' );
+}
 $people[10]['children'] = array( 1 );
 check_shared_selection( Shared_View::select_people( $people, array( 1 ), 0 ), array( 1, 2, 10 ), 'Cyclic genealogy terminates and does not duplicate people' );
 if ( array( 'do_not_allow' ) !== Shared_View::read_only_caps( array( 'edit_pages' ) ) ) {

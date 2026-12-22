@@ -158,18 +158,16 @@ Add a **Contact** block to a person’s page for addresses, phone numbers, email
 
 Administrators can open **Sharing** in the Familypedia menu to create a
 password-protected, read-only view without WordPress accounts. Choose a base
-person, then their maternal or paternal tree. Your own person page is the default
-base when you have selected “This is me.” The chosen parent's ancestors and their
-descendant branches are included, along with partners and the base person.
-Partners do not bring in their unrelated ancestors.
-
-The preview starts from the base person and shows everyone included with
-checkboxes. Each person has a compact actions menu to toggle their ancestors or descendants,
+person to position the selectable tree. Your own person page is the default base
+when you have selected “This is me.” Changing the base never changes which people
+are shared.
+The selectable tree starts from the base person, and checkboxes show who is shared.
+Each person has a compact actions menu to toggle their ancestors or descendants,
 and Undo restores previous selection changes. Filter by name, show only selected
 people, or collapse branches without changing who is shared. Adjust individual
-people before saving, including the base person used as the shared tree’s origin.
-A live interactive tree below the selector previews the checked people from the
-chosen origin. Saving stores exactly the checked people.
+people before saving. The base person can remain unchecked.
+A live interactive tree below the selector previews the checked people. Saving
+stores exactly the checked people.
 
 Save the view, then send its link and password to relatives. Open the link in an
 incognito window to try it. Visitors can browse the existing tree, profiles,

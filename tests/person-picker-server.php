@@ -62,8 +62,8 @@ if ( '/sharing' === $path || '/sharing/selection' === $path ) {
 			exit;
 		}
 		$origin = (int) $request['base_person'];
-		$ids = \Family_Wiki\Shared_View::side_people( $GLOBALS['fixture_tree'], $origin, $request['side'] );
-		if ( isset( $_GET['fail'] ) || ! $ids ) {
+		$ids = \Family_Wiki\Shared_View::selected_people( $GLOBALS['fixture_tree'], array( 'people' => $request['people'] ) );
+		if ( isset( $_GET['fail'] ) || ! isset( $GLOBALS['fixture_tree'][ $origin ] ) ) {
 			http_response_code( 400 );
 			echo json_encode( array( 'message' => 'Selection failed' ) );
 		} else {
@@ -79,9 +79,6 @@ if ( '/sharing' === $path || '/sharing/selection' === $path ) {
 				<option value="<?php echo $id; ?>" <?php selected( $id, \Family_Wiki\Shared_View::origin( array( 'roots' => array() ), 1 ) ); ?>><?php echo \Family_Wiki\Editor::label_for( $id ); ?></option>
 			<?php endforeach; ?>
 		</select>
-		<input type="hidden" name="family_side" value="">
-		<button type="button" data-sharing-side="maternal">Maternal</button>
-		<button type="button" data-sharing-side="paternal">Paternal</button>
 		<div class="familypedia-sharing-tools" data-sharing-tools data-actions="Selection actions" data-parents="Toggle parent tree" data-children="Toggle child tree" data-collapse="Collapse branch" data-expand="Expand branch">
 			<input type="checkbox" data-sharing-only>
 			<input type="search" data-sharing-filter>

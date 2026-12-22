@@ -181,6 +181,13 @@ class Shared_View {
 		return (int) ( $share['base_person'] ?? ( $share['roots'][0] ?? $my_person ) );
 	}
 
+	/** An unshared base person positions the editor without becoming shared. */
+	public static function shared_origin( $people, $share ) {
+		$selected = self::selected_people( $people, $share );
+		$origin = self::origin( $share );
+		return in_array( $origin, $selected, true ) ? $origin : (int) ( $selected[0] ?? 0 );
+	}
+
 	/** Select a parent's ancestors and adjacent descendant branches, with the origin. */
 	public static function family_side( $people, $origin, $parent_id ) {
 		if ( ! isset( $people[ $origin ], $people[ $parent_id ] ) || ! in_array( $parent_id, $people[ $origin ]['parents'], true ) ) {
@@ -248,10 +255,18 @@ class Shared_View {
 		}
 		if ( isset( $request['base_person'] ) ) {
 			$origin = absint( $request['base_person'] );
-			$side = sanitize_key( $request['side'] ?? '' );
-			$ids = self::side_people( Tree::get_people(), $origin, $side );
-			if ( ! $ids ) {
-				return new \WP_Error( 'missing_family_side', __( 'Choose a base person with a recorded parent on that side.', 'family-wiki' ), array( 'status' => 400 ) );
+			$people = Tree::get_people();
+			if ( ! isset( $people[ $origin ] ) ) {
+				return new \WP_Error( 'invalid_base_person', __( 'Choose a base person from this tree.', 'family-wiki' ), array( 'status' => 400 ) );
+			}
+			if ( isset( $request['people'] ) ) {
+				$ids = self::selected_people( $people, array( 'people' => (array) $request['people'] ) );
+			} else {
+				// Retain the earlier side-selection API for already-open editor pages.
+				$ids = self::side_people( $people, $origin, sanitize_key( $request['side'] ?? '' ) );
+				if ( ! $ids ) {
+					return new \WP_Error( 'missing_family_side', __( 'Choose a base person with a recorded parent on that side.', 'family-wiki' ), array( 'status' => 400 ) );
+				}
 			}
 			return array(
 				'people'  => $ids,
@@ -376,7 +391,7 @@ class Shared_View {
 		if ( isset( $routes[ $path ] ) ) {
 			$template = $routes[ $path ];
 			if ( '' === $path || 'interactive-tree' === $path || 'tree' === $path ) {
-				$root = self::origin( self::$share );
+				$root = self::shared_origin( Tree::get_people(), self::$share );
 				if ( self::allows( $root ) ) {
 					set_query_var( 'person', Person::path( $root ) );
 				}
@@ -425,10 +440,9 @@ class Shared_View {
 			}
 			$origin = isset( $_POST['base_person'] ) ? absint( $_POST['base_person'] ) : 0;
 			if ( $origin ) {
-				if ( ! isset( $people[ $origin ] ) || ( null !== $selected && ! in_array( $origin, $selected, true ) ) ) {
-					wp_die( esc_html__( 'Keep the base person included, or choose another base person.', 'family-wiki' ) );
+				if ( ! isset( $people[ $origin ] ) ) {
+					wp_die( esc_html__( 'Choose a base person from this tree.', 'family-wiki' ) );
 				}
-				$roots = array( $origin );
 			}
 			$password = isset( $_POST['share_password'] ) && is_string( $_POST['share_password'] ) ? wp_unslash( $_POST['share_password'] ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Preserve the password exactly before hashing.
 			if ( ! $roots || ( ! isset( $shares[ $key ] ) && '' === $password ) ) {
@@ -447,8 +461,10 @@ class Shared_View {
 			}
 			if ( $origin ) {
 				$shares[ $key ]['base_person'] = $origin;
-				$side = isset( $_POST['family_side'] ) ? sanitize_key( wp_unslash( $_POST['family_side'] ) ) : '';
-				$shares[ $key ]['side'] = in_array( $side, array( 'maternal', 'paternal' ), true ) ? $side : '';
+				if ( isset( $_POST['family_side'] ) ) {
+					$side = sanitize_key( wp_unslash( $_POST['family_side'] ) );
+					$shares[ $key ]['side'] = in_array( $side, array( 'maternal', 'paternal' ), true ) ? $side : '';
+				}
 			}
 		}
 		update_option( self::OPTION, $shares, false );
