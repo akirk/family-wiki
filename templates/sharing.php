@@ -13,6 +13,7 @@ if ( ! current_user_can( 'manage_options' ) ) {
 	wp_die( esc_html__( 'You do not have permission to manage sharing.', 'family-wiki' ), '', array( 'response' => 403 ) );
 }
 $familypedia_page_title = __( 'Sharing', 'family-wiki' );
+wp_app_enqueue_style( 'familypedia-settings', Assets::url( 'settings.css' ), array(), Assets::version( 'settings.css' ), App::URL_PATH );
 require __DIR__ . '/partials/header.php';
 $familypedia_shares = Shared_View::shares();
 $familypedia_people = Tree::get_people();
@@ -38,20 +39,15 @@ $familypedia_shares[''] = array(
 		<input type="hidden" name="familypedia_manage_share" value="1" />
 		<input type="hidden" name="share_key" value="<?php echo esc_attr( $familypedia_key ); ?>" />
 		<p><label><?php esc_html_e( 'Name', 'family-wiki' ); ?> <input name="share_label" value="<?php echo esc_attr( $familypedia_share['label'] ); ?>" required /></label></p>
-		<p><label><?php esc_html_e( 'Starting people (choose a person or couple)', 'family-wiki' ); ?><br />
-		<select name="roots[]" multiple size="8">
-			<?php foreach ( $familypedia_labels as $familypedia_id => $familypedia_label ) : ?>
-				<option value="<?php echo esc_attr( $familypedia_id ); ?>" <?php selected( in_array( $familypedia_id, $familypedia_share['roots'], true ) ); ?>><?php echo esc_html( $familypedia_label ); ?></option>
-			<?php endforeach; ?>
-		</select></label></p>
+		<fieldset>
+			<legend><?php esc_html_e( 'Starting people (choose a person or couple)', 'family-wiki' ); ?></legend>
+			<?php echo Tree::render_checkboxes( 'roots', $familypedia_share['roots'], $familypedia_labels ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped by the shared tree renderer. ?>
+		</fieldset>
 		<p><label><?php esc_html_e( 'Generations upward', 'family-wiki' ); ?> <input type="number" name="generations" min="0" max="10" value="<?php echo esc_attr( $familypedia_share['generations'] ); ?>" /></label></p>
 		<details><summary><?php esc_html_e( 'Exclude branches', 'family-wiki' ); ?></summary>
 		<p><?php esc_html_e( 'Excluded people stop traversal through that branch. Descendants connected through another included branch can still appear.', 'family-wiki' ); ?></p>
-		<select name="excluded[]" multiple size="8" aria-label="<?php esc_attr_e( 'Excluded people', 'family-wiki' ); ?>">
-			<?php foreach ( $familypedia_labels as $familypedia_id => $familypedia_label ) : ?>
-				<option value="<?php echo esc_attr( $familypedia_id ); ?>" <?php selected( in_array( $familypedia_id, $familypedia_share['excluded'], true ) ); ?>><?php echo esc_html( $familypedia_label ); ?></option>
-			<?php endforeach; ?>
-		</select></details>
+		<?php echo Tree::render_checkboxes( 'excluded', $familypedia_share['excluded'], $familypedia_labels ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped by the shared tree renderer. ?>
+		</details>
 		<p><label><?php esc_html_e( 'Password (leave blank to keep the current password)', 'family-wiki' ); ?> <input type="password" name="share_password" autocomplete="new-password" /></label></p>
 		<p><button class="familypedia-button familypedia-button--primary" type="submit"><?php esc_html_e( 'Save shared view', 'family-wiki' ); ?></button>
 		<?php if ( $familypedia_key ) : ?>

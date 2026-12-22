@@ -222,6 +222,49 @@ class Tree {
 	}
 
 	/**
+	 * The same family outline, with one checkbox per person for selection forms.
+	 *
+	 * @param string $name     Submitted field name, without array brackets.
+	 * @param array  $selected Selected person IDs.
+	 * @param array  $labels   Person IDs mapped to Editor::label_for() labels.
+	 * @return string Escaped checkbox outline.
+	 */
+	public static function render_checkboxes( $name, $selected, $labels ) {
+		$people = self::get_people();
+		$seen   = array();
+		$options = array(
+			'person_control' => static function ( $id ) use ( $name, $selected, $labels, &$seen ) {
+				$label = esc_html( $labels[ $id ] ?? Editor::label_for( $id ) );
+				if ( isset( $seen[ $id ] ) ) {
+					return $label;
+				}
+				$seen[ $id ] = true;
+				return '<label><input type="checkbox" name="' . esc_attr( $name ) . '[]" value="' . esc_attr( $id ) . '"'
+					. ( in_array( (int) $id, $selected, true ) ? ' checked' : '' ) . ' /> ' . $label . '</label>';
+			},
+		);
+		// Start from the oldest known ancestors, then cover disconnected people
+		// and cycles. Partners share a line, as they do in the tree block.
+		$roots = array_keys(
+			array_filter(
+				$people,
+				static function ( $person ) {
+					return empty( $person['parents'] );
+				}
+			)
+		);
+		self::reset_expanded();
+		$out = '';
+		foreach ( array_merge( $roots, array_keys( $people ) ) as $id ) {
+			if ( ! isset( $seen[ $id ] ) ) {
+				$out .= self::render_list( $id, $options );
+			}
+		}
+		self::reset_expanded();
+		return '<div class="familypedia-tree familypedia-tree--checkboxes">' . $out . '</div>';
+	}
+
+	/**
 	 * Forget which people were already drawn, so a second tree in the same
 	 * request starts fresh.
 	 */
@@ -354,6 +397,10 @@ class Tree {
 	}
 
 	private static function person_link( $id, $options ) {
+		if ( isset( $options['person_control'] ) && is_callable( $options['person_control'] ) ) {
+			return call_user_func( $options['person_control'], $id );
+		}
+
 		$people = self::get_people();
 		$person = $people[ $id ];
 		$stub   = (bool) Person::field( 'is_stub', $id );
@@ -363,7 +410,7 @@ class Tree {
 		if ( ! $stub ) {
 			$class = ' class="familypedia-link--complete"';
 		}
-		$label  = '<a' . $class . ' href="' . esc_url( $url ) . '">' . esc_html( $person['title'] ) . '</a>';
+		$label = '<a' . $class . ' href="' . esc_url( $url ) . '">' . esc_html( $person['title'] ) . '</a>';
 
 		if ( $options['show_dates'] ) {
 			$years = self::year_range( $person );
