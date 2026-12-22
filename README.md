@@ -7,7 +7,7 @@
 - Tested up to: 7.2
 - License: GPL-2.0-or-later
 - License URI: https://www.gnu.org/licenses/gpl-2.0.html
-- Stable tag: 2.2.0
+- Stable tag: 2.2.1
 
 A private family wiki on your WordPress: preserve stories, photos and interviews, explore your family tree, and build your history together.
 
@@ -99,6 +99,9 @@ For a visual check of apostrophes in the interactive tree, select Louise d'Orlé
    ![Mobile biography with expanded facts](.wordpress-org/screenshot-7.png)
 
 ## Changelog
+
+### 2.2.1
+- Improve relative selection with faster autocomplete, clearer labels, and birth-date filtering.
 
 ### 2.2.0
 - Add free-form Contact blocks and a searchable family contact directory.
