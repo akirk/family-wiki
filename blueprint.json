@@ -15,13 +15,37 @@
       "pluginData": {
         "resource": "git:directory",
         "url": "https://github.com/akirk/family-wiki",
-        "ref": "dist/main",
+        "ref": "main",
         "refType": "branch"
       },
       "options": {
-        "activate": true,
+        "activate": false,
         "targetFolderName": "family-wiki"
       }
+    },
+    {
+      "step": "writeFiles",
+      "writeToPath": "/wordpress/wp-content/plugins/family-wiki/vendor/akirk/wp-app",
+      "filesTree": {
+        "resource": "git:directory",
+        "url": "https://github.com/akirk/wp-app",
+        "ref": "main",
+        "refType": "branch",
+        "path": "/"
+      }
+    },
+    {
+      "step": "mkdir",
+      "path": "/wordpress/wp-content/plugins/family-wiki/vendor"
+    },
+    {
+      "step": "writeFile",
+      "path": "/wordpress/wp-content/plugins/family-wiki/vendor/autoload.php",
+      "data": "<?php\n$package = __DIR__ . '/akirk/wp-app';\n$manifest = json_decode( file_get_contents( $package . '/composer.json' ), true, 512, JSON_THROW_ON_ERROR );\nforeach ( $manifest['autoload']['files'] as $file ) {\n\trequire_once $package . '/' . $file;\n}\n"
+    },
+    {
+      "step": "activatePlugin",
+      "pluginPath": "family-wiki/family-wiki.php"
     }
   ],
   "landingPage": "/familypedia/",
