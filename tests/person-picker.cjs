@@ -114,7 +114,8 @@ test('person selection preserves dates and sharing submits the visible branch', 
   await box(3).uncheck();
   assert.deepEqual(await picked(), [1, 2, 4, 5], 'Checkboxes adjust individual people without traversing downwards');
   await box(1).click();
-  assert.equal(await box(1).isChecked(), true, 'The origin remains included');
+  assert.deepEqual(await picked(), [2, 4, 5], 'Single-person toggles affect only that checkbox');
+  await page.locator('[data-sharing-undo]').click();
   await page.locator('[name="base_person"]').selectOption('6'); await settled();
   assert.equal(await page.locator('[name="base_person"]').inputValue(), '1', 'A missing parent restores the previous base person');
   assert.deepEqual(await picked(), [1, 2, 4, 5], 'Failed side selection preserves manual adjustments');
@@ -127,15 +128,35 @@ test('person selection preserves dates and sharing submits the visible branch', 
   const undo = page.locator('[data-sharing-undo]');
   const only = page.locator('[data-sharing-only]');
   const filter = page.locator('[data-sharing-filter]');
+  const toggleBranch = async (id, mode) => {
+   const menu = row(id).locator('[data-sharing-menu]');
+   await menu.locator('summary').click();
+   await menu.locator(`[data-sharing-branch="${mode}"]`).click();
+   await settled();
+  };
+  assert.equal(await page.locator('[data-sharing-branch]:visible').count(), 0, 'Row actions stay inside the compact menu');
+  assert.equal(await page.locator('[data-sharing-row]:visible').evaluateAll(rows => rows.every(node => {
+   const input = node.querySelector('input[name="people[]"]'); return input && input.checked;
+  })), true, 'Selected-only never shows reference rows without checkboxes');
   for (const id of [2, 4, 5, 6]) { await box(id).uncheck(); }
   assert.deepEqual(await picked(), [1, 3]);
   await only.uncheck();
-  await row(1).locator('[data-sharing-branch="parents"]').click(); await settled();
+  await toggleBranch(1, 'parents');
   assert.deepEqual(await picked(), [1, 2, 3, 5], 'Parent-tree actions select ancestors only');
+  await toggleBranch(1, 'parents');
+  assert.deepEqual(await picked(), [3], 'A fully selected parent branch toggles off without toggling its child');
+  await undo.click();
   await undo.click();
   assert.deepEqual(await picked(), [1, 3], 'Undo restores the exact scope before parent selection');
-  await row(1).locator('[data-sharing-branch="children"]').click(); await settled();
+  await box(3).uncheck();
+  await toggleBranch(1, 'parents');
+  assert.deepEqual(await picked(), [1, 2, 5], 'Toggling parents never implicitly adds the child used as the base person');
+  await undo.click(); await undo.click();
+  await toggleBranch(1, 'children');
   assert.deepEqual(await picked(), [1, 3, 4], 'Child-tree actions select descendants only');
+  await toggleBranch(1, 'children');
+  assert.deepEqual(await picked(), [], 'A fully selected child branch toggles off');
+  await undo.click();
   await undo.click();
   assert.deepEqual(await picked(), [1, 3]);
   await row(3).locator('[data-sharing-collapse]').click();

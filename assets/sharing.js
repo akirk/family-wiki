@@ -39,13 +39,18 @@
 					collapse.dataset.sharingCollapse = row.dataset.personId;
 					collapse.setAttribute('aria-controls', list.id); row.prepend(collapse);
 				}
-				var actions = document.createElement('span'); actions.className = 'familypedia-sharing-actions';
+				var actions = document.createElement('details'); actions.className = 'familypedia-sharing-actions';
+				actions.setAttribute('data-sharing-menu', '');
+				var summary = document.createElement('summary'); summary.textContent = '⋯';
+				summary.setAttribute('aria-label', tools.dataset.actions + ': ' + row.dataset.personLabel);
+				summary.title = tools.dataset.actions; actions.appendChild(summary);
+				var menu = document.createElement('span'); menu.className = 'familypedia-sharing-menu'; actions.appendChild(menu);
 				['parents', 'children'].forEach(function (mode) {
 					var action = document.createElement('button'); action.type = 'button';
 					action.textContent = tools.dataset[mode];
 					action.setAttribute('aria-label', tools.dataset[mode] + ': ' + row.dataset.personLabel);
 					action.dataset.sharingBranch = mode; action.dataset.personId = row.dataset.personId;
-					actions.appendChild(action);
+					menu.appendChild(action);
 				});
 				row.appendChild(actions);
 			});
@@ -60,7 +65,7 @@
 					if (!row) { return; }
 					var children = childList(row);
 					var childVisible = children ? visit(children) : false;
-					var ownVisible = (!only.checked || selected.has(row.dataset.personId)) && (!query || row.dataset.personLabel.toLocaleLowerCase().includes(query));
+					var ownVisible = (!only.checked || (row.querySelector('input[name="people[]"]') && selected.has(row.dataset.personId))) && (!query || row.dataset.personLabel.toLocaleLowerCase().includes(query));
 					row.hidden = !ownVisible; item.hidden = !ownVisible && !childVisible;
 					visible = visible || !item.hidden;
 					if (children) {
@@ -111,7 +116,9 @@
 				pending = false; form.removeAttribute('aria-busy'); display();
 			}
 		}
+		function closeMenus() { outline.querySelectorAll('[data-sharing-menu][open]').forEach(function (menu) { menu.open = false; }); }
 		function chooseSide(value) {
+			closeMenus();
 			if (!base.value) { base.reportValidity(); return; }
 			request({ base_person: Number(base.value), side: value }, function (result) {
 				if (!result || !Array.isArray(result.people) || typeof result.outline !== 'string' || result.origin !== Number(base.value)) { throw new Error(form.dataset.selectionError); }
@@ -128,7 +135,7 @@
 		outline.addEventListener('change', function (event) {
 			if (event.target.name !== 'people[]' || pending) { return; }
 			var previous = snapshot(false);
-			if (event.target.checked || event.target.value === base.value) { selected.add(event.target.value); }
+			if (event.target.checked) { selected.add(event.target.value); }
 			else { selected.delete(event.target.value); }
 			remember(previous); display();
 		});
@@ -141,11 +148,16 @@
 			}
 			var action = event.target.closest('[data-sharing-branch]');
 			if (!action || pending) { return; }
+			var menu = action.closest('[data-sharing-menu]');
+			menu.open = false; menu.querySelector('summary').focus({ preventScroll: true });
 			request({ person_id: Number(action.dataset.personId), mode: action.dataset.sharingBranch }, function (ids) {
 				if (!Array.isArray(ids) || !ids.every(Number.isInteger)) { throw new Error(form.dataset.selectionError); }
 				var known = new Set(boxes().map(function (box) { return box.value; }));
-				ids.forEach(function (id) { if (known.has(String(id))) { selected.add(String(id)); collapsed.delete(String(id)); } });
-				if (base.value) { selected.add(base.value); }
+				var branch = ids.map(String).filter(function (id) { return known.has(id); });
+				var include = branch.some(function (id) { return !selected.has(id); });
+				branch.forEach(function (id) {
+					if (include) { selected.add(id); collapsed.delete(id); } else { selected.delete(id); }
+				});
 			}, snapshot(false));
 		});
 		undo.addEventListener('click', function () {
@@ -155,7 +167,15 @@
 			if (previous.outline !== null) { outline.innerHTML = previous.outline; }
 			status.textContent = ''; display();
 		});
-		only.addEventListener('change', applyFilter); filter.addEventListener('input', applyFilter);
+		document.addEventListener('click', function (event) {
+			outline.querySelectorAll('[data-sharing-menu][open]').forEach(function (menu) { if (!menu.contains(event.target)) { menu.open = false; } });
+		});
+		outline.addEventListener('keydown', function (event) {
+			var menu = outline.querySelector('[data-sharing-menu][open]');
+			if (event.key === 'Escape' && menu) { event.preventDefault(); menu.open = false; menu.querySelector('summary').focus(); }
+		});
+		only.addEventListener('change', function () { closeMenus(); applyFilter(); });
+		filter.addEventListener('input', function () { closeMenus(); applyFilter(); });
 		form.addEventListener('submit', function (event) { if (pending) { event.preventDefault(); } });
 		display();
 	});

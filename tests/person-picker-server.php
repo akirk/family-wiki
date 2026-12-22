@@ -20,7 +20,7 @@ for ( $i = 1; $i <= 30; ++$i ) {
 \Family_Wiki\Person::update( 'exact_birth_date_unknown', true, 4 );
 
 $path = parse_url( $_SERVER['REQUEST_URI'], PHP_URL_PATH );
-$assets = array( '/person-search.js', '/family-entry.js', '/sharing.js', '/tree.css', '/app.css' );
+$assets = array( '/person-search.js', '/family-entry.js', '/sharing.js', '/settings.css', '/tree.css', '/app.css' );
 if ( in_array( $path, $assets, true ) ) {
 	header( 'Content-Type: ' . ( '.css' === substr( $path, -4 ) ? 'text/css' : 'application/javascript' ) );
 	readfile( __DIR__ . '/../assets' . $path );
@@ -42,17 +42,17 @@ if ( '/sharing' === $path || '/sharing/selection' === $path ) {
 	$outline = static function ( $selected, $origin ) {
 		$seen = array();
 		$render = static function ( $id ) use ( &$render, &$seen, $selected ) {
-			if ( isset( $seen[ $id ] ) ) { return ''; }
+			if ( isset( $seen[ $id ] ) ) { return '<li><span class="familypedia-sharing-row" data-sharing-row data-person-id="' . $id . '" data-person-label="' . esc_attr( \Family_Wiki\Editor::label_for( $id ) ) . '">' . esc_html( \Family_Wiki\Editor::label_for( $id ) ) . ' (see above)</span></li>'; }
 			$seen[ $id ] = true;
 			$label = esc_attr( \Family_Wiki\Editor::label_for( $id ) );
-			$html = '<li><span data-sharing-row data-person-id="' . $id . '" data-person-label="' . $label . '"><label><input name="people[]" type="checkbox" value="' . $id . '"' . ( in_array( $id, $selected, true ) ? ' checked' : '' ) . '>' . $label . '</label></span>';
+			$html = '<li><span class="familypedia-sharing-row" data-sharing-row data-person-id="' . $id . '" data-person-label="' . $label . '"><label><input name="people[]" type="checkbox" value="' . $id . '"' . ( in_array( $id, $selected, true ) ? ' checked' : '' ) . '>' . $label . '</label></span>';
 			$children = '';
 			foreach ( $GLOBALS['fixture_tree'][ $id ]['parents'] as $parent ) { $children .= $render( $parent ); }
 			return $html . ( $children ? '<ul>' . $children . '</ul>' : '' ) . '</li>';
 		};
 		$html = '';
 		foreach ( array_unique( array_merge( array( $origin ), array_keys( $GLOBALS['fixture_tree'] ) ) ) as $id ) { $html .= $render( $id ); }
-		return '<ul class="familypedia-tree__list">' . $html . '</ul>';
+		return '<div class="familypedia-tree--checkboxes"><ul class="familypedia-tree__list">' . $html . '</ul></div>';
 	};
 	if ( '/sharing/selection' === $path ) {
 		header( 'Content-Type: application/json' );
@@ -72,7 +72,7 @@ if ( '/sharing' === $path || '/sharing/selection' === $path ) {
 		exit;
 	}
 	?>
-	<!doctype html><html><body>
+	<!doctype html><html><head><link rel="stylesheet" href="/app.css"><link rel="stylesheet" href="/tree.css"><link rel="stylesheet" href="/settings.css"></head><body class="familypedia">
 	<form data-sharing-selection data-selection-url="/sharing/selection" data-selection-nonce="fixture" data-selection-count="%d people included" data-selection-loading="Updating" data-selection-error="Selection failed">
 		<select name="base_person" required>
 			<?php foreach ( array_keys( $GLOBALS['fixture_tree'] ) as $id ) : ?>
@@ -82,7 +82,7 @@ if ( '/sharing' === $path || '/sharing/selection' === $path ) {
 		<input type="hidden" name="family_side" value="">
 		<button type="button" data-sharing-side="maternal">Maternal</button>
 		<button type="button" data-sharing-side="paternal">Paternal</button>
-		<div data-sharing-tools data-parents="Select parent tree" data-children="Select child tree" data-collapse="Collapse branch" data-expand="Expand branch">
+		<div class="familypedia-sharing-tools" data-sharing-tools data-actions="Selection actions" data-parents="Toggle parent tree" data-children="Toggle child tree" data-collapse="Collapse branch" data-expand="Expand branch">
 			<input type="checkbox" data-sharing-only>
 			<input type="search" data-sharing-filter>
 			<button type="button" data-sharing-undo disabled>Undo</button>

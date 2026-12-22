@@ -164,12 +164,12 @@ descendant branches are included, along with partners and the base person.
 Partners do not bring in their unrelated ancestors.
 
 The preview starts from the base person and shows everyone included with
-checkboxes. Each person has actions to select their ancestors or descendants,
+checkboxes. Each person has a compact actions menu to toggle their ancestors or descendants,
 and Undo restores previous selection changes. Filter by name, show only selected
 people, or collapse branches without changing who is shared. Adjust individual
-people before saving; the base person stays
-included and is the origin of the shared tree. Saving stores exactly the checked
-people.
+people before saving, including the base person used as the shared tree’s origin.
+Saving stores exactly the checked people.
+
 Save the view, then send its link and password to relatives. Open the link in an
 incognito window to try it. Visitors can browse the existing tree, profiles,
 related pages, contacts, calendar, and reunions attended by included people.
