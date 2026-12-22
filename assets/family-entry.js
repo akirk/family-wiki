@@ -4,7 +4,31 @@
 	document.querySelectorAll('[data-family-entry]').forEach(function (form) {
 		var nextKey = 0;
 		var busy = false;
+		var draftDates = new WeakMap();
 		var status = form.querySelector('[data-family-status]');
+		form.addEventListener('familypedia-person-selected', function (event) {
+			if (!event.target.matches('[data-family-field="name"]')) { return; }
+			var row = event.target.closest('[data-family-row]');
+			var dates = row && row.querySelector('[data-family-dates]');
+			if (!dates) { return; }
+			var field = dates.querySelector('input');
+			if (event.detail) {
+				if (!draftDates.has(field)) { draftDates.set(field, { value: field.value, placeholder: field.placeholder }); }
+				field.value = event.detail.dates || '';
+				field.placeholder = field.dataset.familyUnknown;
+				field.setAttribute('data-family-existing', '');
+				field.disabled = true;
+			} else {
+				var draft = draftDates.get(field);
+				if (draft) {
+					field.value = draft.value;
+					field.placeholder = draft.placeholder;
+					draftDates.delete(field);
+				}
+				field.removeAttribute('data-family-existing');
+				field.disabled = false;
+			}
+		});
 		form.addEventListener('click', function (event) {
 			var add = event.target.closest('[data-family-add]');
 			var remove = event.target.closest('[data-family-remove]');
@@ -82,7 +106,9 @@
 			} finally {
 				busy = false;
 				form.removeAttribute('aria-busy');
-				form.querySelectorAll('button, input, select').forEach(function (control) { control.disabled = false; });
+				form.querySelectorAll('button, input, select').forEach(function (control) {
+					control.disabled = control.hasAttribute('data-family-existing');
+				});
 				if (firstFailure) { firstFailure.focus(); }
 			}
 		});

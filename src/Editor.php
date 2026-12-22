@@ -38,12 +38,22 @@ class Editor {
 				},
 				'callback'            => array( $this, 'search_relatives' ),
 				'args'                => array(
-					'search'  => array(
+					'search'       => array(
 						'type'              => 'string',
 						'sanitize_callback' => 'sanitize_text_field',
 						'required'          => true,
 					),
-					'exclude' => array(
+					'relationship' => array(
+						'type'    => 'string',
+						'default' => '',
+						'enum'    => array( '', 'parent', 'child' ),
+					),
+					'birth_date'   => array(
+						'type'              => 'string',
+						'default'           => '',
+						'sanitize_callback' => array( Person::class, 'normalize_date' ),
+					),
+					'exclude'      => array(
 						'type'    => 'integer',
 						'default' => 0,
 						'minimum' => 0,
@@ -59,24 +69,51 @@ class Editor {
 		if ( 2 > strlen( $search ) || 100 < strlen( $search ) ) {
 			return array();
 		}
+		$meta_query = array(
+			array(
+				'relation' => 'OR',
+				array(
+					'key'     => '_familypedia_page',
+					'compare' => 'NOT EXISTS',
+				),
+				array(
+					'key'     => '_familypedia_page',
+					'value'   => '1',
+					'compare' => '!=',
+				),
+			),
+		);
+		$birth_date = isset( $request['birth_date'] ) ? Person::normalize_date( $request['birth_date'] ) : '';
+		$relationship = isset( $request['relationship'] ) ? $request['relationship'] : '';
+		if ( $birth_date && in_array( $relationship, array( 'parent', 'child' ), true ) ) {
+			// Apply chronology before LIMIT, so older matches cannot crowd valid
+			// children out of the first twenty results (or vice versa).
+			$meta_query[] = array(
+				'relation' => 'OR',
+				array(
+					'key'     => 'birth_date',
+					'compare' => 'NOT EXISTS',
+				),
+				array(
+					'key'     => 'birth_date',
+					'value'   => '',
+					'compare' => '=',
+				),
+				array(
+					'key'     => 'birth_date',
+					'value'   => $birth_date,
+					'compare' => 'child' === $relationship ? '>' : '<',
+					'type'    => 'DATE',
+				),
+			);
+		}
 		$people = Person::get_all(
 			array(
 				's'              => $search,
 				'search_columns' => array( 'post_title' ),
 				'posts_per_page' => 20,
 				'post__not_in'   => array( absint( $request['exclude'] ) ),
-				'meta_query'     => array(
-					'relation' => 'OR',
-					array(
-						'key'     => '_familypedia_page',
-						'compare' => 'NOT EXISTS',
-					),
-					array(
-						'key'     => '_familypedia_page',
-						'value'   => '1',
-						'compare' => '!=',
-					),
-				),
+				'meta_query'     => $meta_query,
 			)
 		);
 		$out = array();
@@ -85,10 +122,21 @@ class Editor {
 				$out[] = array(
 					'id'    => (int) $person->ID,
 					'label' => self::label_for( $person->ID ),
+					'dates' => self::relative_dates( $person->ID ),
 				);
 			}
 		}
 		return $out;
+	}
+
+	/** The birth/death field value, preserving recorded year-only precision. */
+	private static function relative_dates( $post_id ) {
+		$dates = array();
+		foreach ( array( 'birth', 'death' ) as $event ) {
+			$date = Person::normalize_date( Person::field( $event . '_date', $post_id ) );
+			$dates[ $event ] = $date && Person::field( 'exact_' . $event . '_date_unknown', $post_id ) ? substr( $date, 0, 4 ) : $date;
+		}
+		return $dates['birth'] . ( $dates['death'] ? ' – ' . $dates['death'] : '' );
 	}
 
 	/** Enqueue the shared picker; templates provide its endpoint and REST nonce. */

@@ -258,8 +258,8 @@ namespace {
 	check( Editor::resolve_person( 'Namesake' ) === 0, 'Ambiguous plain name cannot silently select a namesake' );
 	$namesakes = ( new Editor() )->search_relatives( array( 'search' => 'Namesake', 'exclude' => 0 ) );
 	check( $namesakes === array(
-		array( 'id' => $first, 'label' => 'Namesake (1900–1980) · Vienna · Parents: Pat' ),
-		array( 'id' => $second, 'label' => 'Namesake (1900–1980) · Vienna' ),
+		array( 'id' => $first, 'label' => 'Namesake (1900–1980) · Vienna · Parents: Pat', 'dates' => '1900-01-01 – 1980-01-01' ),
+		array( 'id' => $second, 'label' => 'Namesake (1900–1980) · Vienna', 'dates' => '1900-01-01 – 1980-01-01' ),
 	), 'Autocomplete uses the existing family-tree labels rather than always showing IDs' );
 
 	check( is_wp_error( Editor::add_relative( 2, 'father', 'Namesake' ) ), 'Ambiguous name cannot create a duplicate in family entry' );
@@ -274,6 +274,7 @@ namespace {
 		wp_insert_post( array( 'post_title' => 'Search Person ' . $i ) );
 	}
 	Person::update( 'birth_date', '1923-01-01', 2 );
+	Person::update( 'exact_birth_date_unknown', true, 2 );
 	$GLOBALS['people'][3]->post_status = 'draft';
 	update_post_meta( 4, '_familypedia_page', 1 );
 	$GLOBALS['people'][5]->post_title = 'Unrelated';
@@ -288,12 +289,30 @@ namespace {
 	check( $editor->search_relatives( array( 'search' => 'S', 'exclude' => 1 ) ) === array(), 'One character does not enumerate people' );
 	$GLOBALS['people_queries'] = array();
 	$matches = $editor->search_relatives( array( 'search' => 'Search', 'exclude' => 1 ) );
-	check( count( $matches ) === 20 && $matches[0] === array( 'id' => 2, 'label' => 'Search Person 2 (1923)' ), 'Search returns at most twenty useful, stable suggestions' );
+	check( count( $matches ) === 20 && $matches[0] === array( 'id' => 2, 'label' => 'Search Person 2 (1923)', 'dates' => '1923' ), 'Search returns at most twenty useful, stable suggestions' );
 	check( array_intersect( array( 1, 3, 4, 5 ), array_column( $matches, 'id' ) ) === array(), 'Search excludes self, drafts, wiki pages and content-only matches' );
 	check( $GLOBALS['people_queries'][0]['posts_per_page'] === 20, 'Search bounds the initial people query' );
 	foreach ( array_slice( $GLOBALS['people_queries'], 1 ) as $query ) {
 		check( ! empty( $query['title'] ), 'Disambiguation queries only namesakes, not the whole family' );
 	}
+	// Chronology is a filter, including exact-day boundaries; unknown dates stay.
+	for ( $i = 1; $i <= 30; ++$i ) {
+		Person::update( 'birth_date', '1890-01-01', $i );
+	}
+	Person::update( 'birth_date', '1923-01-01', 2 );
+	delete_post_meta( 25, 'birth_date' );
+	Person::update( 'birth_date', '', 26 );
+	Person::update( 'birth_date', '1900-06-15', 27 );
+	Person::update( 'birth_date', '1900-06-14', 28 );
+	Person::update( 'birth_date', '1900-06-16', 29 );
+	Person::update( 'birth_date', '2000-01-01', 30 );
+	$context = array( 'search' => 'Search', 'exclude' => 1, 'birth_date' => '1900-06-15', 'relationship' => 'child' );
+	check( array_column( $editor->search_relatives( $context ), 'id' ) === array( 2, 25, 26, 29, 30 ), 'Child search excludes earlier and same-day births before limiting results, retaining unknown dates' );
+	$context['relationship'] = 'parent';
+	$context['search'] = 'Search Person 2';
+	check( array_column( $editor->search_relatives( $context ), 'id' ) === array( 20, 21, 22, 23, 24, 25, 26, 28 ), 'Parent search requires an earlier birth date or an unknown date' );
+	$context['birth_date'] = '';
+	check( count( $editor->search_relatives( $context ) ) === 11, 'Missing reference birth date leaves suggestions unfiltered' );
 	check( Editor::resolve_person( '#3' ) === 0 && Editor::resolve_person( '#4' ) === 0, 'Forged IDs cannot select drafts or wiki pages' );
 	$GLOBALS['people'][99] = clone $GLOBALS['people'][2];
 	$GLOBALS['people'][99]->ID = 99;

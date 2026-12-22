@@ -203,12 +203,12 @@ $familypedia_value = function ( $field ) use ( $familypedia_id ) {
 
 		<p class="familypedia-field">
 			<label for="familypedia-father"><?php esc_html_e( 'Father', 'family-wiki' ); ?></label>
-			<input id="familypedia-father" type="text" name="father" list="familypedia-people-list" value="<?php echo esc_attr( $familypedia_relative( 'father', 'father_name' ) ); ?>" />
+			<input id="familypedia-father" type="text" name="father" data-person-relationship="parent" list="familypedia-people-list" value="<?php echo esc_attr( $familypedia_relative( 'father', 'father_name' ) ); ?>" />
 		</p>
 
 		<p class="familypedia-field">
 			<label for="familypedia-mother"><?php esc_html_e( 'Mother', 'family-wiki' ); ?></label>
-			<input id="familypedia-mother" type="text" name="mother" list="familypedia-people-list" value="<?php echo esc_attr( $familypedia_relative( 'mother', 'mother_name' ) ); ?>" />
+			<input id="familypedia-mother" type="text" name="mother" data-person-relationship="parent" list="familypedia-people-list" value="<?php echo esc_attr( $familypedia_relative( 'mother', 'mother_name' ) ); ?>" />
 		</p>
 	</fieldset>
 
@@ -219,7 +219,7 @@ $familypedia_value = function ( $field ) use ( $familypedia_id ) {
 		<div data-familypedia-rows>
 			<?php foreach ( $familypedia_children as $familypedia_child_label ) : ?>
 				<p class="familypedia-field familypedia-row" data-familypedia-row>
-					<input type="text" name="children[]" list="familypedia-people-list" value="<?php echo esc_attr( $familypedia_child_label ); ?>" aria-label="<?php esc_attr_e( 'Child', 'family-wiki' ); ?>" />
+					<input type="text" name="children[]" data-person-relationship="child" list="familypedia-people-list" value="<?php echo esc_attr( $familypedia_child_label ); ?>" aria-label="<?php esc_attr_e( 'Child', 'family-wiki' ); ?>" />
 					<button type="button" class="familypedia-row__remove" data-familypedia-remove><?php esc_html_e( 'Remove', 'family-wiki' ); ?></button>
 				</p>
 			<?php endforeach; ?>

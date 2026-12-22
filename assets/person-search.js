@@ -17,6 +17,12 @@
 		return states.get(list);
 	}
 
+	function select(input, person) {
+		if (person) { selections.set(input, person); }
+		else { selections.delete(input); }
+		input.dispatchEvent(new CustomEvent('familypedia-person-selected', { bubbles: true, detail: person }));
+	}
+
 	function cancel(state) {
 		clearTimeout(state.timer);
 		if (state.controller) { state.controller.abort(); }
@@ -45,10 +51,10 @@
 		state.message.textContent = '';
 		var selected = state.results.find(function (person) { return person.label === input.value; });
 		if (selected) {
-			selections.set(input, selected);
+			select(input, selected);
 			return;
 		}
-		selections.delete(input);
+		select(input, null);
 		state.list.replaceChildren();
 		var search = input.value.trim();
 		if (search.length < 2 || search.length > 100) { return; }
@@ -58,6 +64,17 @@
 			var url = new URL(state.list.dataset.personSearch, window.location.href);
 			url.searchParams.set('search', search);
 			url.searchParams.set('exclude', state.list.dataset.personExclude || '0');
+			var relationship = input.dataset.personRelationship || '';
+			var row = input.closest('[data-family-row]');
+			if (row) {
+				var field = row.querySelector('[data-family-field="relationship"]');
+				var value = field ? field.value : '';
+				relationship = value === 'father' || value === 'mother' ? 'parent' : (value.indexOf('child') === 0 ? 'child' : '');
+			}
+			var birth = input.form && input.form.querySelector('[name="birth_date"]');
+			url.searchParams.set('relationship', relationship);
+			url.searchParams.set('birth_date', birth ? birth.value : (state.list.dataset.personBirth || ''));
+
 			try {
 				var response = await fetch(url, {
 					credentials: 'same-origin', cache: 'no-store', signal: state.controller.signal,
