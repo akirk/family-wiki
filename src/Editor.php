@@ -21,8 +21,84 @@ class Editor {
 	const NOTICE_TRANSIENT = 'familypedia_notice_';
 
 	public function __construct() {
+		add_action( 'rest_api_init', array( $this, 'register_rest_routes' ) );
 		add_action( 'wp_loaded', array( $this, 'maybe_save' ) );
 		add_action( 'wp_loaded', array( $this, 'maybe_add_relative' ) );
+	}
+
+	/** Search only published people, with the same access gate as the app. */
+	public function register_rest_routes() {
+		register_rest_route(
+			'familypedia/v1',
+			'/relative-search',
+			array(
+				'methods'             => 'GET',
+				'permission_callback' => function () {
+					return current_user_can( 'edit_others_pages' );
+				},
+				'callback'            => array( $this, 'search_relatives' ),
+				'args'                => array(
+					'search'  => array(
+						'type'              => 'string',
+						'sanitize_callback' => 'sanitize_text_field',
+						'required'          => true,
+					),
+					'exclude' => array(
+						'type'    => 'integer',
+						'default' => 0,
+						'minimum' => 0,
+					),
+				),
+			)
+		);
+	}
+
+	/** Return a bounded, title-only search rather than building the family index. */
+	public function search_relatives( $request ) {
+		$search = trim( $request['search'] );
+		if ( 2 > strlen( $search ) || 100 < strlen( $search ) ) {
+			return array();
+		}
+		$people = Person::get_all(
+			array(
+				's'              => $search,
+				'search_columns' => array( 'post_title' ),
+				'posts_per_page' => 20,
+				'post__not_in'   => array( absint( $request['exclude'] ) ),
+				'meta_query'     => array(
+					'relation' => 'OR',
+					array(
+						'key'     => '_familypedia_page',
+						'compare' => 'NOT EXISTS',
+					),
+					array(
+						'key'     => '_familypedia_page',
+						'value'   => '1',
+						'compare' => '!=',
+					),
+				),
+			)
+		);
+		$out = array();
+		foreach ( $people as $person ) {
+			if ( ! Wiki_Page::is_page( $person ) && current_user_can( 'read_post', $person->ID ) ) {
+				$out[] = array(
+					'id'    => (int) $person->ID,
+					'label' => self::selection_label( $person->ID ),
+				);
+			}
+		}
+		return $out;
+	}
+
+	/** Enqueue the shared picker; templates provide its endpoint and REST nonce. */
+	public static function enqueue_autocomplete() {
+		wp_app_enqueue_script( 'familypedia-person-search', Assets::url( 'person-search.js' ), array(), Assets::version( 'person-search.js' ), true, App::URL_PATH );
+	}
+
+	/** A stable label: selecting a person never depends on the other search results. */
+	public static function selection_label( $post_id ) {
+		return self::picker_label( $post_id, 2 ) . ' (#' . (int) $post_id . ')';
 	}
 
 	/** Create a stub or link an existing relative, keeping both sides in sync. */
@@ -105,6 +181,17 @@ class Editor {
 			return new \WP_Error( 'relative', __( 'Enter a name and relationship.', 'family-wiki' ) );
 		}
 		$relative = self::resolve_person( $name );
+		if ( self::is_selection( $name ) && ! $relative ) {
+			return new \WP_Error( 'relative', __( 'That person is no longer available. Search and select them again.', 'family-wiki' ) );
+		}
+		if ( ! $relative && Person::get_all(
+			array(
+				'title'          => $name,
+				'posts_per_page' => 1,
+			)
+		) ) {
+			return new \WP_Error( 'relative', __( 'That name matches existing people. Search and select the intended person.', 'family-wiki' ) );
+		}
 		if ( $relative === (int) $id || ( ! $relative && self::name_key( $name ) === self::name_key( get_the_title( $id ) ) ) || ( $relative && Wiki_Page::is_page( get_post( $relative ) ) ) ) {
 			return new \WP_Error( 'relative', __( 'Choose a different person.', 'family-wiki' ) );
 		}
@@ -561,7 +648,12 @@ class Editor {
 			return 0;
 		}
 		// Self references and ambiguous names must not silently create duplicates.
-		foreach ( Person::get_all() as $person ) {
+		foreach ( Person::get_all(
+			array(
+				'title'          => $name,
+				'posts_per_page' => 1,
+			)
+		) as $person ) {
 			if ( self::name_key( get_the_title( $person ) ) === self::name_key( $name ) ) {
 				return 0;
 			}
@@ -624,6 +716,10 @@ class Editor {
 				continue;
 			}
 			$relative = self::resolve_person( $name );
+			if ( self::is_selection( $name ) && ! $relative ) {
+				$invalid[] = $name;
+				continue;
+			}
 			$self = $relative ? $relative === (int) $post_id : self::name_key( $name ) === self::name_key( self::post_text( 'post_title' ) );
 			if ( $self || ( $relative && in_array( $name, $parents, true ) && self::ancestry_reaches( $relative, $post_id ) ) || ( $relative && in_array( $name, $children, true ) && self::ancestry_reaches( $post_id, $relative ) ) ) {
 				$invalid[] = $name;
@@ -708,20 +804,59 @@ class Editor {
 			return 0;
 		}
 
-		$index = self::name_index();
-		$key   = self::name_key( $entered );
-
-		if ( isset( $index[ $key ] ) && (int) $index[ $key ] !== (int) $exclude ) {
-			return (int) $index[ $key ];
+		// Selected IDs bypass all name indexes. Check type, status and read access
+		// again on save; a browser-provided ID is never an authorization grant.
+		if ( preg_match( '/^(?:#([1-9][0-9]*)|.* \(#([1-9][0-9]*)\))$/u', $entered, $match ) ) {
+			$id = (int) ( ! empty( $match[1] ) ? $match[1] : $match[2] );
+			$person = get_post( $id );
+			if ( ! $person || Person::POST_TYPE !== $person->post_type || 'publish' !== $person->post_status || Wiki_Page::is_page( $person ) || ! current_user_can( 'read_post', $id ) || $id === (int) $exclude ) {
+				return 0;
+			}
+			if ( '#' . $id === $entered || self::selection_label( $id ) === $entered || self::label_for( $id ) === $entered ) {
+				return $id;
+			}
+			return 0;
 		}
 
-		$paths = Links::path_index();
-		$slug  = sanitize_title_with_dashes( $entered );
-		if ( isset( $paths[ $slug ] ) && (int) $paths[ $slug ] !== (int) $exclude ) {
-			return (int) $paths[ $slug ];
+		// Plain names and old picker labels still work without JavaScript. Only
+		// fetch their namesakes, never every person on the wiki.
+		$people = Person::get_all( array( 'title' => $entered ) );
+		$matches = array();
+		foreach ( $people as $person ) {
+			if ( ! Wiki_Page::is_page( $person ) && current_user_can( 'read_post', $person->ID ) && self::name_key( get_the_title( $person ) ) === self::name_key( $entered ) ) {
+				$matches[] = (int) $person->ID;
+			}
 		}
-
+		if ( $matches ) {
+			return 1 === count( $matches ) && $matches[0] !== (int) $exclude ? $matches[0] : 0;
+		}
+		$title = preg_replace( '/ \([0-9]{4}[^)]*\).*$/u', '', $entered );
+		$title = explode( ' · ', $title )[0];
+		if ( $title !== $entered ) {
+			foreach ( Person::get_all( array( 'title' => $title ) ) as $person ) {
+				if ( ! Wiki_Page::is_page( $person ) && current_user_can( 'read_post', $person->ID ) && self::name_key( self::label_for( $person->ID ) ) === self::name_key( $entered ) ) {
+					$matches[] = (int) $person->ID;
+				}
+			}
+			if ( $matches ) {
+				return 1 === count( $matches ) && $matches[0] !== (int) $exclude ? $matches[0] : 0;
+			}
+		}
+		$posts = Person::get_all(
+			array(
+				'name'           => sanitize_title_with_dashes( $entered ),
+				'posts_per_page' => 2,
+			)
+		);
+		if ( 1 === count( $posts ) && (int) $posts[0]->ID !== (int) $exclude && ! Wiki_Page::is_page( $posts[0] ) && current_user_can( 'read_post', $posts[0]->ID ) ) {
+			return (int) $posts[0]->ID;
+		}
 		return 0;
+	}
+
+	/** Recognize selected values so stale selections cannot become new people. */
+	private static function is_selection( $name ) {
+		return (bool) preg_match( '/^(?:#[1-9][0-9]*|.* \(#[1-9][0-9]*\))$/u', $name );
 	}
 
 	private static function name_key( $name ) {
@@ -781,7 +916,7 @@ class Editor {
 		}
 
 		$people = array_filter(
-			Person::get_all(),
+			Person::get_all( array( 'title' => get_the_title( $post_id ) ) ),
 			static function ( $person ) use ( $post_id ) {
 				return (int) $person->ID !== $post_id && self::name_key( get_the_title( $person ) ) === self::name_key( get_the_title( $post_id ) );
 			}

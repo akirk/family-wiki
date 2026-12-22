@@ -9,6 +9,7 @@ namespace Family_Wiki;
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
+Editor::enqueue_autocomplete();
 wp_app_enqueue_script( 'familypedia-family-entry', Assets::url( 'family-entry.js' ), array(), Assets::version( 'family-entry.js' ), true, App::URL_PATH );
 ?>
 <section id="add-family-member" class="familypedia-add-relative" aria-labelledby="add-family-member-title">
@@ -21,11 +22,7 @@ wp_app_enqueue_script( 'familypedia-family-entry', Assets::url( 'family-entry.js
 			<input type="hidden" name="familypedia_tree" value="1" />
 		<?php endif; ?>
 		<input type="hidden" name="person_id" value="<?php echo esc_attr( $familypedia_person->ID ); ?>" />
-		<datalist id="relative-people">
-			<?php foreach ( Editor::person_labels( $familypedia_person->ID ) as $familypedia_label ) : ?>
-				<option value="<?php echo esc_attr( $familypedia_label ); ?>"></option>
-			<?php endforeach; ?>
-		</datalist>
+		<datalist id="relative-people" data-person-search="<?php echo esc_url( rest_url( 'familypedia/v1/relative-search' ) ); ?>" data-person-nonce="<?php echo esc_attr( wp_create_nonce( 'wp_rest' ) ); ?>" data-person-exclude="<?php echo esc_attr( $familypedia_person->ID ); ?>" data-person-error="<?php esc_attr_e( 'Could not load suggestions. Type again to retry.', 'family-wiki' ); ?>"></datalist>
 		<?php echo Family_Graph::render( $familypedia_person->ID, true ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped by renderer. ?>
 		<p data-family-status role="status" aria-live="polite"></p>
 		<p><button class="familypedia-button familypedia-button--primary" type="submit"><?php esc_html_e( 'Save family members', 'family-wiki' ); ?></button> <a href="#person-actions"><?php esc_html_e( 'Close', 'family-wiki' ); ?></a></p>

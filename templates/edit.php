@@ -61,6 +61,7 @@ if ( current_user_can( 'upload_files' ) ) {
 	wp_enqueue_media( $familypedia_id ? array( 'post' => $familypedia_id ) : array() );
 }
 
+Editor::enqueue_autocomplete();
 require __DIR__ . '/partials/header.php';
 
 $familypedia_marriages = $familypedia_id ? Person::field( 'marriages', $familypedia_id ) : array();
@@ -71,7 +72,7 @@ if ( empty( $familypedia_marriages ) ) {
 $familypedia_children = array();
 if ( $familypedia_id ) {
 	foreach ( Person::field( 'children', $familypedia_id ) as $familypedia_child ) {
-		$familypedia_children[] = Editor::label_for( $familypedia_child->ID );
+		$familypedia_children[] = Editor::selection_label( $familypedia_child->ID );
 	}
 }
 $familypedia_children[] = '';
@@ -87,7 +88,7 @@ $familypedia_relative = function ( $field, $name_field ) use ( $familypedia_id )
 
 	$related = Person::field( $field, $familypedia_id );
 	if ( $related ) {
-		return Editor::label_for( $related->ID );
+		return Editor::selection_label( $related->ID );
 	}
 
 	return (string) Person::field( $name_field, $familypedia_id );
@@ -100,11 +101,7 @@ $familypedia_value = function ( $field ) use ( $familypedia_id ) {
 
 <h1><?php echo esc_html( $familypedia_page_title ); ?></h1>
 
-<datalist id="familypedia-people-list">
-	<?php foreach ( Editor::person_labels( $familypedia_id ) as $familypedia_label ) : ?>
-		<option value="<?php echo esc_attr( $familypedia_label ); ?>"></option>
-	<?php endforeach; ?>
-</datalist>
+<datalist id="familypedia-people-list" data-person-search="<?php echo esc_url( rest_url( 'familypedia/v1/relative-search' ) ); ?>" data-person-nonce="<?php echo esc_attr( wp_create_nonce( 'wp_rest' ) ); ?>" data-person-exclude="<?php echo esc_attr( $familypedia_id ); ?>" data-person-error="<?php esc_attr_e( 'Could not load suggestions. Type again to retry.', 'family-wiki' ); ?>"></datalist>
 
 <form class="familypedia-form" method="post" action="<?php echo esc_url( $familypedia_id ? Person::edit_url( $familypedia_id ) : home_url( '/' . App::URL_PATH . '/new/' ) ); ?>">
 	<input type="hidden" name="familypedia_action" value="<?php echo esc_attr( Editor::ACTION ); ?>" />
@@ -258,7 +255,7 @@ $familypedia_value = function ( $field ) use ( $familypedia_id ) {
 					)
 				);
 				$familypedia_spouse = $familypedia_marriage['spouse']
-					? Editor::label_for( $familypedia_marriage['spouse'] )
+					? Editor::selection_label( $familypedia_marriage['spouse'] )
 					: $familypedia_marriage['spouse_name'];
 				?>
 				<fieldset class="familypedia-marriage" data-familypedia-row>

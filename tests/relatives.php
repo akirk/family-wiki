@@ -250,6 +250,56 @@ namespace {
 	check( Editor::label_for( $first ) === 'Namesake (1900–1980) · Vienna · Parents: Pat', 'Parents distinguish names before IDs' );
 	check( ! in_array( Editor::label_for( $first ), Editor::person_labels( $first ), true ), 'Picker excludes current person' );
 
+	// Selected IDs bypass the global name index, even with identical names.
+	$GLOBALS['people_queries'] = array();
+	check( Editor::selection_label( $first ) === 'Namesake (1900–1980) · Vienna (#3)', 'Search label contains stable identity and distinguishing facts' );
+	check( Editor::resolve_person( '#' . $second ) === $second, 'Selected ID resolves the intended namesake' );
+	check( Editor::resolve_person( Editor::selection_label( $first ) ) === $first, 'Readable selected label works without JavaScript' );
+	check( $GLOBALS['people_queries'] === array(), 'Selected people resolve without querying the people collection' );
+	check( Editor::resolve_person( 'Namesake' ) === 0, 'Ambiguous plain name cannot silently select a namesake' );
+	check( is_wp_error( Editor::add_relative( 2, 'father', 'Namesake' ) ), 'Ambiguous name cannot create a duplicate in family entry' );
+	check( is_wp_error( Editor::add_relative( 2, 'father', '#99999' ) ), 'Deleted selection cannot create a stub' );
+
+	// A large import produces bounded title matches, not a full family index.
+	$before_search_people = $GLOBALS['people'];
+	$before_search_meta = $GLOBALS['meta'];
+	$GLOBALS['people'] = array();
+	$GLOBALS['meta'] = array();
+	for ( $i = 1; $i <= 30; ++$i ) {
+		wp_insert_post( array( 'post_title' => 'Search Person ' . $i ) );
+	}
+	Person::update( 'birth_date', '1923-01-01', 2 );
+	$GLOBALS['people'][3]->post_status = 'draft';
+	update_post_meta( 4, '_familypedia_page', 1 );
+	$GLOBALS['people'][5]->post_title = 'Unrelated';
+	$GLOBALS['people'][5]->post_content = 'Search';
+	$editor = new Editor();
+	$editor->register_rest_routes();
+	$permission = $GLOBALS['fixture_rest_routes']['familypedia/v1/relative-search']['permission_callback'];
+	$GLOBALS['denied_caps']['edit_others_pages'] = true;
+	check( false === $permission(), 'Search requires the same capability as the private app' );
+	unset( $GLOBALS['denied_caps']['edit_others_pages'] );
+	check( true === $permission(), 'App editors can search relatives' );
+	check( $editor->search_relatives( array( 'search' => 'S', 'exclude' => 1 ) ) === array(), 'One character does not enumerate people' );
+	$GLOBALS['people_queries'] = array();
+	$matches = $editor->search_relatives( array( 'search' => 'Search', 'exclude' => 1 ) );
+	check( count( $matches ) === 20 && $matches[0] === array( 'id' => 2, 'label' => 'Search Person 2 (1923) (#2)' ), 'Search returns at most twenty useful, stable suggestions' );
+	check( array_intersect( array( 1, 3, 4, 5 ), array_column( $matches, 'id' ) ) === array(), 'Search excludes self, drafts, wiki pages and content-only matches' );
+	check( count( $GLOBALS['people_queries'] ) === 1 && $GLOBALS['people_queries'][0]['posts_per_page'] === 20, 'Search executes one bounded people query' );
+	check( Editor::resolve_person( '#3' ) === 0 && Editor::resolve_person( '#4' ) === 0, 'Forged IDs cannot select drafts or wiki pages' );
+	$GLOBALS['people'][99] = clone $GLOBALS['people'][2];
+	$GLOBALS['people'][99]->ID = 99;
+	check( Editor::resolve_person( '#99' ) === 0, 'Selected IDs still require read permission' );
+	$GLOBALS['people'] = $before_search_people;
+	$GLOBALS['meta'] = $before_search_meta;
+	$before_selected_save = count( $GLOBALS['people'] );
+	submit_person( array( 'post_title' => 'Selected child', 'father' => '#' . $second, 'create_relative_stubs' => '1' ) );
+	check( count( $GLOBALS['people'] ) === $before_selected_save + 1 && Person::field( 'father', $before_selected_save + 1 )->ID === $second, 'Facts form saves the selected namesake without creating a duplicate' );
+	$before_invalid_save = $GLOBALS['meta'];
+	submit_person( array( 'post_title' => 'Invalid selection', 'father' => '#99999', 'create_relative_stubs' => '1' ) );
+	check( count( $GLOBALS['people'] ) === $before_selected_save + 1 && $GLOBALS['meta'] === $before_invalid_save, 'Invalid selected ID is rejected before creating people or changing facts' );
+
+
 	echo "Relative creation and stub checks passed.\n";
 	// Linking an existing spouse must share the details and keep other marriages.
 	$GLOBALS['people'] = array();
