@@ -222,7 +222,7 @@ class Tree {
 	}
 
 	/**
-	 * The same family outline, with one checkbox per person for selection forms.
+	 * An ancestor outline, with one checkbox per person for selection forms.
 	 *
 	 * @param string $name     Submitted field name, without array brackets.
 	 * @param array  $selected Selected person IDs.
@@ -233,6 +233,7 @@ class Tree {
 		$people = self::get_people();
 		$seen   = array();
 		$options = array(
+			'direction'      => 'parents',
 			'person_control' => static function ( $id ) use ( $name, $selected, $labels, &$seen ) {
 				$label = esc_html( $labels[ $id ] ?? Editor::label_for( $id ) );
 				if ( isset( $seen[ $id ] ) ) {
@@ -243,13 +244,13 @@ class Tree {
 					. ( in_array( (int) $id, $selected, true ) ? ' checked' : '' ) . ' /> ' . $label . '</label>';
 			},
 		);
-		// Start from the oldest known ancestors, then cover disconnected people
-		// and cycles. Partners share a line, as they do in the tree block.
+		// Start from the youngest generation and indent parents beneath their
+		// children, then cover disconnected people and cycles.
 		$roots = array_keys(
 			array_filter(
 				$people,
 				static function ( $person ) {
-					return empty( $person['parents'] );
+					return empty( $person['children'] );
 				}
 			)
 		);
@@ -286,6 +287,18 @@ class Tree {
 		}
 
 		self::$expanded[ $id ] = true;
+
+		if ( isset( $options['direction'] ) && 'parents' === $options['direction'] ) {
+			$line = self::person_link( $id, $options );
+			if ( ! $person['parents'] ) {
+				return '<li>' . $line . '</li>';
+			}
+			$out = '<li>' . $line . '<ul>';
+			foreach ( $person['parents'] as $parent_id ) {
+				$out .= self::render_person( $parent_id, $depth + 1, $options );
+			}
+			return $out . '</ul></li>';
+		}
 
 		$partner_ids = array();
 		foreach ( $person['partners'] as $partner ) {

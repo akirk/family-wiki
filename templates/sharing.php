@@ -50,6 +50,7 @@ $familypedia_shares[''] = array(
 		<p><?php esc_html_e( 'When checking a person, also include this many generations above them. Use zero to include just their descendants and partners.', 'family-wiki' ); ?></p>
 		<fieldset>
 			<legend><?php esc_html_e( 'People to share', 'family-wiki' ); ?></legend>
+			<p><?php esc_html_e( 'Parents are indented beneath their children.', 'family-wiki' ); ?></p>
 			<?php echo Tree::render_checkboxes( 'people', $familypedia_selected, $familypedia_labels ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped by the shared tree renderer. ?>
 		</fieldset>
 		<p data-sharing-count aria-live="polite"><?php echo esc_html( sprintf( /* translators: %d is the number of people selected for sharing. */ __( '%d people included', 'family-wiki' ), count( $familypedia_selected ) ) ); ?></p>
