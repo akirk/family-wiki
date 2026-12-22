@@ -73,7 +73,7 @@ if ( '/sharing' === $path || '/sharing/selection' === $path ) {
 	}
 	?>
 	<!doctype html><html><head><link rel="stylesheet" href="/app.css"><link rel="stylesheet" href="/tree.css"><link rel="stylesheet" href="/settings.css"></head><body class="familypedia">
-	<form data-sharing-selection data-selection-url="/sharing/selection" data-selection-nonce="fixture" data-selection-count="People to share (%d)" data-selection-loading="Updating" data-selection-error="Selection failed" data-selection-required="Select at least one person to share.">
+	<form data-sharing-selection data-selection-url="/sharing/selection" data-selection-nonce="fixture" data-selection-count="%d people selected to share" data-selection-one="%d person selected to share" data-selection-loading="Updating" data-selection-error="Selection failed" data-selection-required="Select at least one person to share.">
 		<select name="base_person" required>
 			<?php foreach ( array_keys( $GLOBALS['fixture_tree'] ) as $id ) : ?>
 				<option value="<?php echo $id; ?>" <?php selected( $id, \Family_Wiki\Shared_View::origin( array( 'roots' => array() ), 1 ) ); ?>><?php echo \Family_Wiki\Editor::label_for( $id ); ?></option>
@@ -85,7 +85,7 @@ if ( '/sharing' === $path || '/sharing/selection' === $path ) {
 			<button type="button" data-sharing-undo disabled>Undo</button>
 		</div>
 		<div data-sharing-outline><?php echo $outline( array(), 1 ); ?></div>
-		<p data-sharing-empty hidden>No matching people.</p><p data-sharing-count>People to share (0)</p><p data-sharing-status role="status"></p>
+		<p data-sharing-empty hidden>No matching people.</p><p data-sharing-count>0 people selected to share</p><p data-sharing-status role="status"></p>
 		<section class="familypedia-sharing-preview">
 			<p data-sharing-preview-empty>Select people above to preview their tree.</p>
 			<div data-sharing-preview-tree hidden>
@@ -116,7 +116,17 @@ if ( '/sharing' === $path || '/sharing/selection' === $path ) {
 				</div>
 			</div>
 		</section>
-		<input type="password" name="share_password" required><button type="submit">Save</button>
+		<div class="familypedia-settings__fields familypedia-sharing-details"><div class="familypedia-settings__field">
+			<label for="fixture-share-password">Password</label>
+			<div class="familypedia-sharing-password">
+				<input type="text" id="fixture-share-password" name="share_password" autocomplete="new-password" spellcheck="false" required>
+				<button type="button" class="familypedia-button" data-sharing-password-toggle data-show="Show" data-hide="Hide" data-show-label="Show password" data-hide-label="Hide password" hidden>Hide</button>
+			</div>
+			<div class="familypedia-sharing-password-feedback" data-sharing-password-feedback data-short="Short — try several unrelated words (15+ characters)." data-long="Good length — prefer several unrelated words.">
+				<progress data-sharing-password-length max="24" value="0" aria-label="Password length" hidden></progress>
+				<p class="familypedia-settings__help" data-sharing-password-hint aria-live="polite">Try several unrelated words (15+ characters).</p>
+			</div>
+		</div></div><button type="submit">Save</button>
 	</form>
 	<script src="/lib/agentree/agentree.js"></script><script src="/related-model.js"></script><script src="/related-view.js"></script><script src="/lib/agentree/fan.js"></script><script src="/interactive-tree.js"></script><script src="/sharing.js"></script></body></html>
 	<?php

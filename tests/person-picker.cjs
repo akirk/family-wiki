@@ -111,6 +111,24 @@ test('person selection preserves dates and sharing submits the visible branch', 
   assert.equal(await page.locator('[name="base_person"]').inputValue(), '1', 'Your selected person is the initial origin');
 
   assert.deepEqual(await picked(), [], 'The initial base person is not automatically shared');
+  const password = page.locator('[name="share_password"]');
+  const passwordHint = page.locator('[data-sharing-password-hint]');
+  const passwordLength = page.locator('[data-sharing-password-length]');
+  assert.equal(await password.getAttribute('type'), 'text', 'A shared password is readable when entering it');
+  assert.equal(await passwordLength.isVisible(), false, 'A blank field has guidance without a length bar');
+  await password.fill('A1!');
+  assert.equal(await passwordHint.textContent(), 'Short — try several unrelated words (15+ characters).', 'Numbers and symbols do not replace length');
+  await password.fill('orchard river lantern');
+  assert.equal(await passwordHint.textContent(), 'Good length — prefer several unrelated words.', 'A long passphrase needs no numbers or symbols');
+  assert.equal(await passwordLength.evaluate(progress => progress.value), 21);
+  await page.getByRole('button', {name:'Hide password', exact:true}).click();
+  assert.equal(await password.getAttribute('type'), 'password');
+  assert.equal(await password.inputValue(), 'orchard river lantern', 'Hiding the password preserves its exact value');
+  await page.getByRole('button', {name:'Show password', exact:true}).click();
+  assert.equal(await password.getAttribute('type'), 'text');
+  await password.fill('');
+  assert.equal(await passwordLength.isVisible(), false);
+
   await page.locator('form').evaluate(form => form.addEventListener('submit', event => {
    window.sharingSubmitPrevented = event.defaultPrevented;
    event.preventDefault();
@@ -123,6 +141,7 @@ test('person selection preserves dates and sharing submits the visible branch', 
   assert.equal(await page.locator('[data-sharing-status]').textContent(), 'Select at least one person to share.');
   await box(1).check();
   assert.equal(await page.locator('[data-sharing-status]').textContent(), '', 'Selecting a person clears the validation message');
+  assert.equal(await page.locator('[data-sharing-count]').textContent(), '1 person selected to share');
   await page.locator('button[type="submit"]').click();
   assert.equal(await page.evaluate(() => window.sharingSubmitPrevented), false, 'A password and checked person allow saving');
   await box(1).uncheck();
@@ -148,7 +167,7 @@ test('person selection preserves dates and sharing submits the visible branch', 
    });
   }), true, 'The initial preview fits the selected family without cropping its cards');
   assert.deepEqual(await preview.locator('[data-tree-search] option').evaluateAll(options => options.filter(option => option.value).map(option => Number(option.value)).sort((a, b) => a - b)), [1, 2, 3, 4, 5], 'Preview search contains selected people only');
-  assert.equal(await page.locator('[data-sharing-count]').textContent(), 'People to share (5)');
+  assert.equal(await page.locator('[data-sharing-count]').textContent(), '5 people selected to share');
   await box(3).uncheck();
   assert.deepEqual(await picked(), [1, 2, 4, 5], 'Checkboxes adjust individual people without traversing downwards');
   assert.deepEqual(await previewPeople(), [1, 2, 4, 5], 'Individual checkbox edits update the preview immediately');

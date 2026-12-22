@@ -11,6 +11,29 @@
 		var empty = form.querySelector('[data-sharing-empty]');
 		var count = form.querySelector('[data-sharing-count]');
 		var status = form.querySelector('[data-sharing-status]');
+		var password = form.querySelector('[name="share_password"]');
+		var passwordToggle = form.querySelector('[data-sharing-password-toggle]');
+		var passwordFeedback = form.querySelector('[data-sharing-password-feedback]');
+		if (password && passwordToggle && passwordFeedback) {
+			var passwordHint = passwordFeedback.querySelector('[data-sharing-password-hint]');
+			var passwordLength = passwordFeedback.querySelector('[data-sharing-password-length]');
+			var passwordGuidance = passwordHint.textContent;
+			function updatePassword() {
+				var length = Array.from(password.value).length;
+				passwordLength.hidden = !length;
+				passwordLength.value = Math.min(length, 24);
+				passwordHint.textContent = length ? passwordFeedback.dataset[length < 15 ? 'short' : 'long'] : passwordGuidance;
+				var visible = password.type === 'text';
+				passwordToggle.textContent = visible ? passwordToggle.dataset.hide : passwordToggle.dataset.show;
+				passwordToggle.setAttribute('aria-label', visible ? passwordToggle.dataset.hideLabel : passwordToggle.dataset.showLabel);
+			}
+			passwordToggle.hidden = false;
+			passwordToggle.setAttribute('aria-controls', password.id);
+			passwordToggle.addEventListener('click', function () { password.type = password.type === 'text' ? 'password' : 'text'; updatePassword(); });
+			password.addEventListener('input', updatePassword);
+			password.addEventListener('change', updatePassword);
+			updatePassword();
+		}
 		var committedBase = base.value;
 		var pending = false;
 		var collapsed = new Set();
@@ -102,7 +125,7 @@
 		function display() {
 			boxes().forEach(function (box) { box.checked = selected.has(box.value); });
 			if (selected.size && status.textContent === form.dataset.selectionRequired) { status.textContent = ''; }
-			count.textContent = form.dataset.selectionCount.replace('%d', selected.size);
+			count.textContent = (selected.size === 1 ? form.dataset.selectionOne : form.dataset.selectionCount).replace('%d', selected.size);
 			undo.disabled = pending || !history.length;
 			prepare(); applyFilter(); updatePreview();
 		}
