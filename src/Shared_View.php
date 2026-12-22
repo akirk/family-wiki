@@ -17,6 +17,7 @@ class Shared_View {
 
 	public function __construct() {
 		add_action( 'wp_loaded', array( $this, 'save' ) );
+		add_action( 'rest_api_init', array( $this, 'register_rest_routes' ) );
 		if ( ! self::is_request() ) {
 			return;
 		}
@@ -175,11 +176,43 @@ class Shared_View {
 		return array_keys( $selected );
 	}
 
+	/** Saved checkboxes are authoritative; older shares still use their rules. */
+	public static function selected_people( $people, $share ) {
+		if ( isset( $share['people'] ) ) {
+			return array_values( array_unique( array_intersect( array_map( 'intval', $share['people'] ), array_keys( $people ) ) ) );
+		}
+		return self::select_people( $people, $share['roots'], $share['generations'], $share['excluded'] );
+	}
+
+	public function register_rest_routes() {
+		register_rest_route(
+			'familypedia/v1',
+			'/sharing/selection',
+			array(
+				'methods'             => 'POST',
+				'permission_callback' => static function () {
+					return current_user_can( 'manage_options' );
+				},
+				'callback'            => array( __CLASS__, 'selection' ),
+			)
+		);
+	}
+
+	/** Calculate the visible selection without saving or changing a share. */
+	public static function selection( $request ) {
+		return self::select_people(
+			Tree::get_people(),
+			array_map( 'absint', (array) $request['roots'] ),
+			min( 10, max( 0, (int) $request['generations'] ) ),
+			array_map( 'absint', (array) $request['excluded'] )
+		);
+	}
+
 	private function scope() {
 		remove_filter( 'home_url', array( __CLASS__, 'shared_url' ), 10 );
 		$people = Tree::get_people();
 		add_filter( 'home_url', array( __CLASS__, 'shared_url' ), 10, 2 );
-		self::$ids = array_fill_keys( self::select_people( $people, self::$share['roots'], self::$share['generations'], self::$share['excluded'] ), true );
+		self::$ids = array_fill_keys( self::selected_people( $people, self::$share ), true );
 		// Include published related pages below selected people, at every depth.
 		$pages = Person::get_all();
 		foreach ( $pages as $page ) {
@@ -323,9 +356,17 @@ class Shared_View {
 			$people = Tree::get_people();
 			$roots = isset( $_POST['roots'] ) ? array_values( array_intersect( array_map( 'absint', (array) $_POST['roots'] ), array_keys( $people ) ) ) : array();
 			$excluded = isset( $_POST['excluded'] ) ? array_values( array_intersect( array_map( 'absint', (array) $_POST['excluded'] ), array_keys( $people ) ) ) : array();
+			$selected = null;
+			if ( isset( $_POST['familypedia_checked_people'] ) ) {
+				$selected = isset( $_POST['people'] ) ? array_values( array_unique( array_intersect( array_map( 'absint', (array) $_POST['people'] ), array_keys( $people ) ) ) ) : array();
+				$roots = array_values( array_intersect( $roots, $selected ) );
+				if ( ! $roots && $selected ) {
+					$roots = array( $selected[0] );
+				}
+			}
 			$password = isset( $_POST['share_password'] ) && is_string( $_POST['share_password'] ) ? wp_unslash( $_POST['share_password'] ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Preserve the password exactly before hashing.
 			if ( ! $roots || ( ! isset( $shares[ $key ] ) && '' === $password ) ) {
-				wp_die( esc_html__( 'Choose at least one starting person and a password.', 'family-wiki' ) );
+				wp_die( esc_html__( 'Choose at least one person and a password.', 'family-wiki' ) );
 			}
 			$key = isset( $shares[ $key ] ) ? $key : strtolower( wp_generate_password( 20, false ) );
 			$shares[ $key ] = array(
@@ -335,6 +376,9 @@ class Shared_View {
 				'excluded'    => $excluded,
 				'password'    => '' !== $password ? wp_hash_password( $password ) : $shares[ $key ]['password'],
 			);
+			if ( null !== $selected ) {
+				$shares[ $key ]['people'] = $selected;
+			}
 		}
 		update_option( self::OPTION, $shares, false );
 		wp_safe_redirect( self::management_url() );

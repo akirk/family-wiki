@@ -14,7 +14,7 @@ async function unusedPort() {
  return port;
 }
 
-test('existing dates lock individually, survive selection events and retries, and fit both layouts', { timeout: 60000 }, async () => {
+test('person selection preserves dates and sharing submits the visible branch', { timeout: 60000 }, async () => {
  const port = await unusedPort();
  const root = path.resolve(__dirname, '..');
  const server = spawn('php', ['-S', `127.0.0.1:${port}`, '-t', root, path.join(__dirname, 'person-picker-server.php')], { stdio: ['ignore', 'ignore', 'pipe'] });
@@ -100,6 +100,23 @@ test('existing dates lock individually, survive selection events and retries, an
   const saved = page.locator('.familypedia-family-card').filter({ hasText: 'Synthetic Person 4' });
   assert.equal(await saved.locator('small').textContent(), '1940–2001', 'Missing death is saved without changing the recorded birth');
   assert.equal(await page.locator('[data-family-row]').count(), 0);
+  // The actual PHP branch selector drives visible checkboxes and submitted IDs.
+  await page.goto(url + '/sharing');
+  const box = id => page.locator(`input[name="people[]"][value="${id}"]`);
+  const picked = () => page.locator('form').evaluate(form => new FormData(form).getAll('people[]').map(Number).sort((a, b) => a - b));
+  const settled = () => page.waitForFunction(() => !document.querySelector('form').hasAttribute('aria-busy'));
+  await box(1).check(); await settled();
+  assert.deepEqual(await picked(), [1, 2, 3, 4], 'Checking an ancestor visibly checks descendants and partners');
+  assert.equal(await page.locator('[data-sharing-count]').textContent(), '4 people included');
+  await box(3).uncheck(); await settled();
+  assert.deepEqual(await picked(), [1, 2, 4], 'Removing a child does not silently re-include it through a checked ancestor');
+  await page.locator('[name="generations"]').fill('1');
+  await box(6).check(); await settled();
+  assert.deepEqual(await picked(), [1, 2, 3, 4, 5, 6], 'Optional upward selection visibly adds that ancestor and their descendants');
+  await page.locator('form').evaluate(form => { form.dataset.selectionUrl += '?fail=1'; });
+  await box(3).uncheck(); await settled();
+  assert.deepEqual(await picked(), [1, 2, 3, 4, 5, 6], 'Failed updates restore the exact previous selection');
+  assert.equal(await page.locator('[data-sharing-status]').textContent(), 'Selection failed');
   assert.deepEqual(errors, []);
  } finally {
   if (browser) { await browser.close(); }

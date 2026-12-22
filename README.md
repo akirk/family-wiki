@@ -160,7 +160,9 @@ Administrators can open **Sharing** in the Familypedia menu to create a
 password-protected, read-only view without WordPress accounts. Select a starting
 person or couple and how many generations to go upward. The view includes those
 ancestors, their descendants, and partners; partners do not bring in their own
-unrelated family branches. Exclude individual branches to narrow the selection.
+unrelated family branches. The checkboxes show everyone included. Checking a person includes their descendants
+and partners, plus the chosen number of ancestor generations. Uncheck a person
+to remove their branch. Saving stores exactly the checked people.
 
 Save the view, then send its link and password to relatives. Open the link in an
 incognito window to try it. Visitors can browse the existing tree, profiles,

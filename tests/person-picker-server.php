@@ -20,10 +20,45 @@ for ( $i = 1; $i <= 30; ++$i ) {
 \Family_Wiki\Person::update( 'exact_birth_date_unknown', true, 4 );
 
 $path = parse_url( $_SERVER['REQUEST_URI'], PHP_URL_PATH );
-$assets = array( '/person-search.js', '/family-entry.js', '/tree.css', '/app.css' );
+$assets = array( '/person-search.js', '/family-entry.js', '/sharing.js', '/tree.css', '/app.css' );
 if ( in_array( $path, $assets, true ) ) {
 	header( 'Content-Type: ' . ( '.css' === substr( $path, -4 ) ? 'text/css' : 'application/javascript' ) );
 	readfile( __DIR__ . '/../assets' . $path );
+	exit;
+}
+if ( '/sharing' === $path || '/sharing/selection' === $path ) {
+	require_once __DIR__ . '/../src/Shared_View.php';
+	$GLOBALS['fixture_tree'] = array(
+		1 => array( 'parents' => array( 5 ), 'children' => array( 3, 4 ), 'partners' => array( array( 'id' => 2 ) ) ),
+		2 => array( 'parents' => array(), 'children' => array( 3, 4 ), 'partners' => array( array( 'id' => 1 ) ) ),
+		3 => array( 'parents' => array( 1, 2 ), 'children' => array(), 'partners' => array() ),
+		4 => array( 'parents' => array( 1, 2 ), 'children' => array(), 'partners' => array() ),
+		5 => array( 'parents' => array(), 'children' => array( 1, 6 ), 'partners' => array() ),
+		6 => array( 'parents' => array( 5 ), 'children' => array(), 'partners' => array() ),
+	);
+	if ( '/sharing/selection' === $path ) {
+		header( 'Content-Type: application/json' );
+		if ( isset( $_GET['fail'] ) ) {
+			http_response_code( 500 );
+			echo '{}';
+		} else {
+			echo json_encode( \Family_Wiki\Shared_View::selection( json_decode( file_get_contents( 'php://input' ), true ) ) );
+		}
+		exit;
+	}
+	?>
+	<!doctype html><html><body>
+	<form data-sharing-selection data-selection-url="/sharing/selection" data-selection-nonce="fixture" data-selection-count="%d people included" data-selection-loading="Updating" data-selection-error="Selection failed">
+		<div data-sharing-rules></div>
+		<input name="generations" type="number" value="0">
+		<?php foreach ( array_keys( $GLOBALS['fixture_tree'] ) as $id ) : ?>
+			<label><input name="people[]" type="checkbox" value="<?php echo $id; ?>"><?php echo \Family_Wiki\Editor::label_for( $id ); ?></label>
+		<?php endforeach; ?>
+		<p data-sharing-count>0 people included</p><p data-sharing-status role="status"></p>
+		<button type="submit">Save</button>
+	</form>
+	<script src="/sharing.js"></script></body></html>
+	<?php
 	exit;
 }
 if ( '/search' === $path ) {
