@@ -62,11 +62,12 @@ if ( in_array( $path, array( '/sharing', '/sharing/new', '/sharing/demo/edit', '
 		$fixture_labels = \Family_Wiki\Shared_View::person_choices();
 		$familypedia_sharing_rows = \Family_Wiki\Shared_View::overview_rows( $fixture_shares, $GLOBALS['fixture_tree'], $fixture_labels, $familypedia_query );
 		?><!doctype html><html><head><link rel="stylesheet" href="/app.css"><link rel="stylesheet" href="/settings.css"></head><body class="familypedia">
-		<form method="get" action="/sharing"><label>Find shares containing a person <input type="search" name="q" list="sharing-people" value="<?php echo esc_attr( $familypedia_query ); ?>"></label><button type="submit">Search</button>
+		<div class="familypedia-page"><main class="familypedia-main">
+		<form class="familypedia-sharing-search" method="get" action="/sharing"><label for="sharing-person">Find shares containing a person</label><div><input type="search" id="sharing-person" name="q" list="sharing-people" value="<?php echo esc_attr( $familypedia_query ); ?>"><button type="submit">Search</button></div>
 		<datalist id="sharing-people"><?php foreach ( $fixture_labels as $id => $label ) { ?><option value="<?php echo esc_attr( $label ); ?>" data-person-id="<?php echo $id; ?>"></option><?php } ?></datalist></form>
 		<div data-sharing-overview data-copy-url="/sharing" data-copy-nonce="fixture" data-copy-label="Copy password" data-copied="Copied" data-copy-loading="Copying" data-copy-error="Copy failed" data-copy-manual="Copy this password:">
 		<?php require __DIR__ . '/../templates/partials/sharing-table.php'; ?>
-		</div><script src="/sharing-overview.js"></script>
+		</div></main></div><script src="/sharing-overview.js"></script>
 		</body></html><?php
 		exit;
 	}

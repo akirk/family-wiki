@@ -46,7 +46,7 @@ require __DIR__ . '/partials/header.php';
 ?>
 <h1><?php echo esc_html( $familypedia_page_title ); ?></h1>
 <p><?php esc_html_e( 'Choose a base person to position the tree, then check the people you want to share.', 'family-wiki' ); ?></p>
-<section class="familypedia-settings__section">
+<section class="familypedia-settings__section familypedia-sharing-editor">
 	<?php if ( $familypedia_key ) : ?>
 		<p><a href="<?php echo esc_url( home_url( '/' . App::URL_PATH . '/shared/' . $familypedia_key . '/' ) ); ?>"><?php echo esc_html( home_url( '/' . App::URL_PATH . '/shared/' . $familypedia_key . '/' ) ); ?></a></p>
 	<?php endif; ?>
