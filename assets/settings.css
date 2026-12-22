@@ -265,3 +265,31 @@ body.familypedia .familypedia-sharing-password input[type="password"] {
 	height: 0.4rem;
 	accent-color: var(--familypedia-primary);
 }
+
+.familypedia-sharing-heading {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	flex-wrap: wrap;
+	gap: 0.75rem;
+	margin-bottom: 1.25rem;
+}
+
+.familypedia-sharing-heading h1 { margin: 0; }
+
+.familypedia-sharing-search { margin-bottom: 1.5rem; }
+.familypedia-sharing-search > label { display: block; font-weight: 600; margin-bottom: 0.35rem; }
+.familypedia-sharing-search > div { display: flex; align-items: center; flex-wrap: wrap; gap: 0.5rem; }
+body.familypedia .familypedia-sharing-search input { width: 30rem; min-width: 0; max-width: 100%; }
+
+.familypedia-sharing-table-wrap { overflow-x: auto; }
+.familypedia-sharing-table { width: 100%; border-collapse: collapse; }
+.familypedia-sharing-table th,
+.familypedia-sharing-table td {
+	padding: 0.8rem;
+	border-bottom: 1px solid var(--familypedia-border);
+	text-align: start;
+	vertical-align: top;
+}
+.familypedia-sharing-table th { font-weight: 600; }
+.familypedia-sharing-table thead { background: var(--familypedia-surface-alt); }

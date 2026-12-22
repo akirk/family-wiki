@@ -26,7 +26,7 @@ if ( in_array( $path, $assets, true ) ) {
 	readfile( __DIR__ . '/../assets' . $path );
 	exit;
 }
-if ( '/sharing' === $path || '/sharing/selection' === $path ) {
+if ( in_array( $path, array( '/sharing', '/sharing/new', '/sharing/demo/edit', '/sharing/selection' ), true ) ) {
 	require_once __DIR__ . '/../src/Shared_View.php';
 	\Family_Wiki\Person::update( 'father', 5, 1 );
 	\Family_Wiki\Person::update( 'mother', 2, 1 );
@@ -39,6 +39,25 @@ if ( '/sharing' === $path || '/sharing/selection' === $path ) {
 		5 => array( 'parents' => array(), 'children' => array( 1, 6 ), 'partners' => array( array( 'id' => 2 ) ) ),
 		6 => array( 'parents' => array( 5 ), 'children' => array(), 'partners' => array() ),
 	);
+	$fixture_password = 'orchard river lantern';
+	$fixture_shares = array(
+		'demo' => array( 'label' => 'First family', 'base_person' => 1, 'people' => array( 1, 3 ), 'password_display' => \Family_Wiki\Shared_View::encrypt_password( $fixture_password, 'fixture-site-secret' ) ),
+		'other' => array( 'label' => 'Other family', 'base_person' => 1, 'people' => array( 5, 6 ) ),
+	);
+	if ( '/sharing' === $path ) {
+		define( 'ABSPATH', __DIR__ . '/' );
+		$familypedia_query = isset( $_GET['q'] ) ? (string) $_GET['q'] : '';
+		$fixture_labels = \Family_Wiki\Shared_View::person_choices();
+		$familypedia_sharing_rows = \Family_Wiki\Shared_View::overview_rows( $fixture_shares, $GLOBALS['fixture_tree'], $fixture_labels, $familypedia_query );
+		?><!doctype html><html><head><link rel="stylesheet" href="/app.css"><link rel="stylesheet" href="/settings.css"></head><body class="familypedia">
+		<form method="get" action="/sharing"><label>Find shares containing a person <input type="search" name="q" list="sharing-people" value="<?php echo esc_attr( $familypedia_query ); ?>"></label><button type="submit">Search</button>
+		<datalist id="sharing-people"><?php foreach ( $fixture_labels as $id => $label ) { ?><option value="<?php echo esc_attr( $label ); ?>" data-person-id="<?php echo $id; ?>"></option><?php } ?></datalist></form>
+		<?php require __DIR__ . '/../templates/partials/sharing-table.php'; ?>
+		</body></html><?php
+		exit;
+	}
+	$fixture_selected = '/sharing/demo/edit' === $path ? $fixture_shares['demo']['people'] : array();
+	$fixture_current_password = '/sharing/demo/edit' === $path ? \Family_Wiki\Shared_View::decrypt_password( $fixture_shares['demo']['password_display'], 'fixture-site-secret' ) : '';
 	$outline = static function ( $selected, $origin ) {
 		$seen = array();
 		$render = static function ( $id ) use ( &$render, &$seen, $selected ) {
@@ -84,7 +103,7 @@ if ( '/sharing' === $path || '/sharing/selection' === $path ) {
 			<input type="search" data-sharing-filter>
 			<button type="button" data-sharing-undo disabled>Undo</button>
 		</div>
-		<div data-sharing-outline><?php echo $outline( array(), 1 ); ?></div>
+		<div data-sharing-outline><?php echo $outline( $fixture_selected, 1 ); ?></div>
 		<p data-sharing-empty hidden>No matching people.</p><p data-sharing-count>0 people selected to share</p><p data-sharing-status role="status"></p>
 		<section class="familypedia-sharing-preview">
 			<p data-sharing-preview-empty>Select people above to preview their tree.</p>
@@ -119,7 +138,7 @@ if ( '/sharing' === $path || '/sharing/selection' === $path ) {
 		<div class="familypedia-settings__fields familypedia-sharing-details"><div class="familypedia-settings__field">
 			<label for="fixture-share-password">Password</label>
 			<div class="familypedia-sharing-password">
-				<input type="text" id="fixture-share-password" name="share_password" autocomplete="new-password" spellcheck="false" required>
+				<input type="text" id="fixture-share-password" name="share_password" value="<?php echo esc_attr( $fixture_current_password ); ?>" autocomplete="new-password" spellcheck="false" required>
 				<button type="button" class="familypedia-button" data-sharing-password-toggle data-show="Show" data-hide="Hide" data-show-label="Show password" data-hide-label="Hide password" hidden>Hide</button>
 			</div>
 			<div class="familypedia-sharing-password-feedback" data-sharing-password-feedback data-short="Short — try several unrelated words (15+ characters)." data-long="Good length — prefer several unrelated words.">

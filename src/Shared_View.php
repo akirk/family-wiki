@@ -36,6 +36,76 @@ class Shared_View {
 		return home_url( '/' . App::URL_PATH . '/sharing/' );
 	}
 
+	public static function editor_url( $key = '' ) {
+		return home_url( '/' . App::URL_PATH . '/sharing/' . ( $key ? $key . '/edit/' : 'new/' ) );
+	}
+
+	/** Overview rows contain membership and labels, never stored credentials. */
+	public static function overview_rows( $shares, $people, $labels, $query = '' ) {
+		$query = trim( $query );
+		$matching = array();
+		if ( '' !== $query ) {
+			$exact = array_search( $query, $labels, true );
+			if ( false !== $exact ) {
+				$matching = array( (int) $exact );
+			} else {
+				foreach ( $labels as $id => $label ) {
+					if ( preg_match( '/' . preg_quote( $query, '/' ) . '/iu', $label ) ) {
+						$matching[] = (int) $id;
+					}
+				}
+			}
+		}
+		$rows = array();
+		foreach ( $shares as $key => $share ) {
+			$selected = self::selected_people( $people, $share );
+			$matches = array_values( array_intersect( $selected, $matching ) );
+			if ( '' !== $query && ! $matches ) {
+				continue;
+			}
+			$rows[] = array(
+				'key'     => $key,
+				'label'   => $share['label'],
+				'people'  => $selected,
+				'matches' => array_intersect_key( $labels, array_fill_keys( $matches, true ) ),
+			);
+		}
+		usort(
+			$rows,
+			static function ( $a, $b ) {
+				return strnatcasecmp( $a['label'], $b['label'] );
+			}
+		);
+		return $rows;
+	}
+
+	/** Store a retrievable copy using authenticated encryption and the site secret. */
+	public static function encrypt_password( $password, $secret ) {
+		if ( ! function_exists( 'openssl_encrypt' ) ) {
+			return false;
+		}
+		$iv = random_bytes( 12 );
+		$tag = '';
+		$ciphertext = openssl_encrypt( $password, 'aes-256-gcm', hash( 'sha256', $secret, true ), OPENSSL_RAW_DATA, $iv, $tag, 'familypedia-share-password', 16 );
+		if ( false === $ciphertext ) {
+			return false;
+		}
+		return 'v1:' . base64_encode( $iv . $tag . $ciphertext ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode -- Encode authenticated ciphertext for option storage.
+	}
+
+	/** Old hash-only shares cannot display their password until it is entered once. */
+	public static function decrypt_password( $encrypted, $secret ) {
+		if ( ! is_string( $encrypted ) || 0 !== strpos( $encrypted, 'v1:' ) || ! function_exists( 'openssl_decrypt' ) ) {
+			return '';
+		}
+		$data = base64_decode( substr( $encrypted, 3 ), true ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_decode -- Decode authenticated ciphertext, never executable data.
+		if ( false === $data || strlen( $data ) < 28 ) {
+			return '';
+		}
+		$password = openssl_decrypt( substr( $data, 28 ), 'aes-256-gcm', hash( 'sha256', $secret, true ), OPENSSL_RAW_DATA, substr( $data, 0, 12 ), substr( $data, 12, 16 ), 'familypedia-share-password' );
+		return false === $password ? '' : $password;
+	}
+
 	public static function person_choices() {
 		$labels = array();
 		foreach ( Tree::get_people() as $id => $person ) {
@@ -424,6 +494,9 @@ class Shared_View {
 		check_admin_referer( 'familypedia_manage_share' );
 		$shares = self::shares();
 		$key = isset( $_POST['share_key'] ) ? sanitize_key( wp_unslash( $_POST['share_key'] ) ) : '';
+		if ( $key && ! isset( $shares[ $key ] ) ) {
+			wp_die( esc_html__( 'Shared view not found.', 'family-wiki' ), '', array( 'response' => 404 ) );
+		}
 		if ( isset( $_POST['delete_share'] ) ) {
 			unset( $shares[ $key ] );
 		} else {
@@ -445,16 +518,27 @@ class Shared_View {
 				}
 			}
 			$password = isset( $_POST['share_password'] ) && is_string( $_POST['share_password'] ) ? wp_unslash( $_POST['share_password'] ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Preserve the password exactly before hashing.
-			if ( ! $roots || ( ! isset( $shares[ $key ] ) && '' === $password ) ) {
+			if ( ! $roots || '' === $password ) {
 				wp_die( esc_html__( 'Choose at least one person and a password.', 'family-wiki' ) );
 			}
+			$label = isset( $_POST['share_label'] ) ? sanitize_text_field( wp_unslash( $_POST['share_label'] ) ) : '';
+			if ( '' === $label ) {
+				wp_die( esc_html__( 'Give the shared view a name.', 'family-wiki' ) );
+			}
+			$encrypted = self::encrypt_password( $password, wp_salt( 'auth' ) );
+			if ( false === $encrypted ) {
+				wp_die( esc_html__( 'Unable to save the share password. The shared view has not been changed.', 'family-wiki' ) );
+			}
+			$previous_hash = $shares[ $key ]['password'] ?? '';
+			$password_hash = $previous_hash && wp_check_password( $password, $previous_hash ) ? $previous_hash : wp_hash_password( $password );
 			$key = isset( $shares[ $key ] ) ? $key : strtolower( wp_generate_password( 20, false ) );
 			$shares[ $key ] = array(
-				'label'       => isset( $_POST['share_label'] ) ? sanitize_text_field( wp_unslash( $_POST['share_label'] ) ) : '',
-				'roots'       => $roots,
-				'generations' => min( 10, max( 0, isset( $_POST['generations'] ) ? (int) $_POST['generations'] : 2 ) ),
-				'excluded'    => $excluded,
-				'password'    => '' !== $password ? wp_hash_password( $password ) : $shares[ $key ]['password'],
+				'label'            => $label,
+				'roots'            => $roots,
+				'generations'      => min( 10, max( 0, isset( $_POST['generations'] ) ? (int) $_POST['generations'] : 2 ) ),
+				'excluded'         => $excluded,
+				'password'         => $password_hash,
+				'password_display' => $encrypted,
 			);
 			if ( null !== $selected ) {
 				$shares[ $key ]['people'] = $selected;

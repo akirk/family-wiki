@@ -52,9 +52,35 @@ check_shared_selection( Shared_View::selected_people( $people, $navigation_share
 if ( 1 !== Shared_View::origin( $navigation_share ) || 3 !== Shared_View::shared_origin( $people, $navigation_share ) ) {
 	throw new RuntimeException( 'The selector can use an unshared base while the shared view starts from a selected person.' );
 }
+// Password display is reversible without replacing the hash used for visitor login.
+$share_secret = 'isolated-fixture-site-secret';
+$share_password = "orchard river lantern ’ \"quoted\"";
+$encrypted_password = Shared_View::encrypt_password( $share_password, $share_secret );
+if ( false === $encrypted_password || $encrypted_password === $share_password || Shared_View::decrypt_password( $encrypted_password, $share_secret ) !== $share_password ) {
+	throw new RuntimeException( 'A saved share password must be displayed exactly, including quotes and Unicode.' );
+}
+if ( '' !== Shared_View::decrypt_password( $encrypted_password, 'another-site-secret' ) || '' !== Shared_View::decrypt_password( '', $share_secret ) ) {
+	throw new RuntimeException( 'Unavailable and legacy hash-only passwords must not be displayed as another value.' );
+}
+$overview_shares = array(
+	'ancestors' => array( 'label' => 'Ancestors', 'base_person' => 1, 'people' => array( 3, 4 ), 'password_display' => $encrypted_password ),
+	'children' => array( 'label' => 'Children', 'base_person' => 1, 'people' => array( 1, 10 ) ),
+);
+$overview_labels = array( 1 => 'Base person', 3 => 'Ancestor one', 4 => 'Ancestor two', 10 => 'Child' );
+$overview_rows = Shared_View::overview_rows( $overview_shares, $people, $overview_labels, 'Base person' );
+if ( array_column( $overview_rows, 'key' ) !== array( 'children' ) || $overview_rows[0]['people'] !== array( 1, 10 ) || $overview_rows[0]['matches'] !== array( 1 => 'Base person' ) ) {
+	throw new RuntimeException( 'Person search must use saved membership, never an unchecked navigation origin.' );
+}
+if ( array() !== Shared_View::overview_rows( $overview_shares, $people, $overview_labels, 'Nobody' ) ) {
+	throw new RuntimeException( 'An unmatched person query must return no shared views.' );
+}
+$overview_rows = Shared_View::overview_rows( $overview_shares, $people, $overview_labels );
+if ( array_key_exists( 'password_display', $overview_rows[0] ) ) {
+	throw new RuntimeException( 'Overview rows must not carry retrievable credentials.' );
+}
 $people[10]['children'] = array( 1 );
 check_shared_selection( Shared_View::select_people( $people, array( 1 ), 0 ), array( 1, 2, 10 ), 'Cyclic genealogy terminates and does not duplicate people' );
 if ( array( 'do_not_allow' ) !== Shared_View::read_only_caps( array( 'edit_pages' ) ) ) {
 	throw new RuntimeException( 'Shared requests must deny capabilities even for multisite super administrators.' );
 }
-echo "Shared branch selection and read-only capability checks passed.\n";
+echo "Shared selection, overview, password display and read-only checks passed.\n";

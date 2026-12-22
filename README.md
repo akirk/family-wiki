@@ -156,9 +156,10 @@ Add a **Contact** block to a person’s page for addresses, phone numbers, email
 
 ### Shared family views
 
-Administrators can open **Sharing** in the Familypedia menu to create a
-password-protected, read-only view without WordPress accounts. Choose a base
-person to position the selectable tree. Your own person page is the default base
+Administrators can open **Sharing** in the Familypedia menu to see a table of
+saved views. Search for a person to find views that include them, then open
+**Edit**, or choose **New shared view** to create a password-protected, read-only
+view without WordPress accounts. Choose a base person to position the selectable tree. Your own person page is the default base
 when you have selected “This is me.” Changing the base never changes which people
 are shared.
 The selectable tree starts from the base person, and checkboxes show who is shared.
@@ -168,6 +169,12 @@ people, or collapse branches without changing who is shared. Adjust individual
 people before saving. The base person can remain unchecked.
 A live interactive tree below the selector previews the checked people. Saving
 stores exactly the checked people.
+
+The editor displays the share password so you can send it to relatives, with a
+Show/Hide control and guidance for longer passphrases. Passwords saved before
+this display was added must be entered once (or replaced) to make them visible.
+Retrievable passwords are encrypted with the site secret; visitor login still
+uses the password hash. Saving an unchanged password keeps existing sessions.
 
 Save the view, then send its link and password to relatives. Open the link in an
 incognito window to try it. Visitors can browse the existing tree, profiles,

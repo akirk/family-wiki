@@ -253,6 +253,14 @@ namespace {
 	$share_labels = Family_Wiki\Shared_View::person_choices();
 	check( $share_labels[ $first ] === 'Namesake (1900–1980) · Vienna · Parents: Pat' && $share_labels[ $second ] === 'Namesake (1900–1980) · Vienna', 'Sharing uses the shared labels and keeps selected IDs separate' );
 
+	$overview_namesakes = array(
+		'first' => array( 'label' => 'First share', 'people' => array( $first ) ),
+		'second' => array( 'label' => 'Second share', 'people' => array( $second ) ),
+	);
+	$overview_matches = Family_Wiki\Shared_View::overview_rows( $overview_namesakes, Family_Wiki\Tree::get_people(), $share_labels, 'Namesake (1900–1980) · Vienna' );
+	check( array_column( $overview_matches, 'key' ) === array( 'second' ), 'An exact shared person label finds the intended namesake even when another label contains it' );
+	check( $overview_matches[0]['matches'] === array( $second => 'Namesake (1900–1980) · Vienna' ), 'Overview results reuse the shared person label and keep its ID separate' );
+
 	// Selected IDs bypass the global name index, even with identical names.
 	$GLOBALS['people_queries'] = array();
 	check( Editor::resolve_person( '#' . $second ) === $second, 'Selected ID resolves the intended namesake' );

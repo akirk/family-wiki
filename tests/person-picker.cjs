@@ -101,7 +101,7 @@ test('person selection preserves dates and sharing submits the visible branch', 
   assert.equal(await saved.locator('small').textContent(), '1940–2001', 'Missing death is saved without changing the recorded birth');
   assert.equal(await page.locator('[data-family-row]').count(), 0);
   // Base navigation repositions the selector while preserving the explicit scope.
-  await page.goto(url + '/sharing');
+  await page.goto(url + '/sharing/new');
   const box = id => page.locator(`input[name="people[]"][value="${id}"]`);
   const picked = () => page.locator('form').evaluate(form => new FormData(form).getAll('people[]').map(Number).sort((a, b) => a - b));
   const settled = () => page.waitForFunction(() => !document.querySelector('form').hasAttribute('aria-busy'));
@@ -155,7 +155,7 @@ test('person selection preserves dates and sharing submits the visible branch', 
   assert.deepEqual(await previewPeople(), [1, 2, 3, 4, 5, 6], 'The preview renders the selected family, including side branches');
   await preview.locator('[data-tree-toggle-tools]').click();
   await preview.locator('[data-tree-search]').selectOption('6');
-  assert.equal(new URL(page.url()).pathname, '/sharing', 'Exploring the preview keeps unsaved sharing changes on the page');
+  assert.equal(new URL(page.url()).pathname, '/sharing/new', 'Exploring the preview keeps unsaved sharing changes on the page');
   assert.deepEqual(await picked(), [1, 2, 3, 4, 5, 6], 'Preview navigation is read-only');
   await box(6).uncheck();
   assert.deepEqual(await previewPeople(), [1, 2, 3, 4, 5], 'Unchecked people are removed from the rendered tree');
@@ -249,6 +249,22 @@ test('person selection preserves dates and sharing submits the visible branch', 
   assert.equal(await page.locator('[name="base_person"]').inputValue(), '3', 'Undo restores the previous origin after changing base');
   assert.deepEqual(await picked(), [1, 3], 'Undo restores manual selections after rerooting the selector');
   assert.deepEqual(await previewPeople(), [1, 3], 'Undo restores the preview together with the selection');
+  await page.goto(url + '/sharing');
+  assert.deepEqual(await page.locator('tbody tr').evaluateAll(rows => rows.map(row => row.dataset.sharingKey)), ['demo', 'other'], 'Sharing opens as a table of saved views');
+  assert.equal((await page.content()).includes('orchard river lantern'), false, 'The overview does not embed passwords');
+  await page.locator('[name="q"]').fill('Synthetic Person 1');
+  await page.getByRole('button', {name:'Search', exact:true}).click();
+  await page.waitForURL(/\/sharing\?q=/);
+  assert.deepEqual(await page.locator('tbody tr').evaluateAll(rows => rows.map(row => row.dataset.sharingKey)), ['demo'], 'Person search ignores another share with the same base but different checked people');
+  assert.equal(await page.getByRole('link', {name:'Edit', exact:true}).getAttribute('href'), 'https://example.org/familypedia/sharing/demo/edit/');
+  await page.locator('[name="q"]').fill('Nobody in this family');
+  await page.getByRole('button', {name:'Search', exact:true}).click();
+  await page.waitForURL(/Nobody/);
+  assert.equal(await page.getByRole('status').textContent(), 'No shared views contain a matching person.');
+  await page.goto(url + '/sharing/demo/edit');
+  assert.equal(await page.locator('[name="share_password"]').inputValue(), 'orchard river lantern', 'The edit form displays the saved share password');
+  assert.equal(await page.locator('[name="share_password"]').getAttribute('type'), 'text');
+  assert.deepEqual(await picked(), [1, 3], 'Editing loads the saved checkbox selection');
   assert.deepEqual(errors, []);
  } finally {
   if (browser) { await browser.close(); }
