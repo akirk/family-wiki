@@ -199,6 +199,26 @@ class Shared_View {
 		return self::family_side( $people, $origin, $parent );
 	}
 
+	/** Select a person's ancestors, descendants, or just that person. */
+	public static function selection_branch( $people, $person_id, $mode ) {
+		if ( ! isset( $people[ $person_id ] ) || ! in_array( $mode, array( 'parents', 'children', 'single' ), true ) ) {
+			return array();
+		}
+		$selected = array();
+		$pending = array( $person_id );
+		while ( $pending ) {
+			$id = array_pop( $pending );
+			if ( isset( $selected[ $id ] ) || ! isset( $people[ $id ] ) ) {
+				continue;
+			}
+			$selected[ $id ] = true;
+			if ( 'single' !== $mode ) {
+				$pending = array_merge( $pending, $people[ $id ][ $mode ] );
+			}
+		}
+		return array_keys( $selected );
+	}
+
 	/** Saved checkboxes are authoritative; older shares still use their rules. */
 	public static function selected_people( $people, $share ) {
 		if ( isset( $share['people'] ) ) {
@@ -223,6 +243,9 @@ class Shared_View {
 
 	/** Calculate the visible selection without saving or changing a share. */
 	public static function selection( $request ) {
+		if ( isset( $request['person_id'] ) ) {
+			return self::selection_branch( Tree::get_people(), absint( $request['person_id'] ), sanitize_key( $request['mode'] ?? 'single' ) );
+		}
 		if ( isset( $request['base_person'] ) ) {
 			$origin = absint( $request['base_person'] );
 			$side = sanitize_key( $request['side'] ?? '' );

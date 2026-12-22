@@ -1,64 +1,161 @@
-/* Select a side from a base person, then save exactly the checked people. */
+/* Select sides or individual branches; filters and collapse never change sharing. */
 (function () {
 	'use strict';
-	document.querySelectorAll('[data-sharing-selection]').forEach(function (form) {
+	document.querySelectorAll('[data-sharing-selection]').forEach(function (form, formIndex) {
 		var base = form.querySelector('[name="base_person"]');
 		var side = form.querySelector('[name="family_side"]');
 		var outline = form.querySelector('[data-sharing-outline]');
 		var buttons = Array.from(form.querySelectorAll('[data-sharing-side]'));
+		var tools = form.querySelector('[data-sharing-tools]');
+		var only = form.querySelector('[data-sharing-only]');
+		var filter = form.querySelector('[data-sharing-filter]');
+		var undo = form.querySelector('[data-sharing-undo]');
+		var empty = form.querySelector('[data-sharing-empty]');
 		var count = form.querySelector('[data-sharing-count]');
 		var status = form.querySelector('[data-sharing-status]');
 		var committedBase = base.value;
 		var pending = false;
+		var collapsed = new Set();
+		var history = [];
 		function boxes() { return Array.from(outline.querySelectorAll('input[name="people[]"]')); }
-		function display() {
-			count.textContent = form.dataset.selectionCount.replace('%d', boxes().filter(function (box) { return box.checked; }).length);
-			buttons.forEach(function (button) {
-				var active = button.dataset.sharingSide === side.value;
-				button.setAttribute('aria-pressed', String(active));
-				button.classList.toggle('familypedia-button--primary', active);
+		var selected = new Set(boxes().filter(function (box) { return box.checked; }).map(function (box) { return box.value; }));
+		function snapshot(structure) {
+			return { selected: Array.from(selected), base: committedBase, side: side.value, outline: structure ? outline.innerHTML : null };
+		}
+		function remember(previous) {
+			if (previous.base === committedBase && previous.side === side.value && previous.selected.length === selected.size && previous.selected.every(function (id) { return selected.has(id); })) { return; }
+			history.push(previous);
+			if (history.length > 20) { history.shift(); }
+		}
+		function childList(row) { return Array.from(row.parentElement.children).find(function (node) { return node.tagName === 'UL'; }); }
+		function prepare() {
+			outline.querySelectorAll('[data-sharing-row]').forEach(function (row, index) {
+				if (row.querySelector('[data-sharing-branch]')) { return; }
+				var list = childList(row);
+				if (list) {
+					list.id = 'sharing-branch-' + formIndex + '-' + index;
+					var collapse = document.createElement('button');
+					collapse.type = 'button'; collapse.className = 'familypedia-sharing-collapse';
+					collapse.dataset.sharingCollapse = row.dataset.personId;
+					collapse.setAttribute('aria-controls', list.id); row.prepend(collapse);
+				}
+				var actions = document.createElement('span'); actions.className = 'familypedia-sharing-actions';
+				['parents', 'children'].forEach(function (mode) {
+					var action = document.createElement('button'); action.type = 'button';
+					action.textContent = tools.dataset[mode];
+					action.setAttribute('aria-label', tools.dataset[mode] + ': ' + row.dataset.personLabel);
+					action.dataset.sharingBranch = mode; action.dataset.personId = row.dataset.personId;
+					actions.appendChild(action);
+				});
+				row.appendChild(actions);
 			});
 		}
-		async function chooseSide(value) {
-			if (!base.value) { base.reportValidity(); return; }
-			pending = true;
-			status.textContent = form.dataset.selectionLoading;
+		function applyFilter() {
+			var query = filter.value.trim().toLocaleLowerCase();
+			function visit(list) {
+				var visible = false;
+				Array.from(list.children).forEach(function (item) {
+					if (item.tagName !== 'LI') { return; }
+					var row = Array.from(item.children).find(function (node) { return node.hasAttribute('data-sharing-row'); });
+					if (!row) { return; }
+					var children = childList(row);
+					var childVisible = children ? visit(children) : false;
+					var ownVisible = (!only.checked || selected.has(row.dataset.personId)) && (!query || row.dataset.personLabel.toLocaleLowerCase().includes(query));
+					row.hidden = !ownVisible; item.hidden = !ownVisible && !childVisible;
+					visible = visible || !item.hidden;
+					if (children) {
+						var open = !!query || !ownVisible || !collapsed.has(row.dataset.personId);
+						children.hidden = !open;
+						var control = row.querySelector('[data-sharing-collapse]');
+						control.hidden = !childVisible;
+						control.textContent = open ? '−' : '+';
+						control.setAttribute('aria-expanded', String(open));
+						control.setAttribute('aria-label', open ? tools.dataset.collapse : tools.dataset.expand);
+					}
+				});
+				return visible;
+			}
+			var visible = false;
+			outline.querySelectorAll('.familypedia-tree__list').forEach(function (list) { visible = visit(list) || visible; });
+			empty.hidden = visible;
+		}
+		function display() {
+			boxes().forEach(function (box) { box.checked = selected.has(box.value); });
+			count.textContent = form.dataset.selectionCount.replace('%d', selected.size);
+			buttons.forEach(function (button) {
+				var active = button.dataset.sharingSide === side.value;
+				button.setAttribute('aria-pressed', String(active)); button.classList.toggle('familypedia-button--primary', active);
+			});
+			undo.disabled = pending || !history.length;
+			prepare(); applyFilter();
+		}
+		async function request(payload, apply, previous) {
+			if (pending) { return; }
+			pending = true; status.textContent = form.dataset.selectionLoading;
 			form.setAttribute('aria-busy', 'true');
-			var controls = boxes().concat([base], buttons, Array.from(form.querySelectorAll('button[type="submit"]')));
+			var controls = boxes().concat([base], Array.from(form.querySelectorAll('button')));
+			var disabled = controls.map(function (control) { return control.disabled; });
 			controls.forEach(function (control) { control.disabled = true; });
 			try {
 				var response = await fetch(form.dataset.selectionUrl, {
 					method: 'POST', credentials: 'same-origin', cache: 'no-store',
-					headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': form.dataset.selectionNonce },
-					body: JSON.stringify({ base_person: Number(base.value), side: value })
+					headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': form.dataset.selectionNonce }, body: JSON.stringify(payload)
 				});
-				var selection = await response.json();
-				if (!response.ok) { throw new Error(selection.message || form.dataset.selectionError); }
-				if (!selection || !Array.isArray(selection.people) || typeof selection.outline !== 'string' || selection.origin !== Number(base.value)) {
-					throw new Error(form.dataset.selectionError);
-				}
-				// This HTML is escaped by the same server renderer used on page load.
-				outline.innerHTML = selection.outline;
-				committedBase = base.value;
-				side.value = value;
-				status.textContent = '';
+				var result = await response.json();
+				if (!response.ok) { throw new Error(result.message || form.dataset.selectionError); }
+				apply(result); remember(previous); status.textContent = '';
 			} catch (error) {
-				base.value = committedBase;
-				status.textContent = error.message || form.dataset.selectionError;
+				base.value = committedBase; status.textContent = error.message || form.dataset.selectionError;
 			} finally {
-				controls.forEach(function (control) { control.disabled = false; });
-				form.removeAttribute('aria-busy');
-				pending = false;
-				display();
+				controls.forEach(function (control, index) { control.disabled = disabled[index]; });
+				pending = false; form.removeAttribute('aria-busy'); display();
 			}
 		}
+		function chooseSide(value) {
+			if (!base.value) { base.reportValidity(); return; }
+			request({ base_person: Number(base.value), side: value }, function (result) {
+				if (!result || !Array.isArray(result.people) || typeof result.outline !== 'string' || result.origin !== Number(base.value)) { throw new Error(form.dataset.selectionError); }
+				outline.innerHTML = result.outline;
+				selected = new Set(result.people.map(String)); committedBase = base.value; side.value = value;
+				collapsed.clear(); only.checked = true; filter.value = '';
+			}, snapshot(true));
+		}
 		buttons.forEach(function (button) { button.addEventListener('click', function () { chooseSide(button.dataset.sharingSide); }); });
-		base.addEventListener('change', function () { if (side.value) { chooseSide(side.value); } else { committedBase = base.value; } });
-		outline.addEventListener('change', function (event) {
-			if (event.target.name !== 'people[]') { return; }
-			if (event.target.value === base.value) { event.target.checked = true; }
-			display();
+		base.addEventListener('change', function () {
+			if (side.value) { chooseSide(side.value); }
+			else { var previous = snapshot(false); committedBase = base.value; if (base.value) { selected.add(base.value); } remember(previous); display(); }
 		});
+		outline.addEventListener('change', function (event) {
+			if (event.target.name !== 'people[]' || pending) { return; }
+			var previous = snapshot(false);
+			if (event.target.checked || event.target.value === base.value) { selected.add(event.target.value); }
+			else { selected.delete(event.target.value); }
+			remember(previous); display();
+		});
+		outline.addEventListener('click', function (event) {
+			var collapse = event.target.closest('[data-sharing-collapse]');
+			if (collapse) {
+				var id = collapse.dataset.sharingCollapse;
+				if (collapsed.has(id)) { collapsed.delete(id); } else { collapsed.add(id); }
+				applyFilter(); return;
+			}
+			var action = event.target.closest('[data-sharing-branch]');
+			if (!action || pending) { return; }
+			request({ person_id: Number(action.dataset.personId), mode: action.dataset.sharingBranch }, function (ids) {
+				if (!Array.isArray(ids) || !ids.every(Number.isInteger)) { throw new Error(form.dataset.selectionError); }
+				var known = new Set(boxes().map(function (box) { return box.value; }));
+				ids.forEach(function (id) { if (known.has(String(id))) { selected.add(String(id)); collapsed.delete(String(id)); } });
+				if (base.value) { selected.add(base.value); }
+			}, snapshot(false));
+		});
+		undo.addEventListener('click', function () {
+			if (pending || !history.length) { return; }
+			var previous = history.pop();
+			selected = new Set(previous.selected); base.value = previous.base; committedBase = previous.base; side.value = previous.side;
+			if (previous.outline !== null) { outline.innerHTML = previous.outline; }
+			status.textContent = ''; display();
+		});
+		only.addEventListener('change', applyFilter); filter.addEventListener('input', applyFilter);
 		form.addEventListener('submit', function (event) { if (pending) { event.preventDefault(); } });
 		display();
 	});

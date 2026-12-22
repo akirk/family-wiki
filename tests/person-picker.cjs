@@ -122,6 +122,42 @@ test('person selection preserves dates and sharing submits the visible branch', 
   await page.locator('[name="base_person"]').selectOption('3'); await settled();
   assert.equal(await page.locator('[data-sharing-outline] input').first().inputValue(), '3', 'Changing the base reroots the preview at that person');
   assert.equal(await page.locator('form').evaluate(form => new FormData(form).get('base_person')), '3', 'The explicit origin is submitted with the share');
+  // Branch actions, filtering, and collapsing must preserve the submitted scope.
+  const row = id => page.locator(`[data-sharing-row][data-person-id="${id}"]`).first();
+  const undo = page.locator('[data-sharing-undo]');
+  const only = page.locator('[data-sharing-only]');
+  const filter = page.locator('[data-sharing-filter]');
+  for (const id of [2, 4, 5, 6]) { await box(id).uncheck(); }
+  assert.deepEqual(await picked(), [1, 3]);
+  await only.uncheck();
+  await row(1).locator('[data-sharing-branch="parents"]').click(); await settled();
+  assert.deepEqual(await picked(), [1, 2, 3, 5], 'Parent-tree actions select ancestors only');
+  await undo.click();
+  assert.deepEqual(await picked(), [1, 3], 'Undo restores the exact scope before parent selection');
+  await row(1).locator('[data-sharing-branch="children"]').click(); await settled();
+  assert.deepEqual(await picked(), [1, 3, 4], 'Child-tree actions select descendants only');
+  await undo.click();
+  assert.deepEqual(await picked(), [1, 3]);
+  await row(3).locator('[data-sharing-collapse]').click();
+  assert.equal(await box(1).isVisible(), false, 'A branch collapses like a thread');
+  assert.deepEqual(await picked(), [1, 3], 'Collapsed people remain included when saving');
+  await filter.fill('Synthetic Person 5');
+  assert.equal(await box(5).isVisible(), true, 'Filtering reveals matches inside collapsed branches');
+  assert.deepEqual(await picked(), [1, 3], 'Filtering never changes sharing');
+  await filter.fill('');
+  assert.equal(await box(1).isVisible(), false, 'Clearing the filter restores collapsed branches');
+  await row(3).locator('[data-sharing-collapse]').click();
+  await only.check();
+  assert.equal(await box(5).isVisible(), false, 'Selected-only hides unchecked people');
+  assert.deepEqual(await picked(), [1, 3], 'Selected-only preserves the complete submitted selection');
+  await filter.fill('Nobody matches');
+  assert.equal(await page.locator('[data-sharing-empty]').isVisible(), true);
+  assert.deepEqual(await picked(), [1, 3]);
+  await filter.fill('');
+  await page.locator('[name="base_person"]').selectOption('1'); await settled();
+  await undo.click();
+  assert.equal(await page.locator('[name="base_person"]').inputValue(), '3', 'Undo restores the previous origin after changing base');
+  assert.deepEqual(await picked(), [1, 3], 'Undo restores manual selections across a side preview replacement');
   assert.deepEqual(errors, []);
  } finally {
   if (browser) { await browser.close(); }

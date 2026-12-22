@@ -236,13 +236,15 @@ class Tree {
 		$options = array(
 			'direction'      => 'parents',
 			'person_control' => static function ( $id ) use ( $name, $selected, $labels, &$seen ) {
-				$label = esc_html( $labels[ $id ] ?? Editor::label_for( $id ) );
+				$text = $labels[ $id ] ?? Editor::label_for( $id );
+				$label = esc_html( $text );
+				$row = '<span class="familypedia-sharing-row" data-sharing-row data-person-id="' . esc_attr( $id ) . '" data-person-label="' . esc_attr( $text ) . '">';
 				if ( isset( $seen[ $id ] ) ) {
-					return $label;
+					return $row . $label . ' <em class="familypedia-tree__seen">' . esc_html__( '(see above)', 'family-wiki' ) . '</em></span>';
 				}
 				$seen[ $id ] = true;
-				return '<label><input type="checkbox" name="' . esc_attr( $name ) . '[]" value="' . esc_attr( $id ) . '"'
-					. ( in_array( (int) $id, $selected, true ) ? ' checked' : '' ) . ' /> ' . $label . '</label>';
+				return $row . '<label><input type="checkbox" name="' . esc_attr( $name ) . '[]" value="' . esc_attr( $id ) . '"'
+					. ( in_array( (int) $id, $selected, true ) ? ' checked' : '' ) . ' /> ' . $label . '</label></span>';
 			},
 		);
 		// Start from the youngest generation and indent parents beneath their
@@ -283,6 +285,9 @@ class Tree {
 		$person = $people[ $id ];
 
 		if ( ! $options['expand_fully'] && isset( self::$expanded[ $id ] ) ) {
+			if ( isset( $options['person_control'] ) ) {
+				return '<li class="familypedia-tree__repeat">' . self::person_link( $id, $options ) . '</li>';
+			}
 			return '<li class="familypedia-tree__repeat">' . self::person_link( $id, $options )
 				. ' <em class="familypedia-tree__seen">' . esc_html__( '(see above)', 'family-wiki' ) . '</em></li>';
 		}

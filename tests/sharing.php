@@ -44,6 +44,9 @@ check_shared_selection( Shared_View::family_side( $people, 1, 8 ), array(), 'An 
 if ( 7 !== Shared_View::origin( array( 'roots' => array() ), 7 ) || 1 !== Shared_View::origin( array( 'base_person' => 1, 'roots' => array( 3 ) ), 7 ) ) {
 	throw new RuntimeException( 'New shares start from your person page; saved shares keep their explicit origin.' );
 }
+check_shared_selection( Shared_View::selection_branch( $people, 1, 'parents' ), array( 1, 3, 4, 11 ), 'Parent selection follows ancestors without adding descendants or partners' );
+check_shared_selection( Shared_View::selection_branch( $people, 3, 'children' ), array( 1, 3, 5, 6, 10 ), 'Child selection follows every descendant branch' );
+check_shared_selection( Shared_View::selection_branch( $people, 1, 'single' ), array( 1 ), 'Single selection affects only that person' );
 $people[10]['children'] = array( 1 );
 check_shared_selection( Shared_View::select_people( $people, array( 1 ), 0 ), array( 1, 2, 10 ), 'Cyclic genealogy terminates and does not duplicate people' );
 if ( array( 'do_not_allow' ) !== Shared_View::read_only_caps( array( 'edit_pages' ) ) ) {

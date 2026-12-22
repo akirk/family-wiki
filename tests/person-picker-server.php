@@ -40,15 +40,27 @@ if ( '/sharing' === $path || '/sharing/selection' === $path ) {
 		6 => array( 'parents' => array( 5 ), 'children' => array(), 'partners' => array() ),
 	);
 	$outline = static function ( $selected, $origin ) {
+		$seen = array();
+		$render = static function ( $id ) use ( &$render, &$seen, $selected ) {
+			if ( isset( $seen[ $id ] ) ) { return ''; }
+			$seen[ $id ] = true;
+			$label = esc_attr( \Family_Wiki\Editor::label_for( $id ) );
+			$html = '<li><span data-sharing-row data-person-id="' . $id . '" data-person-label="' . $label . '"><label><input name="people[]" type="checkbox" value="' . $id . '"' . ( in_array( $id, $selected, true ) ? ' checked' : '' ) . '>' . $label . '</label></span>';
+			$children = '';
+			foreach ( $GLOBALS['fixture_tree'][ $id ]['parents'] as $parent ) { $children .= $render( $parent ); }
+			return $html . ( $children ? '<ul>' . $children . '</ul>' : '' ) . '</li>';
+		};
 		$html = '';
-		foreach ( array_unique( array_merge( array( $origin ), array_keys( $GLOBALS['fixture_tree'] ) ) ) as $id ) {
-			$html .= '<label><input name="people[]" type="checkbox" value="' . $id . '"' . ( in_array( $id, $selected, true ) ? ' checked' : '' ) . '>' . esc_html( \Family_Wiki\Editor::label_for( $id ) ) . '</label>';
-		}
-		return $html;
+		foreach ( array_unique( array_merge( array( $origin ), array_keys( $GLOBALS['fixture_tree'] ) ) ) as $id ) { $html .= $render( $id ); }
+		return '<ul class="familypedia-tree__list">' . $html . '</ul>';
 	};
 	if ( '/sharing/selection' === $path ) {
 		header( 'Content-Type: application/json' );
 		$request = json_decode( file_get_contents( 'php://input' ), true );
+		if ( isset( $request['person_id'] ) ) {
+			echo json_encode( \Family_Wiki\Shared_View::selection_branch( $GLOBALS['fixture_tree'], (int) $request['person_id'], $request['mode'] ) );
+			exit;
+		}
 		$origin = (int) $request['base_person'];
 		$ids = \Family_Wiki\Shared_View::side_people( $GLOBALS['fixture_tree'], $origin, $request['side'] );
 		if ( isset( $_GET['fail'] ) || ! $ids ) {
@@ -70,8 +82,13 @@ if ( '/sharing' === $path || '/sharing/selection' === $path ) {
 		<input type="hidden" name="family_side" value="">
 		<button type="button" data-sharing-side="maternal">Maternal</button>
 		<button type="button" data-sharing-side="paternal">Paternal</button>
+		<div data-sharing-tools data-parents="Select parent tree" data-children="Select child tree" data-collapse="Collapse branch" data-expand="Expand branch">
+			<input type="checkbox" data-sharing-only>
+			<input type="search" data-sharing-filter>
+			<button type="button" data-sharing-undo disabled>Undo</button>
+		</div>
 		<div data-sharing-outline><?php echo $outline( array(), 1 ); ?></div>
-		<p data-sharing-count>0 people included</p><p data-sharing-status role="status"></p>
+		<p data-sharing-empty hidden>No matching people.</p><p data-sharing-count>0 people included</p><p data-sharing-status role="status"></p>
 		<button type="submit">Save</button>
 	</form>
 	<script src="/sharing.js"></script></body></html>
