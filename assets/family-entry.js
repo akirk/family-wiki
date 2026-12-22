@@ -11,23 +11,23 @@
 			var row = event.target.closest('[data-family-row]');
 			var dates = row && row.querySelector('[data-family-dates]');
 			if (!dates) { return; }
-			var field = dates.querySelector('input');
-			if (event.detail) {
-				if (!draftDates.has(field)) { draftDates.set(field, { value: field.value, placeholder: field.placeholder }); }
-				field.value = event.detail.dates || '';
-				field.placeholder = field.dataset.familyUnknown;
-				field.setAttribute('data-family-existing', '');
-				field.disabled = true;
-			} else {
-				var draft = draftDates.get(field);
-				if (draft) {
-					field.value = draft.value;
-					field.placeholder = draft.placeholder;
-					draftDates.delete(field);
+			var recorded = event.detail ? (event.detail.dates || '').split(' – ') : [];
+			['birth', 'death'].forEach(function (eventName, index) {
+				var field = dates.querySelector('[data-family-field="' + eventName + '"]');
+				if (event.detail) {
+					if (!draftDates.has(field)) { draftDates.set(field, field.value); }
+					field.value = recorded[index] || draftDates.get(field);
+					field.toggleAttribute('data-family-existing', Boolean(recorded[index]));
+					field.disabled = Boolean(recorded[index]);
+				} else {
+					if (draftDates.has(field)) {
+						field.value = draftDates.get(field);
+						draftDates.delete(field);
+					}
+					field.removeAttribute('data-family-existing');
+					field.disabled = false;
 				}
-				field.removeAttribute('data-family-existing');
-				field.disabled = false;
-			}
+			});
 		});
 		form.addEventListener('click', function (event) {
 			var add = event.target.closest('[data-family-add]');

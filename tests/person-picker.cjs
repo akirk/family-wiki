@@ -1,0 +1,101 @@
+/** Real-browser checks against the existing synthetic PHP fixture; no site/database needed. */
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const { spawn } = require('node:child_process');
+const net = require('node:net');
+const path = require('node:path');
+const { chromium } = require('playwright');
+
+async function unusedPort() {
+ const server = net.createServer();
+ await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+ const port = server.address().port;
+ await new Promise(resolve => server.close(resolve));
+ return port;
+}
+
+test('existing dates lock individually, survive selection events and retries, and fit both layouts', { timeout: 60000 }, async () => {
+ const port = await unusedPort();
+ const root = path.resolve(__dirname, '..');
+ const server = spawn('php', ['-S', `127.0.0.1:${port}`, '-t', root, path.join(__dirname, 'person-picker-server.php')], { stdio: ['ignore', 'ignore', 'pipe'] });
+ let serverLog = '';
+ server.stderr.on('data', data => { serverLog += data; });
+ let browser;
+ try {
+  browser = await chromium.launch({ headless: true });
+  const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  const url = `http://127.0.0.1:${port}`;
+  let ready = false;
+  for (let i = 0; i < 50; i++) {
+   try { const response = await fetch(url); if (response.ok) { ready = true; break; } } catch (_) {}
+   await new Promise(resolve => setTimeout(resolve, 50));
+  }
+  assert(ready, serverLog);
+  await page.goto(url);
+  await page.locator('[data-family-group="children"] [data-family-add]').click();
+  const name = page.locator('[data-family-row] [data-family-field="name"]');
+  const birth = page.locator('[data-family-row] [data-family-field="birth"]');
+  const death = page.locator('[data-family-row] [data-family-field="death"]');
+  const value = async key => page.locator('form').evaluate((form, key) => new FormData(form).get(`relatives[0][${key}]`), key);
+  const choose = async (id, label, eventName = 'input') => {
+   await name.fill('Synthetic Person ' + id);
+   await page.waitForFunction(label => Array.from(document.querySelectorAll('#relative-people option')).some(option => option.value === label), label);
+   await name.evaluate((input, {label, eventName}) => { input.value = label; input.dispatchEvent(new Event(eventName, { bubbles: true })); }, {label, eventName});
+  };
+  await birth.fill('1920');
+  await death.fill('1990');
+  // Some browsers commit a datalist choice with change, without another input.
+  await choose(2, 'Synthetic Person 2 (1923)', 'change');
+  assert.equal(await birth.inputValue(), '1923-05-06');
+  assert.equal(await death.inputValue(), '2000-10-12');
+  assert.equal(await birth.isDisabled(), true);
+  assert.equal(await death.isDisabled(), true);
+  assert.equal(await value('name'), '#2');
+  assert.equal(await value('birth'), null);
+  assert.equal(await value('death'), null);
+
+  for (const width of [1280, 320]) {
+   await page.setViewportSize({ width, height: 900 });
+   for (const input of [birth, death]) {
+    assert(await input.evaluate(field => {
+     const style = getComputedStyle(field);
+     const canvas = document.createElement('canvas').getContext('2d');
+     canvas.font = style.font;
+     return canvas.measureText(field.value).width <= field.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight) + 1;
+    }), `Full ISO date fits at viewport width ${width}`);
+   }
+  }
+  await page.locator('button[type="submit"]').click();
+  await page.waitForFunction(() => document.querySelector('[data-family-status]').textContent === 'Review');
+  assert.equal(await birth.isDisabled(), true);
+  assert.equal(await death.isDisabled(), true);
+  await choose(4, 'Synthetic Person 4 (1940)');
+  assert.equal(await birth.inputValue(), '1940');
+  assert.equal(await birth.isDisabled(), true);
+  assert.equal(await death.isDisabled(), false);
+  await death.fill('2001');
+  await name.focus();
+  await name.dispatchEvent('input');
+  assert.equal(await birth.isDisabled(), true, 'Refocusing must preserve the selection');
+  assert.equal(await death.inputValue(), '2001', 'Repeated selection events preserve missing-date edits');
+  assert.equal(await value('birth'), null);
+  assert.equal(await value('death'), '2001');
+  await name.fill('A new relative');
+  assert.equal(await birth.isDisabled(), false);
+  assert.equal(await death.isDisabled(), false);
+  assert.equal(await birth.inputValue(), '1920');
+  assert.equal(await death.inputValue(), '1990');
+
+  // An exact label can already be typed before asynchronous suggestions arrive.
+  await name.fill('Synthetic Person 5');
+  await page.waitForFunction(() => new FormData(document.querySelector('form')).get('relatives[0][name]') === '#5');
+  assert.equal(await birth.isDisabled(), false);
+  assert.equal(await death.isDisabled(), false);
+  assert.deepEqual(errors, []);
+ } finally {
+  if (browser) { await browser.close(); }
+  server.kill();
+ }
+});

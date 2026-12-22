@@ -339,4 +339,20 @@ namespace {
 	check( count( $reverse ) === 2, 'Existing spouse gains reciprocal marriage without losing earlier marriage' );
 	check( $reverse[0]['spouse'] === $other && $reverse[0]['marriage_year'] === '1980', 'Unrelated marriage details preserved' );
 	check( $reverse[1]['spouse'] === 3 && $reverse[1]['relationship_type'] === 'partnership' && $reverse[1]['marriage_year'] === '2000' && $reverse[1]['ended_reason'] === 'separated', 'Existing spouse receives shared relationship details' );
+	// Separate date fields can complete an existing record, never overwrite it.
+	$GLOBALS['people'] = array();
+	$GLOBALS['meta'] = array();
+	$source = wp_insert_post( array( 'post_title' => 'Synthetic source' ) );
+	$existing = wp_insert_post( array( 'post_title' => 'Synthetic partner' ) );
+	Person::update( 'birth_date', '1923-05-06', $existing );
+	check( is_wp_error( Editor::add_relative( $source, 'spouse', '#' . $existing, array( 'death' => '1900' ) ) ), 'Missing death cannot precede recorded birth' );
+	check( ! Person::field( 'death_date', $existing ) && ! Person::field( 'marriages', $existing ), 'Invalid missing date leaves dates and relationships unchanged' );
+	check( Editor::add_relative( $source, 'spouse', '#' . $existing, array( 'death' => '2000-10-12' ) ) === $existing, 'An editable missing death date completes the selected person' );
+	check( Person::field( 'birth_date', $existing ) === '1923-05-06' && Person::field( 'death_date', $existing ) === '2000-10-12', 'Existing birth is preserved and exact death is recorded' );
+	check( is_wp_error( Editor::add_relative( $source, 'spouse', '#' . $existing, array( 'birth' => '1924' ) ) ), 'Submitted conflicting known date is still rejected' );
+	$death_only = Editor::add_relative( $source, 'spouse', 'Synthetic death only', array( 'birth' => '', 'death' => '1980' ) );
+	check( ! is_wp_error( $death_only ) && ! Person::field( 'birth_date', $death_only ) && Person::field( 'death_date', $death_only ) === '1980-01-01', 'Separate fields allow a death year without inventing a birth date' );
+	check( (bool) Person::field( 'exact_death_date_unknown', $death_only ), 'Death year retains year-only precision' );
+	check( is_wp_error( Editor::parse_relative_years( array( 'birth' => '1923-2000' ) ) ), 'A single field must not contain a date range' );
+
 }
