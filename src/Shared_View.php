@@ -31,6 +31,7 @@ class Shared_View {
 		add_filter( 'home_url', array( __CLASS__, 'shared_url' ), 10, 2 );
 		add_action( 'wp_loaded', array( $this, 'authenticate' ), 1 );
 		add_action( 'template_redirect', array( __CLASS__, 'dispatch' ), -100 );
+		add_action( 'admin_bar_menu', array( __CLASS__, 'shared_masterbar' ), PHP_INT_MAX );
 	}
 
 	public static function management_url() {
@@ -431,9 +432,45 @@ class Shared_View {
 		return $people;
 	}
 
+	/** Use the existing WpApp toolbar, restricted to this shared app's read links. */
+	public static function shared_masterbar( $bar ) {
+		if ( ! self::is_request() ) {
+			return;
+		}
+		foreach ( (array) $bar->get_nodes() as $node ) {
+			$bar->remove_node( $node->id );
+		}
+		$bar->add_node(
+			array(
+				'id'    => 'wp-app-familypedia',
+				'title' => esc_html__( 'Familypedia', 'family-wiki' ),
+				'href'  => home_url( '/' . App::URL_PATH . '/' ),
+				'meta'  => array( 'class' => 'wp-app-main-menu-item' ),
+			)
+		);
+		if ( ! self::can_read() ) {
+			return;
+		}
+		$masterbar = \WpApp\Masterbar::get_instance_for_app( App::URL_PATH );
+		$items = $masterbar ? $masterbar->get_preview_menu_items() : array();
+		$read_only = array_fill_keys( array( 'all', 'contacts', 'reunions', 'interactive-tree', 'calendar', 'birthdays' ), true );
+		foreach ( array_intersect_key( $items, $read_only ) as $id => $item ) {
+			$bar->add_node(
+				array(
+					'id'     => 'familypedia-shared-' . $id,
+					'parent' => 'wp-app-familypedia',
+					'title'  => $item['title'],
+					'href'   => $item['href'],
+					'meta'   => array( 'class' => 'wp-app-menu-item' ),
+				)
+			);
+		}
+	}
+
 	/** Render only the shared dispatcher, regardless of query-string route overrides. */
 	public static function dispatch() {
 		global $wp_app_route;
+		set_query_var( 'wp_app_request', true );
 		set_query_var( 'wp_app_path', App::URL_PATH );
 		set_query_var( 'share_key', self::$key );
 		set_query_var( 'shared_path', self::$path );
@@ -442,6 +479,8 @@ class Shared_View {
 			'app_path' => App::URL_PATH,
 			'template' => 'shared.php',
 		);
+		// Shared dispatch runs before core initializes the admin bar at priority 0.
+		_wp_admin_bar_init();
 		self::render();
 		exit;
 	}

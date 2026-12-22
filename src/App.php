@@ -32,9 +32,8 @@ class App extends BaseApp {
 				// Owned content: REST reads are gated with the app's capability and
 				// OpenStation keeps these menus out of its dock.
 				'post_types'                   => array( Person::POST_TYPE, Front_Page::POST_TYPE ),
-				// A wiki about a family is read by the family, so the masterbar
-				// is only useful once you are signed in.
-				'show_masterbar_for_anonymous' => false,
+				// Shared links use WpApp's existing logged-out header.
+				'show_masterbar_for_anonymous' => Shared_View::is_request(),
 			)
 		);
 

@@ -179,6 +179,8 @@ uses the password hash. Saving an unchanged password keeps existing sessions.
 Save the view, then send its link and password to relatives. Open the link in an
 incognito window to try it. Visitors can browse the existing tree, profiles,
 related pages, contacts, calendar, and reunions attended by included people.
+Shared pages use wp-app’s existing logged-out header with only Familypedia’s
+read-only navigation.
 Use **Pause all sharing** on the overview to block all shared links, including
 existing visitor sessions, while keeping the saved views. **Enable sharing**
 restores access. **Delete shared view** in the editor removes that view and

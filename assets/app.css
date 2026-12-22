@@ -756,6 +756,11 @@ body.familypedia input[type="checkbox"].familypedia-gedcom-tree__front-check {
 		flex-direction: column;
 	}
 
+	.familypedia-search {
+		min-width: 0;
+		max-width: 100%;
+	}
+
 	.familypedia-search input[type="search"] {
 		flex: 1 1 auto;
 		min-width: 0;
