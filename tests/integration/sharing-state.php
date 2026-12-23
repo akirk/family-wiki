@@ -1,0 +1,50 @@
+<?php
+/**
+ * Exercise sharing persistence with real WordPress options and admin requests.
+ *
+ * Run only in the disposable WordPress site created by the Tests workflow.
+ */
+if ( '1' !== getenv( 'FAMILYPEDIA_ISOLATED_TESTS' ) || ! defined( 'WP_CLI' ) || ! WP_CLI ) {
+	throw new RuntimeException( 'This test requires an explicitly isolated WordPress site.' );
+}
+require_once dirname( __DIR__, 2 ) . '/vendor/autoload.php';
+
+$share = array( 'password' => 'isolated-sharing-state-fixture', 'people' => array( 1 ) );
+$session = array( 'key' => 'fixture', 'password' => $share['password'] );
+$operation = $args[0] ?? '';
+
+switch ( $operation ) {
+	case 'setup':
+		delete_option( Family_Wiki\Shared_View::ENABLED_OPTION );
+		update_option( Family_Wiki\Shared_View::OPTION, array( 'fixture' => $share ) );
+		if ( ! Family_Wiki\Shared_View::valid_session( $session, 'fixture', $share ) ) {
+			throw new RuntimeException( 'Sharing must start enabled when its option has never been saved.' );
+		}
+		break;
+	case 'pause':
+	case 'resume':
+		$_POST = array(
+			'familypedia_manage_share' => '1',
+			'sharing_enabled' => 'pause' === $operation ? '0' : '1',
+		);
+		$_REQUEST['_wpnonce'] = wp_create_nonce( 'familypedia_manage_share' );
+		$sharing = new Family_Wiki\Shared_View();
+		$sharing->save();
+		throw new RuntimeException( 'The sharing handler must redirect after saving.' );
+	case 'assert-paused':
+		if ( Family_Wiki\Shared_View::is_enabled() || Family_Wiki\Shared_View::valid_session( $session, 'fixture', $share ) ) {
+			throw new RuntimeException( 'The first pause must persist and reject an existing visitor session on the next request.' );
+		}
+		break;
+	case 'assert-enabled':
+		if ( ! Family_Wiki\Shared_View::valid_session( $session, 'fixture', $share ) ) {
+			throw new RuntimeException( 'Resuming must restore access using the unchanged share and session.' );
+		}
+		break;
+	default:
+		throw new RuntimeException( 'Unknown sharing persistence test operation.' );
+}
+if ( array( 'fixture' => $share ) !== Family_Wiki\Shared_View::shares() ) {
+	throw new RuntimeException( 'Pausing and resuming must preserve saved views.' );
+}
+echo "Sharing persistence: {$operation} passed.\n";

@@ -52,3 +52,37 @@ jobs:
         env:
           NODE_PATH: ${{ runner.temp }}/person-picker/node_modules
         run: node --test tests/person-picker.cjs tests/dark-mode.cjs
+
+  sharing-persistence:
+    name: Sharing pause and resume in WordPress
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: wordpress
+          MYSQL_DATABASE: wordpress
+        ports: ['3306:3306']
+        options: >-
+          --health-cmd="mysqladmin ping -h localhost -pwordpress"
+          --health-interval=10s --health-timeout=5s --health-retries=10
+    steps:
+      - uses: actions/checkout@v6
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: mysqli, mbstring
+          tools: composer, wp-cli
+      - run: composer install --prefer-dist --no-interaction --no-progress
+      - name: Install disposable WordPress
+        run: |
+          wp core download --path="$RUNNER_TEMP/sharing-wordpress"
+          wp config create --path="$RUNNER_TEMP/sharing-wordpress" --dbname=wordpress --dbuser=root --dbpass=wordpress --dbhost=127.0.0.1
+          wp core install --path="$RUNNER_TEMP/sharing-wordpress" --url=http://localhost:8888 --title=Sharing --admin_user=admin --admin_password=isolated-test-password --admin_email=admin@example.org --skip-email
+      - name: Exercise the first pause and subsequent resume across requests
+        env:
+          FAMILYPEDIA_ISOLATED_TESTS: '1'
+        run: |
+          for operation in setup pause assert-paused resume assert-enabled pause assert-paused; do
+            wp --path="$RUNNER_TEMP/sharing-wordpress" --user=admin eval-file "$GITHUB_WORKSPACE/tests/integration/sharing-state.php" "$operation"
+          done
