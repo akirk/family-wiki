@@ -10,7 +10,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 $familypedia_page_title = __( 'Shared Familypedia', 'family-wiki' );
-$familypedia_login_intro = apply_filters( 'wp_app_logged_out_intro', '', App::URL_PATH );
+$familypedia_login_intro = apply_filters( 'wp_app_logged_out_intro', '', App::URL_PATH ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- This public hook belongs to the wp-app framework.
 require __DIR__ . '/partials/header.php';
 ?>
 <?php echo $familypedia_login_intro; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Trusted app introduction supplied by wp-app and site filters. ?>
