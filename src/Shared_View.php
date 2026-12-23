@@ -605,7 +605,8 @@ class Shared_View {
 		}
 		check_admin_referer( 'familypedia_manage_share' );
 		if ( isset( $_POST['sharing_enabled'] ) ) {
-			update_option( self::ENABLED_OPTION, '1' === $_POST['sharing_enabled'], false );
+			// WordPress skips a missing option when its first saved value is false.
+			update_option( self::ENABLED_OPTION, '1' === $_POST['sharing_enabled'] ? '1' : '0', false );
 			wp_safe_redirect( self::management_url() );
 			exit;
 		}
