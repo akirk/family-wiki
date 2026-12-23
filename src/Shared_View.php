@@ -45,6 +45,22 @@ class Shared_View {
 		return home_url( '/' . App::URL_PATH . '/' . ltrim( $path, '/' ) );
 	}
 
+	/** Reuse wp-app's introduction, including on older framework providers. */
+	public static function login_intro() {
+		$intro = apply_filters( 'wp_app_logged_out_intro', '', App::URL_PATH );
+		$apps = \WpApp\Registry::get_apps();
+		$app = $apps[ App::URL_PATH ] ?? null;
+		if ( ! $app || method_exists( $app, 'filter_logged_out_intro' ) || '' !== $intro ) {
+			return $intro;
+		}
+		// Other plugins can supply an older framework until the hook is released.
+		if ( ! method_exists( $app, 'prepend_login_intro' ) || ! \WpApp\Settings::get_settings()['show_login_intro'] || '404' === \WpApp\Settings::get_anonymous_access() ) {
+			return '';
+		}
+		wp_app_enqueue_style( 'wp-app-login', wp_app_get_asset_url( 'wp-app-login.css' ), array(), WP_APP_VERSION, App::URL_PATH );
+		return $app->prepend_login_intro( '' );
+	}
+
 	public static function editor_url( $key = '' ) {
 		return home_url( '/' . App::URL_PATH . '/sharing/' . ( $key ? $key . '/edit/' : 'new/' ) );
 	}

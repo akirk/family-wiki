@@ -19,6 +19,7 @@ if ( ! isset( $familypedia_page_title ) ) {
 }
 
 Assets::enqueue_app_style();
+$familypedia_can_browse = ! Shared_View::is_request() || Shared_View::can_read();
 
 /*
  * The app prints its own title and viewport below. wp_head() would print a
@@ -54,11 +55,13 @@ $familypedia_breadcrumb_section = App::breadcrumb_section( $wp_app_route['templa
 					<?php endif; ?>
 				</ol>
 			</nav>
+			<?php if ( $familypedia_can_browse ) : ?>
 			<form class="familypedia-search" role="search" method="get" action="<?php echo esc_url( home_url( '/' . App::URL_PATH . '/all/' ) ); ?>">
 				<label class="screen-reader-text" for="familypedia-search-field"><?php esc_html_e( 'Search your Familypedia', 'family-wiki' ); ?></label>
 				<input id="familypedia-search-field" type="search" name="s" value="<?php echo esc_attr( isset( $_GET['s'] ) ? sanitize_text_field( wp_unslash( $_GET['s'] ) ) : '' ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended ?>" placeholder="<?php esc_attr_e( 'Search your Familypedia', 'family-wiki' ); ?>" />
 				<button type="submit" class="familypedia-button"><?php esc_html_e( 'Search', 'family-wiki' ); ?></button>
 			</form>
+			<?php endif; ?>
 		</header>
 
 

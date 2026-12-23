@@ -10,8 +10,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 $familypedia_page_title = __( 'Shared Familypedia', 'family-wiki' );
+$familypedia_login_intro = Shared_View::login_intro();
 require __DIR__ . '/partials/header.php';
 ?>
+<?php echo $familypedia_login_intro; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Trusted app introduction supplied by wp-app and site filters. ?>
 <h1><?php esc_html_e( 'Shared Familypedia', 'family-wiki' ); ?></h1>
 <p><?php esc_html_e( 'Enter the password you received to explore this part of the family.', 'family-wiki' ); ?></p>
 <?php if ( isset( $_POST['familypedia_share_password'] ) ) : // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Password handling already verified the nonce. ?>
