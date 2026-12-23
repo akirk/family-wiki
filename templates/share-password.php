@@ -15,7 +15,7 @@ require __DIR__ . '/partials/header.php';
 ?>
 <?php echo $familypedia_login_intro; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Trusted app introduction supplied by wp-app and site filters. ?>
 <h1><?php esc_html_e( 'Shared Familypedia', 'family-wiki' ); ?></h1>
-<p><?php esc_html_e( 'Enter the password you received to explore this part of the family.', 'family-wiki' ); ?></p>
+<p><?php esc_html_e( 'If you have a password, you can enter it here.', 'family-wiki' ); ?></p>
 <?php if ( isset( $_POST['familypedia_share_password'] ) ) : // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Password handling already verified the nonce. ?>
 	<p role="alert"><?php esc_html_e( 'Unable to open this view. Check the password or try again in 15 minutes.', 'family-wiki' ); ?></p>
 <?php endif; ?>
