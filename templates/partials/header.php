@@ -61,12 +61,6 @@ $familypedia_breadcrumb_section = App::breadcrumb_section( $wp_app_route['templa
 			</form>
 		</header>
 
-		<?php if ( class_exists( Shared_View::class ) && Shared_View::can_read() ) : ?>
-			<form method="post">
-				<?php wp_nonce_field( 'familypedia_share_' . wp_app_get_route_var( 'share_key' ) ); ?>
-				<button class="familypedia-button" name="familypedia_share_logout" value="1"><?php esc_html_e( 'Close shared view', 'family-wiki' ); ?></button>
-			</form>
-		<?php endif; ?>
 
 		<?php if ( $familypedia_notice ) : ?>
 			<p class="familypedia-notice familypedia-notice--<?php echo esc_attr( $familypedia_notice['type'] ); ?>"><?php echo esc_html( $familypedia_notice['message'] ); ?></p>

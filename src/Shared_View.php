@@ -10,7 +10,11 @@ namespace Family_Wiki;
 class Shared_View {
 	const OPTION = 'familypedia_shared_views';
 	const ENABLED_OPTION = 'familypedia_sharing_enabled';
+	const ACCESS_NONCE = 'familypedia_share_access';
+	const COOKIE = 'familypedia_share';
 	private static $key = '';
+	private static $request = false;
+	private static $legacy = false;
 	private static $share;
 	private static $ids;
 	private static $authenticated = false;
@@ -28,7 +32,6 @@ class Shared_View {
 		// Sharing never gives a visitor WordPress editing capabilities, including
 		// when an editor opens a shared URL in their existing browser session.
 		add_filter( 'map_meta_cap', array( __CLASS__, 'read_only_caps' ) );
-		add_filter( 'home_url', array( __CLASS__, 'shared_url' ), 10, 2 );
 		add_action( 'wp_loaded', array( $this, 'authenticate' ), 1 );
 		add_action( 'template_redirect', array( __CLASS__, 'dispatch' ), -100 );
 		add_action( 'admin_bar_menu', array( __CLASS__, 'shared_masterbar' ), PHP_INT_MAX );
@@ -36,6 +39,10 @@ class Shared_View {
 
 	public static function management_url() {
 		return home_url( '/' . App::URL_PATH . '/sharing/' );
+	}
+
+	public static function public_url( $path = '' ) {
+		return home_url( '/' . App::URL_PATH . '/' . ltrim( $path, '/' ) );
 	}
 
 	public static function editor_url( $key = '' ) {
@@ -131,40 +138,59 @@ class Shared_View {
 		return self::is_enabled() && is_array( $session ) && isset( $session['key'], $session['password'] ) && $session['key'] === $key && $session['password'] === $share['password'];
 	}
 
-	/** Recognize sharing independently of query parameters and WordPress routes. */
+	/** Password-only visitors use the app URL; signed-in editors keep the full app. */
 	public static function is_request() {
-		if ( self::$share ) {
+		if ( self::$request ) {
 			return true;
 		}
 		if ( empty( $_SERVER['REQUEST_URI'] ) ) {
 			return false;
 		}
-		$path = wp_parse_url( wp_unslash( $_SERVER['REQUEST_URI'] ), PHP_URL_PATH ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Compared to an exact path and a restricted identifier.
-		$base = wp_parse_url( home_url( '/' . App::URL_PATH . '/shared/' ), PHP_URL_PATH );
-		if ( ! preg_match( '#^' . preg_quote( $base, '#' ) . '([a-z0-9]+)(?:/|$)#', $path, $match ) ) {
+		$path = wp_parse_url( wp_unslash( $_SERVER['REQUEST_URI'] ), PHP_URL_PATH ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Compared with the exact app path.
+		$base = rtrim( wp_parse_url( self::public_url(), PHP_URL_PATH ), '/' );
+		if ( ! is_string( $path ) || ! preg_match( '#^' . preg_quote( $base, '#' ) . '(?:/(.*))?$#', $path, $match ) ) {
 			return false;
 		}
+		$relative = trim( $match[1] ?? '', '/' );
 		$shares = self::shares();
-		if ( empty( $shares[ $match[1] ] ) ) {
-			return false;
+		if ( preg_match( '#^shared/([a-z0-9]+)(?:/(.*))?$#', $relative, $legacy ) ) {
+			if ( ! isset( $shares[ $legacy[1] ] ) ) {
+				return false;
+			}
+			self::$legacy = true;
+			self::$key = $legacy[1];
+			self::$share = $shares[ self::$key ];
+			self::$path = $legacy[2] ?? '';
+		} else {
+			if ( ! $shares || current_user_can( 'edit_others_pages' ) ) {
+				return false;
+			}
+			self::$path = $relative;
+			$token = isset( $_COOKIE[ self::COOKIE ] ) && is_string( $_COOKIE[ self::COOKIE ] ) ? sanitize_text_field( wp_unslash( $_COOKIE[ self::COOKIE ] ) ) : '';
+			$session = $token ? get_transient( 'fw_share_session_' . wp_hash( $token ) ) : false;
+			$key = is_array( $session ) ? ( $session['key'] ?? '' ) : '';
+			if ( isset( $shares[ $key ] ) && self::valid_session( $session, $key, $shares[ $key ] ) ) {
+				self::$key = $key;
+				self::$share = $shares[ $key ];
+			}
 		}
-		self::$key = $match[1];
-		self::$path = ltrim( substr( $path, strlen( $base . self::$key ) ), '/' );
-		self::$share = $shares[ self::$key ];
+		self::$request = true;
 		return true;
+	}
+
+	/** Compare using WordPress's existing password verifier, including older hashes. */
+	public static function matching_passwords( $password, $shares, $exclude = '' ) {
+		$matches = array();
+		foreach ( $shares as $key => $share ) {
+			if ( $key !== $exclude && isset( $share['password'] ) && wp_check_password( $password, $share['password'] ) ) {
+				$matches[] = $key;
+			}
+		}
+		return $matches;
 	}
 
 	public static function read_only_caps( $caps ) {
 		return array( 'do_not_allow' );
-	}
-
-	/** Keep existing templates, forms, and tree links within the shared view. */
-	public static function shared_url( $url, $path ) {
-		$prefix = '/' . App::URL_PATH . '/';
-		if ( 0 === strpos( $path, $prefix ) && 0 !== strpos( $path, $prefix . 'shared/' ) ) {
-			$url = str_replace( $prefix, $prefix . 'shared/' . self::$key . '/', $url );
-		}
-		return $url;
 	}
 
 	public function authenticate() {
@@ -175,24 +201,37 @@ class Shared_View {
 			self::$authenticated = false;
 			return;
 		}
-		$cookie = 'familypedia_share_' . self::$key;
+		$cookie = self::COOKIE;
+		$legacy_cookie = 'familypedia_share_' . self::$key;
 		$token = isset( $_COOKIE[ $cookie ] ) && is_string( $_COOKIE[ $cookie ] ) ? sanitize_text_field( wp_unslash( $_COOKIE[ $cookie ] ) ) : '';
+		if ( ! $token && self::$legacy && isset( $_COOKIE[ $legacy_cookie ] ) && is_string( $_COOKIE[ $legacy_cookie ] ) ) {
+			$token = sanitize_text_field( wp_unslash( $_COOKIE[ $legacy_cookie ] ) );
+		}
 		$session_key = 'fw_share_session_' . wp_hash( $token );
 		$session = $token ? get_transient( $session_key ) : false;
-		self::$authenticated = self::valid_session( $session, self::$key, self::$share );
+		self::$authenticated = self::$share && self::valid_session( $session, self::$key, self::$share );
 		if ( isset( $_POST['familypedia_share_logout'] ) ) {
-			check_admin_referer( 'familypedia_share_' . self::$key );
+			check_admin_referer( 'familypedia_share_logout_' . self::$key );
 			delete_transient( $session_key );
 			self::$authenticated = false;
 			setcookie( $cookie, '', $this->cookie_options( time() - HOUR_IN_SECONDS ) );
+			setcookie( $legacy_cookie, '', $this->cookie_options( time() - HOUR_IN_SECONDS ) );
+			$legacy_options = $this->cookie_options( time() - HOUR_IN_SECONDS );
+			$legacy_options['path'] .= 'shared/' . self::$key . '/';
+			setcookie( $legacy_cookie, '', $legacy_options );
+			wp_safe_redirect( self::public_url() );
+			exit;
 		}
 		if ( isset( $_POST['familypedia_share_password'] ) ) {
-			check_admin_referer( 'familypedia_share_' . self::$key );
+			check_admin_referer( self::ACCESS_NONCE );
 			$remote_address = isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : '';
-			$attempt_key = 'fw_share_attempt_' . wp_hash( self::$key . $remote_address );
+			$attempt_key = 'fw_share_attempt_' . wp_hash( 'app-entry:' . $remote_address );
 			$attempts = (int) get_transient( $attempt_key );
 			$password = is_string( $_POST['familypedia_share_password'] ) ? wp_unslash( $_POST['familypedia_share_password'] ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Passwords must be verified without modification.
-			if ( $attempts < 10 && wp_check_password( $password, self::$share['password'] ) ) {
+			$matches = $attempts < 10 ? self::matching_passwords( $password, self::shares() ) : array();
+			if ( 1 === count( $matches ) ) {
+				self::$key = $matches[0];
+				self::$share = self::shares()[ self::$key ];
 				$token = wp_generate_password( 48, false );
 				set_transient(
 					'fw_share_session_' . wp_hash( $token ),
@@ -204,10 +243,17 @@ class Shared_View {
 				);
 				setcookie( $cookie, $token, $this->cookie_options( time() + WEEK_IN_SECONDS ) );
 				delete_transient( $attempt_key );
-				wp_safe_redirect( home_url( '/' . App::URL_PATH . '/' ) );
+				wp_safe_redirect( self::public_url() );
 				exit;
 			}
 			set_transient( $attempt_key, $attempts + 1, 15 * MINUTE_IN_SECONDS );
+		}
+		if ( self::$legacy ) {
+			if ( self::$authenticated ) {
+				setcookie( $cookie, $token, $this->cookie_options( time() + WEEK_IN_SECONDS ) );
+			}
+			wp_safe_redirect( self::public_url( self::$authenticated ? self::$path : '' ) );
+			exit;
 		}
 		if ( self::$authenticated ) {
 			$this->scope();
@@ -368,9 +414,7 @@ class Shared_View {
 	}
 
 	private function scope() {
-		remove_filter( 'home_url', array( __CLASS__, 'shared_url' ), 10 );
 		$people = Tree::get_people();
-		add_filter( 'home_url', array( __CLASS__, 'shared_url' ), 10, 2 );
 		self::$ids = array_fill_keys( self::selected_people( $people, self::$share ), true );
 		// Include published related pages below selected people, at every depth.
 		$pages = Person::get_all();
@@ -440,10 +484,12 @@ class Shared_View {
 		foreach ( (array) $bar->get_nodes() as $node ) {
 			$bar->remove_node( $node->id );
 		}
+		$apps = \WpApp\Settings::get_registered_apps();
+		$icon = \WpApp\Masterbar::get_app_link_icon_html_for_app( App::URL_PATH, $apps[ App::URL_PATH ] ?? array(), __( 'Familypedia', 'family-wiki' ) );
 		$bar->add_node(
 			array(
 				'id'    => 'wp-app-familypedia',
-				'title' => esc_html__( 'Familypedia', 'family-wiki' ),
+				'title' => '<span class="wp-app-link-title">' . $icon . '<span class="wp-app-link-text">' . esc_html__( 'Familypedia', 'family-wiki' ) . '</span></span>',
 				'href'  => home_url( '/' . App::URL_PATH . '/' ),
 				'meta'  => array( 'class' => 'wp-app-main-menu-item' ),
 			)
@@ -465,6 +511,14 @@ class Shared_View {
 				)
 			);
 		}
+		$bar->add_node(
+			array(
+				'id'     => 'familypedia-shared-close',
+				'parent' => 'wp-app-familypedia',
+				'title'  => '<form method="post" class="familypedia-shared-close-form">' . wp_nonce_field( 'familypedia_share_logout_' . self::$key, '_wpnonce', false, false ) . '<button type="submit" class="familypedia-shared-close" name="familypedia_share_logout" value="1">' . esc_html__( 'Close shared view', 'family-wiki' ) . '</button></form>',
+				'meta'   => array( 'class' => 'wp-app-menu-item wp-app-menu-separator-before' ),
+			)
+		);
 	}
 
 	/** Render only the shared dispatcher, regardless of query-string route overrides. */
@@ -501,7 +555,7 @@ class Shared_View {
 		}
 		$path = trim( wp_app_get_route_var( 'shared_path', '' ), '/' );
 		$routes = array(
-			''                 => 'interactive-tree',
+			''                 => 'index',
 			'all'              => 'all',
 			'tree'             => 'tree',
 			'interactive-tree' => 'interactive-tree',
@@ -518,7 +572,7 @@ class Shared_View {
 		set_query_var( 'related', '' );
 		if ( isset( $routes[ $path ] ) ) {
 			$template = $routes[ $path ];
-			if ( '' === $path || 'interactive-tree' === $path || 'tree' === $path ) {
+			if ( 'interactive-tree' === $path || 'tree' === $path ) {
 				$root = self::shared_origin( Tree::get_people(), self::$share );
 				if ( self::allows( $root ) ) {
 					set_query_var( 'person', Person::path( $root ) );
@@ -587,6 +641,9 @@ class Shared_View {
 			$label = isset( $_POST['share_label'] ) ? sanitize_text_field( wp_unslash( $_POST['share_label'] ) ) : '';
 			if ( '' === $label ) {
 				wp_die( esc_html__( 'Give the shared view a name.', 'family-wiki' ) );
+			}
+			if ( self::matching_passwords( $password, $shares, $key ) ) {
+				wp_die( esc_html__( 'This password is already used by another shared view. Choose a different password.', 'family-wiki' ) );
 			}
 			$encrypted = self::encrypt_password( $password, wp_salt( 'auth' ) );
 			if ( false === $encrypted ) {

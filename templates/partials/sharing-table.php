@@ -33,12 +33,11 @@ if ( ! defined( 'ABSPATH' ) ) {
 						<?php if ( '' !== $familypedia_query ) : ?>
 							<td class="familypedia-sharing-table-matches"><?php echo esc_html( implode( ', ', $familypedia_row['matches'] ) ); ?></td>
 						<?php endif; ?>
-						<td><a href="<?php echo esc_url( home_url( '/' . App::URL_PATH . '/shared/' . $familypedia_row['key'] . '/' ) ); ?>" target="_blank" rel="noopener noreferrer"><?php echo esc_html( __( 'Open shared view', 'family-wiki' ) ); ?></a></td>
+						<td><a href="<?php echo esc_url( Shared_View::public_url() ); ?>" target="_blank" rel="noopener noreferrer"><?php echo esc_html( __( 'Open shared view', 'family-wiki' ) ); ?></a></td>
 						<td><button class="familypedia-sharing-copy" type="button" data-sharing-copy="<?php echo esc_attr( $familypedia_row['key'] ); ?>" data-sharing-password="<?php echo esc_attr( $familypedia_share_passwords[ $familypedia_row['key'] ] ?? '' ); ?>"><?php echo esc_html( __( 'Copy password', 'family-wiki' ) ); ?></button></td>
 					</tr>
 				<?php endforeach; ?>
 			</tbody>
 		</table>
 	</div>
-	<p data-sharing-copy-status role="status" aria-live="polite"></p>
 <?php endif; ?>

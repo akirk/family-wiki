@@ -118,6 +118,9 @@ test('person selection preserves dates and sharing submits the visible branch', 
   assert.equal(await passwordLength.isVisible(), false, 'A blank field has guidance without a length bar');
   await password.fill('A1!');
   assert.equal(await passwordHint.textContent(), 'Short — try several unrelated words (15+ characters).', 'Numbers and symbols do not replace length');
+  await password.fill('other family phrase');
+  assert.equal(await password.evaluate(input => input.validity.customError), true, 'A password used by another view is rejected before submission');
+  assert.equal(await password.evaluate(input => input.validationMessage), 'This password is already used by another shared view. Choose a different password.');
   await password.fill('orchard river lantern');
   assert.equal(await passwordHint.textContent(), 'Good length — prefer several unrelated words.', 'A long passphrase needs no numbers or symbols');
   assert.equal(await passwordLength.evaluate(progress => progress.value), 21);
@@ -251,6 +254,7 @@ test('person selection preserves dates and sharing submits the visible branch', 
   assert.deepEqual(await previewPeople(), [1, 3], 'Undo restores the preview together with the selection');
   await page.goto(url + '/sharing');
   assert.deepEqual(await page.locator('tbody tr').evaluateAll(rows => rows.map(row => row.dataset.sharingKey)), ['demo', 'other'], 'Sharing opens as a table of saved views');
+  assert.equal(await page.locator('tbody tr').first().getByRole('link', {name:'Open shared view', exact:true}).getAttribute('href'), 'https://example.org/familypedia/', 'Every shared view uses the normal Familypedia address');
   for (const width of [320, 390, 1280]) {
    await page.setViewportSize({width, height:900});
    assert.equal(await page.locator('.familypedia-sharing-table-wrap').evaluate(node => node.scrollWidth <= node.clientWidth + 1), true, `Shared views fit without horizontal scrolling at ${width}px`);

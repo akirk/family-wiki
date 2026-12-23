@@ -18,8 +18,10 @@
 			var passwordHint = passwordFeedback.querySelector('[data-sharing-password-hint]');
 			var passwordLength = passwordFeedback.querySelector('[data-sharing-password-length]');
 			var passwordGuidance = passwordHint.textContent;
+			var otherPasswords = new Set(JSON.parse(form.dataset.sharingOtherPasswords || '[]'));
 			function updatePassword() {
 				var length = Array.from(password.value).length;
+				password.setCustomValidity(otherPasswords.has(password.value) ? form.dataset.sharingDuplicate : '');
 				passwordLength.hidden = !length;
 				passwordLength.value = Math.min(length, 24);
 				passwordHint.textContent = length ? passwordFeedback.dataset[length < 15 ? 'short' : 'long'] : passwordGuidance;

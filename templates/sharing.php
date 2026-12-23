@@ -63,7 +63,7 @@ require __DIR__ . '/partials/header.php';
 		<?php endif; ?>
 	</div>
 </form>
-<div data-sharing-overview data-copy-label="<?php esc_attr_e( 'Copy password', 'family-wiki' ); ?>" data-copied="<?php esc_attr_e( 'Copied', 'family-wiki' ); ?>" data-copy-error="<?php esc_attr_e( 'Unable to copy the password. Open the editor to select and copy it.', 'family-wiki' ); ?>">
+<div data-sharing-overview data-copied="<?php esc_attr_e( 'Copied', 'family-wiki' ); ?>" data-copy-error="<?php esc_attr_e( 'Copy failed', 'family-wiki' ); ?>">
 	<?php require __DIR__ . '/partials/sharing-table.php'; ?>
 </div>
 <?php require __DIR__ . '/partials/footer.php'; ?>

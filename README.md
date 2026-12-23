@@ -176,11 +176,17 @@ this display was added must be entered once (or replaced) to make them visible.
 Retrievable passwords are encrypted with the site secret; visitor login still
 uses the password hash. Saving an unchanged password keeps existing sessions.
 
-Save the view, then send its link and password to relatives. Open the link in an
-incognito window to try it. Visitors can browse the existing tree, profiles,
+Save the view, then send relatives the normal `/familypedia/` address and the
+view’s password. Logged-out visitors enter the password there; it selects their
+shared view. Every share must have a different password. Signed-in editors keep
+the regular full app. Open the address in an incognito window to try a share.
+Visitors can browse the existing tree, profiles,
 related pages, contacts, calendar, and reunions attended by included people.
 Shared pages use wp-app’s existing logged-out header with only Familypedia’s
-read-only navigation.
+read-only navigation, its usual app icon, and **Close shared view** in the menu.
+The shared homepage uses the standard highlights, family tree and recent updates
+for the selected people. Older generated share URLs continue to work and move
+to the normal app address.
 Use **Pause all sharing** on the overview to block all shared links, including
 existing visitor sessions, while keeping the saved views. **Enable sharing**
 restores access. **Delete shared view** in the editor removes that view and

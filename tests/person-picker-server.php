@@ -54,7 +54,7 @@ if ( in_array( $path, array( '/sharing', '/sharing/new', '/sharing/demo/edit', '
 		<div class="familypedia-page"><main class="familypedia-main">
 		<form class="familypedia-sharing-search" method="get" action="/sharing"><label for="sharing-person">Find shares containing a person</label><div><input type="search" id="sharing-person" name="q" list="sharing-people" value="<?php echo esc_attr( $familypedia_query ); ?>"><button type="submit">Search</button></div>
 		<datalist id="sharing-people"><?php foreach ( $fixture_labels as $id => $label ) { ?><option value="<?php echo esc_attr( $label ); ?>" data-person-id="<?php echo $id; ?>"></option><?php } ?></datalist></form>
-		<div data-sharing-overview data-copy-label="Copy password" data-copied="Copied" data-copy-error="Copy failed">
+		<div data-sharing-overview data-copied="Copied" data-copy-error="Copy failed">
 		<?php require __DIR__ . '/../templates/partials/sharing-table.php'; ?>
 		</div></main></div><script src="/sharing-overview.js"></script>
 		</body></html><?php
@@ -96,7 +96,7 @@ if ( in_array( $path, array( '/sharing', '/sharing/new', '/sharing/demo/edit', '
 	}
 	?>
 	<!doctype html><html><head><link rel="stylesheet" href="/app.css"><link rel="stylesheet" href="/tree.css"><link rel="stylesheet" href="/settings.css"></head><body class="familypedia">
-	<form data-sharing-selection data-selection-url="/sharing/selection" data-selection-nonce="fixture" data-selection-count="%d people selected to share" data-selection-one="%d person selected to share" data-selection-loading="Updating" data-selection-error="Selection failed" data-selection-required="Select at least one person to share.">
+	<form data-sharing-selection data-sharing-other-passwords='["other family phrase"]' data-sharing-duplicate="This password is already used by another shared view. Choose a different password." data-selection-url="/sharing/selection" data-selection-nonce="fixture" data-selection-count="%d people selected to share" data-selection-one="%d person selected to share" data-selection-loading="Updating" data-selection-error="Selection failed" data-selection-required="Select at least one person to share.">
 		<select name="base_person" required>
 			<?php foreach ( array_keys( $GLOBALS['fixture_tree'] ) as $id ) : ?>
 				<option value="<?php echo $id; ?>" <?php selected( $id, \Family_Wiki\Shared_View::origin( array( 'roots' => array() ), 1 ) ); ?>><?php echo \Family_Wiki\Editor::label_for( $id ); ?></option>

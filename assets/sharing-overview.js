@@ -16,7 +16,6 @@
 		}
 	}
 	document.querySelectorAll('[data-sharing-overview]').forEach(function (overview) {
-		var status = overview.querySelector('[data-sharing-copy-status]');
 		overview.querySelectorAll('[data-sharing-copy]').forEach(function (button) {
 			button.addEventListener('click', async function () {
 				var password = button.dataset.sharingPassword;
@@ -30,10 +29,8 @@
 						throw new Error('clipboard');
 					}
 					button.textContent = overview.dataset.copied;
-					status.textContent = overview.dataset.copied;
 				} catch (error) {
-					button.textContent = overview.dataset.copyLabel;
-					status.textContent = overview.dataset.copyError;
+					button.textContent = overview.dataset.copyError;
 				} finally {
 					button.disabled = false;
 				}
