@@ -20,7 +20,7 @@
 		overview.querySelectorAll('[data-sharing-copy]').forEach(function (button) {
 			button.addEventListener('click', async function () {
 				var password = button.dataset.sharingPassword;
-				if (!password) { status.textContent = overview.dataset.copyUnavailable; return; }
+				if (!password) { return; }
 				button.disabled = true;
 				try {
 					if (navigator.clipboard && window.isSecureContext) {

@@ -54,7 +54,7 @@ if ( in_array( $path, array( '/sharing', '/sharing/new', '/sharing/demo/edit', '
 		<div class="familypedia-page"><main class="familypedia-main">
 		<form class="familypedia-sharing-search" method="get" action="/sharing"><label for="sharing-person">Find shares containing a person</label><div><input type="search" id="sharing-person" name="q" list="sharing-people" value="<?php echo esc_attr( $familypedia_query ); ?>"><button type="submit">Search</button></div>
 		<datalist id="sharing-people"><?php foreach ( $fixture_labels as $id => $label ) { ?><option value="<?php echo esc_attr( $label ); ?>" data-person-id="<?php echo $id; ?>"></option><?php } ?></datalist></form>
-		<div data-sharing-overview data-copy-label="Copy password" data-copied="Copied" data-copy-error="Copy failed" data-copy-unavailable="Enter this password once in the editor before copying it.">
+		<div data-sharing-overview data-copy-label="Copy password" data-copied="Copied" data-copy-error="Copy failed">
 		<?php require __DIR__ . '/../templates/partials/sharing-table.php'; ?>
 		</div></main></div><script src="/sharing-overview.js"></script>
 		</body></html><?php
