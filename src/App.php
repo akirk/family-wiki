@@ -37,22 +37,6 @@ class App extends BaseApp {
 			)
 		);
 
-		// Reuse the renderer while other plugins still supply pre-hook wp-app.
-		if ( Shared_View::is_enabled() && ! method_exists( $this->app, 'filter_logged_out_intro' ) && method_exists( $this->app, 'prepend_login_intro' ) ) {
-			add_filter(
-				'wp_app_logged_out_intro',
-				function ( $html, $path ) {
-					if ( self::URL_PATH !== $path || ! \WpApp\Settings::get_settings()['show_login_intro'] || '404' === \WpApp\Settings::get_anonymous_access() ) {
-						return $html;
-					}
-					wp_app_enqueue_style( 'wp-app-login', wp_app_get_asset_url( 'wp-app-login.css' ), array(), WP_APP_VERSION, self::URL_PATH );
-					return $this->app->prepend_login_intro( $html );
-				},
-				10,
-				2
-			);
-		}
-
 		// Explicitly gate REST reads as well as the app templates.
 		\WpApp\Rest\Access::protect_post_type( Person::POST_TYPE, 'edit_others_pages' );
 		\WpApp\Rest\Access::protect_post_type( Front_Page::POST_TYPE, 'edit_others_pages' );

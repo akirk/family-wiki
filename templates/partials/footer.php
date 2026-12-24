@@ -14,7 +14,6 @@ if ( ! defined( 'ABSPATH' ) ) {
 ?>
 		</main>
 
-		<?php if ( $familypedia_can_browse ) : ?>
 		<footer class="familypedia-footer">
 			<nav aria-label="<?php esc_attr_e( 'Familypedia', 'family-wiki' ); ?>">
 				<a href="<?php echo esc_url( home_url( '/' . App::URL_PATH . '/all/' ) ); ?>"><?php esc_html_e( 'All Pages', 'family-wiki' ); ?></a>
@@ -36,7 +35,6 @@ if ( ! defined( 'ABSPATH' ) ) {
 				<?php endif; ?>
 			</nav>
 		</footer>
-		<?php endif; ?>
 	</div>
 
 	<?php wp_app_body_close(); ?>

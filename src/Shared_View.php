@@ -33,6 +33,7 @@ class Shared_View {
 		// when an editor opens a shared URL in their existing browser session.
 		add_filter( 'map_meta_cap', array( __CLASS__, 'read_only_caps' ) );
 		add_action( 'wp_loaded', array( $this, 'authenticate' ), 1 );
+		add_action( 'wp_app_login_landing_content', array( __CLASS__, 'password_form' ) );
 		add_action( 'template_redirect', array( __CLASS__, 'dispatch' ), -100 );
 		add_action( 'admin_bar_menu', array( __CLASS__, 'shared_masterbar' ), PHP_INT_MAX );
 	}
@@ -526,7 +527,7 @@ class Shared_View {
 
 	/** Render only the shared dispatcher, regardless of query-string route overrides. */
 	public static function dispatch() {
-		if ( ! self::is_request() ) {
+		if ( ! self::can_read() ) {
 			return;
 		}
 		global $wp_app_route;
@@ -545,13 +546,16 @@ class Shared_View {
 		exit;
 	}
 
-	public static function render() {
-		if ( ! self::is_request() ) {
-			status_header( 404 );
-			return;
+	/** Add only the sharing form to wp-app's native, theme-styled snippet page. */
+	public static function password_form( $app_path ) {
+		if ( App::URL_PATH === $app_path && self::is_request() && ! self::can_read() ) {
+			require dirname( __DIR__ ) . '/templates/partials/share-password.php';
 		}
-		if ( ! self::$authenticated ) {
-			require dirname( __DIR__ ) . '/templates/share-password.php';
+	}
+
+	public static function render() {
+		if ( ! self::can_read() ) {
+			status_header( 404 );
 			return;
 		}
 		$path = trim( wp_app_get_route_var( 'shared_path', '' ), '/' );

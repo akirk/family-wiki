@@ -74,6 +74,14 @@ jobs:
           extensions: mysqli, mbstring
           tools: composer, wp-cli
       - run: composer install --prefer-dist --no-interaction --no-progress
+      - name: Check out the companion wp-app action hook
+        uses: actions/checkout@v6
+        with:
+          repository: akirk/wp-app
+          ref: feature/logged-out-intro-hook
+          path: .wp-app-integration
+      - name: Use the companion framework sources for this integration test
+        run: cp -R .wp-app-integration/src/. vendor/akirk/wp-app/src/
       - name: Install disposable WordPress
         run: |
           wp core download --path="$RUNNER_TEMP/sharing-wordpress"
@@ -102,3 +110,5 @@ jobs:
             sleep 1
           done
           wp --path="$RUNNER_TEMP/sharing-wordpress" eval-file "$GITHUB_WORKSPACE/tests/integration/sharing-state.php" assert-landing
+          wp --path="$RUNNER_TEMP/sharing-wordpress" eval-file "$GITHUB_WORKSPACE/tests/integration/sharing-state.php" enable-landing
+          wp --path="$RUNNER_TEMP/sharing-wordpress" eval-file "$GITHUB_WORKSPACE/tests/integration/sharing-state.php" assert-sharing-form
