@@ -38,7 +38,7 @@ class App extends BaseApp {
 		);
 
 		// Reuse the renderer while other plugins still supply pre-hook wp-app.
-		if ( ! method_exists( $this->app, 'filter_logged_out_intro' ) && method_exists( $this->app, 'prepend_login_intro' ) ) {
+		if ( Shared_View::is_enabled() && ! method_exists( $this->app, 'filter_logged_out_intro' ) && method_exists( $this->app, 'prepend_login_intro' ) ) {
 			add_filter(
 				'wp_app_logged_out_intro',
 				function ( $html, $path ) {
