@@ -42,6 +42,24 @@ switch ( $operation ) {
 			throw new RuntimeException( 'Paused sharing must leave routing to wp-app without installing the shared dispatcher.' );
 		}
 		break;
+	case 'setup-landing':
+		update_option( 'blog_public', -1 );
+		update_option( Family_Wiki\Shared_View::ENABLED_OPTION, '0', false );
+		update_option( WpApp\Settings::OPTION, WpApp\Settings::sanitize_settings( array( 'login_behavior' => 'landing' ) ) );
+		break;
+	case 'assert-landing':
+		$response = wp_remote_get( 'http://localhost:8888/familypedia/', array( 'redirection' => 0 ) );
+		if ( is_wp_error( $response ) || 200 !== wp_remote_retrieve_response_code( $response ) || false === strpos( wp_remote_retrieve_body( $response ), 'wp-app-login-intro' ) ) {
+			throw new RuntimeException( 'Paused sharing must show the configured wp-app snippet page without redirecting to login.' );
+		}
+		if ( false !== strpos( wp_remote_retrieve_body( $response ), 'familypedia_share_password' ) ) {
+			throw new RuntimeException( 'Paused sharing must not add its password form to the snippet page.' );
+		}
+		$response = wp_remote_get( 'http://localhost:8888/legacy-private-page/', array( 'redirection' => 0 ) );
+		if ( is_wp_error( $response ) || 302 !== wp_remote_retrieve_response_code( $response ) || false === strpos( wp_remote_retrieve_header( $response, 'location' ), 'wp-login.php' ) ) {
+			throw new RuntimeException( 'Ordinary private pages must retain their legacy login redirect.' );
+		}
+		break;
 	case 'assert-enabled':
 		if ( ! Family_Wiki\Shared_View::valid_session( $session, 'fixture', $share ) ) {
 			throw new RuntimeException( 'Resuming must restore access using the unchanged share and session.' );

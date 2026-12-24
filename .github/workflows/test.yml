@@ -86,3 +86,19 @@ jobs:
           for operation in setup pause assert-paused resume assert-enabled pause assert-paused; do
             wp --path="$RUNNER_TEMP/sharing-wordpress" --user=admin eval-file "$GITHUB_WORKSPACE/tests/integration/sharing-state.php" "$operation"
           done
+      - name: Check the snippet page while sharing and legacy privacy coexist
+        env:
+          FAMILYPEDIA_ISOLATED_TESTS: '1'
+        run: |
+          ln -s "$GITHUB_WORKSPACE" "$RUNNER_TEMP/sharing-wordpress/wp-content/plugins/family-wiki"
+          wp --path="$RUNNER_TEMP/sharing-wordpress" plugin activate family-wiki
+          wp --path="$RUNNER_TEMP/sharing-wordpress" rewrite structure '/%postname%/'
+          wp --path="$RUNNER_TEMP/sharing-wordpress" eval-file "$GITHUB_WORKSPACE/tests/integration/sharing-state.php" setup-landing
+          php -S localhost:8888 -t "$RUNNER_TEMP/sharing-wordpress" "$RUNNER_TEMP/sharing-wordpress/index.php" > "$RUNNER_TEMP/sharing-server.log" 2>&1 &
+          sharing_server_pid=$!
+          trap 'kill "$sharing_server_pid"' EXIT
+          for attempt in $(seq 1 30); do
+            if curl --silent --fail http://localhost:8888/wp-login.php > /dev/null; then break; fi
+            sleep 1
+          done
+          wp --path="$RUNNER_TEMP/sharing-wordpress" eval-file "$GITHUB_WORKSPACE/tests/integration/sharing-state.php" assert-landing
