@@ -7,7 +7,9 @@
 if ( '1' !== getenv( 'FAMILYPEDIA_ISOLATED_TESTS' ) || ! defined( 'WP_CLI' ) || ! WP_CLI ) {
 	throw new RuntimeException( 'This test requires an explicitly isolated WordPress site.' );
 }
-require_once dirname( __DIR__, 2 ) . '/vendor/autoload.php';
+if ( ! class_exists( Family_Wiki\Shared_View::class ) ) {
+	require_once dirname( __DIR__, 2 ) . '/vendor/autoload.php';
+}
 
 $share = array( 'password' => 'isolated-sharing-state-fixture', 'people' => array( 1 ) );
 $session = array( 'key' => 'fixture', 'password' => $share['password'] );
