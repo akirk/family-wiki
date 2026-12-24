@@ -98,7 +98,7 @@ jobs:
         env:
           FAMILYPEDIA_ISOLATED_TESTS: '1'
         run: |
-          ln -s "$GITHUB_WORKSPACE" "$RUNNER_TEMP/sharing-wordpress/wp-content/plugins/family-wiki"
+          cp -R "$GITHUB_WORKSPACE" "$RUNNER_TEMP/sharing-wordpress/wp-content/plugins/family-wiki"
           wp --path="$RUNNER_TEMP/sharing-wordpress" plugin activate family-wiki
           wp --path="$RUNNER_TEMP/sharing-wordpress" rewrite structure '/%postname%/'
           wp --path="$RUNNER_TEMP/sharing-wordpress" eval-file "$GITHUB_WORKSPACE/tests/integration/sharing-state.php" setup-landing
