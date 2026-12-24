@@ -35,6 +35,12 @@ switch ( $operation ) {
 		if ( Family_Wiki\Shared_View::is_enabled() || Family_Wiki\Shared_View::valid_session( $session, 'fixture', $share ) ) {
 			throw new RuntimeException( 'The first pause must persist and reject an existing visitor session on the next request.' );
 		}
+		wp_set_current_user( 0 );
+		$_SERVER['REQUEST_URI'] = '/familypedia/';
+		$sharing = new Family_Wiki\Shared_View();
+		if ( Family_Wiki\Shared_View::is_request() || false !== has_action( 'template_redirect', array( Family_Wiki\Shared_View::class, 'dispatch' ) ) ) {
+			throw new RuntimeException( 'Paused sharing must leave routing to wp-app without installing the shared dispatcher.' );
+		}
 		break;
 	case 'assert-enabled':
 		if ( ! Family_Wiki\Shared_View::valid_session( $session, 'fixture', $share ) ) {
