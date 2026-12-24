@@ -140,6 +140,9 @@ class Shared_View {
 
 	/** Password-only visitors use the app URL; signed-in editors keep the full app. */
 	public static function is_request() {
+		if ( ! self::is_enabled() ) {
+			return false;
+		}
 		if ( self::$request ) {
 			return true;
 		}
@@ -523,6 +526,9 @@ class Shared_View {
 
 	/** Render only the shared dispatcher, regardless of query-string route overrides. */
 	public static function dispatch() {
+		if ( ! self::is_request() ) {
+			return;
+		}
 		global $wp_app_route;
 		set_query_var( 'wp_app_request', true );
 		set_query_var( 'wp_app_path', App::URL_PATH );
@@ -542,11 +548,6 @@ class Shared_View {
 	public static function render() {
 		if ( ! self::is_request() ) {
 			status_header( 404 );
-			return;
-		}
-		if ( ! self::is_enabled() ) {
-			status_header( 403 );
-			require dirname( __DIR__ ) . '/templates/share-paused.php';
 			return;
 		}
 		if ( ! self::$authenticated ) {
