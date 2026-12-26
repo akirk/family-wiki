@@ -274,7 +274,7 @@ class Shared_View {
 
 	/** The current nonce remains valid through the next WordPress nonce tick. */
 	public static function password_form_expires_at() {
-		$nonce_life = apply_filters( 'nonce_life', DAY_IN_SECONDS, self::ACCESS_NONCE );
+		$nonce_life = apply_filters( 'nonce_life', DAY_IN_SECONDS, self::ACCESS_NONCE ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Use the WordPress core nonce lifetime filter.
 		return (int) ( ( wp_nonce_tick( self::ACCESS_NONCE ) + 1 ) * ( $nonce_life / 2 ) );
 	}
 
