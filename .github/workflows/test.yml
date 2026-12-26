@@ -112,5 +112,10 @@ jobs:
           wp --path="$RUNNER_TEMP/sharing-wordpress" eval-file "$GITHUB_WORKSPACE/tests/integration/sharing-state.php" assert-landing
           wp --path="$RUNNER_TEMP/sharing-wordpress" eval-file "$GITHUB_WORKSPACE/tests/integration/sharing-state.php" enable-landing
           wp --path="$RUNNER_TEMP/sharing-wordpress" eval-file "$GITHUB_WORKSPACE/tests/integration/sharing-state.php" assert-sharing-form
-          wp --path="$RUNNER_TEMP/sharing-wordpress" eval-file "$GITHUB_WORKSPACE/tests/integration/sharing-state.php" assert-expired-form
-          wp --path="$RUNNER_TEMP/sharing-wordpress" eval-file "$GITHUB_WORKSPACE/tests/integration/sharing-state.php" assert-shared-menu
+          sharing_checks_failed=0
+          for operation in assert-expired-form assert-shared-menu; do
+            if ! wp --path="$RUNNER_TEMP/sharing-wordpress" eval-file "$GITHUB_WORKSPACE/tests/integration/sharing-state.php" "$operation"; then
+              sharing_checks_failed=1
+            fi
+          done
+          exit "$sharing_checks_failed"
