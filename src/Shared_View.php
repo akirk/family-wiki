@@ -19,6 +19,7 @@ class Shared_View {
 	private static $ids;
 	private static $authenticated = false;
 	private static $path = '';
+	private static $access_error = '';
 
 	public function __construct() {
 		add_action( 'wp_loaded', array( $this, 'save' ) );
@@ -227,7 +228,12 @@ class Shared_View {
 			exit;
 		}
 		if ( isset( $_POST['familypedia_share_password'] ) ) {
-			check_admin_referer( self::ACCESS_NONCE );
+			$nonce = isset( $_POST['_wpnonce'] ) && is_string( $_POST['_wpnonce'] ) ? sanitize_text_field( wp_unslash( $_POST['_wpnonce'] ) ) : '';
+			if ( ! wp_verify_nonce( $nonce, self::ACCESS_NONCE ) ) {
+				self::$authenticated = false;
+				self::$access_error = __( 'This page has expired. Please enter the password again.', 'family-wiki' );
+				return;
+			}
 			$remote_address = isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : '';
 			$attempt_key = 'fw_share_attempt_' . wp_hash( 'app-entry:' . $remote_address );
 			$attempts = (int) get_transient( $attempt_key );
@@ -251,6 +257,7 @@ class Shared_View {
 				exit;
 			}
 			set_transient( $attempt_key, $attempts + 1, 15 * MINUTE_IN_SECONDS );
+			self::$access_error = __( 'Unable to open this view. Check the password or try again in 15 minutes.', 'family-wiki' );
 		}
 		if ( self::$legacy ) {
 			if ( self::$authenticated ) {
@@ -260,8 +267,19 @@ class Shared_View {
 			exit;
 		}
 		if ( self::$authenticated ) {
+			wp_app_enqueue_style( 'wp-app-menu-separators', wp_app_get_asset_url( 'wp-app-menu-separators.css' ), array(), WP_APP_VERSION, App::URL_PATH );
 			$this->scope();
 		}
+	}
+
+	/** The current nonce remains valid through the next WordPress nonce tick. */
+	public static function password_form_expires_at() {
+		$nonce_life = apply_filters( 'nonce_life', DAY_IN_SECONDS, self::ACCESS_NONCE );
+		return (int) ( ( wp_nonce_tick( self::ACCESS_NONCE ) + 1 ) * ( $nonce_life / 2 ) );
+	}
+
+	public static function access_error() {
+		return self::$access_error;
 	}
 
 	private function cookie_options( $expires ) {
@@ -503,15 +521,28 @@ class Shared_View {
 		}
 		$masterbar = \WpApp\Masterbar::get_instance_for_app( App::URL_PATH );
 		$items = $masterbar ? $masterbar->get_preview_menu_items() : array();
-		$read_only = array_fill_keys( array( 'all', 'contacts', 'reunions', 'interactive-tree', 'calendar', 'birthdays' ), true );
-		foreach ( array_intersect_key( $items, $read_only ) as $id => $item ) {
+		$groups = array(
+			'all'              => 'pages',
+			'contacts'         => 'pages',
+			'reunions'         => 'pages',
+			'interactive-tree' => 'tree',
+			'calendar'         => 'dates',
+			'birthdays'        => 'dates',
+		);
+		$previous_group = '';
+		foreach ( array_intersect_key( $items, $groups ) as $id => $item ) {
+			$class = 'wp-app-menu-item';
+			if ( $previous_group && $previous_group !== $groups[ $id ] ) {
+				$class .= ' wp-app-menu-separator-before';
+			}
+			$previous_group = $groups[ $id ];
 			$bar->add_node(
 				array(
 					'id'     => 'familypedia-shared-' . $id,
 					'parent' => 'wp-app-familypedia',
 					'title'  => $item['title'],
 					'href'   => $item['href'],
-					'meta'   => array( 'class' => 'wp-app-menu-item' ),
+					'meta'   => array( 'class' => $class ),
 				)
 			);
 		}

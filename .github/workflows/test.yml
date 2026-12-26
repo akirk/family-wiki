@@ -51,7 +51,7 @@ jobs:
       - name: Run browser regressions
         env:
           NODE_PATH: ${{ runner.temp }}/person-picker/node_modules
-        run: node --test tests/person-picker.cjs tests/dark-mode.cjs
+        run: node --test tests/person-picker.cjs tests/dark-mode.cjs tests/sharing-access.cjs
 
   sharing-persistence:
     name: Sharing pause and resume in WordPress
