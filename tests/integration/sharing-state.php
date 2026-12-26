@@ -62,6 +62,39 @@ switch ( $operation ) {
 			throw new RuntimeException( 'The snippet page must use the theme presentation, not Familypedia layout or styles.' );
 		}
 		break;
+	case 'assert-expired-form':
+		$response = wp_remote_post(
+			'http://localhost:8888/familypedia/',
+			array( 'redirection' => 0, 'body' => array( 'familypedia_share_password' => 'retry-fixture', '_wpnonce' => 'expired-form-fixture' ) )
+		);
+		$html = wp_remote_retrieve_body( $response );
+		if ( 200 !== wp_remote_retrieve_response_code( $response ) || false === strpos( $html, 'This page has expired. Please enter the password again.' ) || ! preg_match( '/name="_wpnonce" value="([^"]+)"/', $html, $nonce ) || ! wp_verify_nonce( $nonce[1], Family_Wiki\Shared_View::ACCESS_NONCE ) ) {
+			throw new RuntimeException( 'An expired password form must render a clear retry message and a fresh valid form instead of the WordPress error page.' );
+		}
+		$response = wp_remote_post(
+			'http://localhost:8888/familypedia/',
+			array( 'redirection' => 0, 'body' => array( 'familypedia_share_password' => 'retry-fixture', '_wpnonce' => $nonce[1] ) )
+		);
+		if ( 200 !== wp_remote_retrieve_response_code( $response ) || false === strpos( wp_remote_retrieve_body( $response ), 'Unable to open this view.' ) || false !== strpos( wp_remote_retrieve_body( $response ), 'This page has expired.' ) ) {
+			throw new RuntimeException( 'The fresh form must allow the visitor to retry normal password verification.' );
+		}
+		break;
+	case 'assert-shared-menu':
+		wp_set_current_user( 0 );
+		$_SERVER['REQUEST_URI'] = '/familypedia/';
+		$_COOKIE[ Family_Wiki\Shared_View::COOKIE ] = 'isolated-shared-menu-session';
+		set_transient( 'fw_share_session_' . wp_hash( 'isolated-shared-menu-session' ), $session, 60 );
+		$sharing = new Family_Wiki\Shared_View();
+		$sharing->authenticate();
+		require_once ABSPATH . WPINC . '/class-wp-admin-bar.php';
+		$bar = new WP_Admin_Bar();
+		Family_Wiki\Shared_View::shared_masterbar( $bar );
+		$tree = $bar->get_node( 'familypedia-shared-interactive-tree' );
+		$close = $bar->get_node( 'familypedia-shared-close' );
+		if ( ! $tree || ! $close || false === strpos( $tree->meta['class'], 'wp-app-menu-separator-before' ) || false === strpos( $close->meta['class'], 'wp-app-menu-separator-before' ) ) {
+			throw new RuntimeException( 'Shared menu links must separate the tree and closing action into visual groups.' );
+		}
+		break;
 	case 'assert-landing':
 		$response = wp_remote_get( 'http://localhost:8888/familypedia/', array( 'redirection' => 0 ) );
 		if ( is_wp_error( $response ) || 200 !== wp_remote_retrieve_response_code( $response ) || false === strpos( wp_remote_retrieve_body( $response ), 'wp-app-login-intro' ) ) {
