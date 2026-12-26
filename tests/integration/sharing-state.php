@@ -75,7 +75,7 @@ switch ( $operation ) {
 			'http://localhost:8888/familypedia/',
 			array( 'redirection' => 0, 'body' => array( 'familypedia_share_password' => 'retry-fixture', '_wpnonce' => $nonce[1] ) )
 		);
-		if ( 200 !== wp_remote_retrieve_response_code( $response ) || false === strpos( wp_remote_retrieve_body( $response ), 'Unable to open this view.' ) || false !== strpos( wp_remote_retrieve_body( $response ), 'This page has expired.' ) ) {
+		if ( 200 !== wp_remote_retrieve_response_code( $response ) || false === strpos( wp_remote_retrieve_body( $response ), 'Unable to open this view.' ) || false !== strpos( wp_remote_retrieve_body( $response ), 'This page has expired. Please enter the password again.' ) ) {
 			throw new RuntimeException( 'The fresh form must allow the visitor to retry normal password verification.' );
 		}
 		break;
