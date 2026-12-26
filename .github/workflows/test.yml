@@ -51,4 +51,71 @@ jobs:
       - name: Run browser regressions
         env:
           NODE_PATH: ${{ runner.temp }}/person-picker/node_modules
-        run: node --test tests/person-picker.cjs tests/dark-mode.cjs
+        run: node --test tests/person-picker.cjs tests/dark-mode.cjs tests/sharing-access.cjs
+
+  sharing-persistence:
+    name: Sharing pause and resume in WordPress
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: wordpress
+          MYSQL_DATABASE: wordpress
+        ports: ['3306:3306']
+        options: >-
+          --health-cmd="mysqladmin ping -h localhost -pwordpress"
+          --health-interval=10s --health-timeout=5s --health-retries=10
+    steps:
+      - uses: actions/checkout@v6
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: mysqli, mbstring
+          tools: composer, wp-cli
+      - run: composer install --prefer-dist --no-interaction --no-progress
+      - name: Check out the companion wp-app action hook
+        uses: actions/checkout@v6
+        with:
+          repository: akirk/wp-app
+          ref: feature/logged-out-intro-hook
+          path: .wp-app-integration
+      - name: Use the companion framework sources for this integration test
+        run: cp -R .wp-app-integration/src/. vendor/akirk/wp-app/src/
+      - name: Install disposable WordPress
+        run: |
+          wp core download --path="$RUNNER_TEMP/sharing-wordpress"
+          wp config create --path="$RUNNER_TEMP/sharing-wordpress" --dbname=wordpress --dbuser=root --dbpass=wordpress --dbhost=127.0.0.1
+          wp core install --path="$RUNNER_TEMP/sharing-wordpress" --url=http://localhost:8888 --title=Sharing --admin_user=admin --admin_password=isolated-test-password --admin_email=admin@example.org --skip-email
+      - name: Exercise the first pause and subsequent resume across requests
+        env:
+          FAMILYPEDIA_ISOLATED_TESTS: '1'
+        run: |
+          for operation in setup pause assert-paused resume assert-enabled pause assert-paused; do
+            wp --path="$RUNNER_TEMP/sharing-wordpress" --user=admin eval-file "$GITHUB_WORKSPACE/tests/integration/sharing-state.php" "$operation"
+          done
+      - name: Check the snippet page while sharing and legacy privacy coexist
+        env:
+          FAMILYPEDIA_ISOLATED_TESTS: '1'
+        run: |
+          cp -R "$GITHUB_WORKSPACE" "$RUNNER_TEMP/sharing-wordpress/wp-content/plugins/family-wiki"
+          wp --path="$RUNNER_TEMP/sharing-wordpress" plugin activate family-wiki
+          wp --path="$RUNNER_TEMP/sharing-wordpress" rewrite structure '/%postname%/'
+          wp --path="$RUNNER_TEMP/sharing-wordpress" eval-file "$GITHUB_WORKSPACE/tests/integration/sharing-state.php" setup-landing
+          php -S localhost:8888 -t "$RUNNER_TEMP/sharing-wordpress" "$RUNNER_TEMP/sharing-wordpress/index.php" > "$RUNNER_TEMP/sharing-server.log" 2>&1 &
+          sharing_server_pid=$!
+          trap 'kill "$sharing_server_pid"' EXIT
+          for attempt in $(seq 1 30); do
+            if curl --silent --fail http://localhost:8888/wp-login.php > /dev/null; then break; fi
+            sleep 1
+          done
+          wp --path="$RUNNER_TEMP/sharing-wordpress" eval-file "$GITHUB_WORKSPACE/tests/integration/sharing-state.php" assert-landing
+          wp --path="$RUNNER_TEMP/sharing-wordpress" eval-file "$GITHUB_WORKSPACE/tests/integration/sharing-state.php" enable-landing
+          wp --path="$RUNNER_TEMP/sharing-wordpress" eval-file "$GITHUB_WORKSPACE/tests/integration/sharing-state.php" assert-sharing-form
+          sharing_checks_failed=0
+          for operation in assert-expired-form assert-shared-menu; do
+            if ! wp --path="$RUNNER_TEMP/sharing-wordpress" eval-file "$GITHUB_WORKSPACE/tests/integration/sharing-state.php" "$operation"; then
+              sharing_checks_failed=1
+            fi
+          done
+          exit "$sharing_checks_failed"

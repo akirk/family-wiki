@@ -15,6 +15,7 @@ class App extends BaseApp {
 	const VERSION = '2.2.1';
 
 	public function __construct() {
+		new Shared_View();
 		$this->app = new WpApp(
 			$this->get_template_dir(),
 			$this->get_url_path(),
@@ -31,9 +32,8 @@ class App extends BaseApp {
 				// Owned content: REST reads are gated with the app's capability and
 				// OpenStation keeps these menus out of its dock.
 				'post_types'                   => array( Person::POST_TYPE, Front_Page::POST_TYPE ),
-				// A wiki about a family is read by the family, so the masterbar
-				// is only useful once you are signed in.
-				'show_masterbar_for_anonymous' => false,
+				// Shared links use WpApp's existing logged-out header.
+				'show_masterbar_for_anonymous' => Shared_View::is_request(),
 			)
 		);
 
@@ -168,6 +168,9 @@ class App extends BaseApp {
 	 * app serves itself comes before the catch-all that looks up a person.
 	 */
 	protected function setup_routes(): void {
+		$this->app->route( 'sharing/new', 'sharing-edit.php' );
+		$this->app->route( 'sharing/(?P<share_key>[a-z0-9]+)/edit', 'sharing-edit.php', array( 'share_key' ) );
+		$this->app->route( 'sharing', 'sharing.php' );
 		$this->app->route( '', 'index.php' );
 		$this->app->route( 'all', 'all.php' );
 		$this->app->route( 'contacts', 'contacts.php' );
@@ -240,6 +243,10 @@ class App extends BaseApp {
 			$manage_args = array();
 		}
 		if ( current_user_can( 'edit_others_pages' ) ) {
+			if ( current_user_can( 'manage_options' ) ) {
+				$this->app->add_menu_item( 'sharing', __( 'Sharing', 'family-wiki' ), Shared_View::management_url(), $manage_args );
+				$manage_args = array();
+			}
 			$this->app->add_menu_item( 'settings', __( 'Settings', 'family-wiki' ), Settings::url(), $manage_args );
 		}
 	}
@@ -262,7 +269,8 @@ class App extends BaseApp {
 
 		$path = $related ? $person . '/' . $related : $person;
 
-		return Person::get_by_path( $path );
+		$post = Person::get_by_path( $path );
+		return $post && Shared_View::allows( $post->ID ) ? $post : null;
 	}
 
 	/**
@@ -274,6 +282,10 @@ class App extends BaseApp {
 	 */
 	public static function breadcrumb_section( $template, $person = null ) {
 		$sections = array(
+			'sharing'    => array(
+				'label'     => __( 'Sharing', 'family-wiki' ),
+				'templates' => array( 'sharing-edit.php' ),
+			),
 			'reunions'   => array(
 				'label'     => __( 'Reunions and visits', 'family-wiki' ),
 				'templates' => array( 'reunions.php', 'edit-reunion.php' ),

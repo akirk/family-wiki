@@ -222,6 +222,53 @@ class Tree {
 	}
 
 	/**
+	 * An ancestor outline, with one checkbox per person for selection forms.
+	 *
+	 * @param string $name     Submitted field name, without array brackets.
+	 * @param array  $selected Selected person IDs.
+	 * @param array  $labels   Person IDs mapped to Editor::label_for() labels.
+	 * @param int    $origin   Person to show at the start of the outline.
+	 * @return string Escaped checkbox outline.
+	 */
+	public static function render_checkboxes( $name, $selected, $labels, $origin = 0 ) {
+		$people = self::get_people();
+		$seen   = array();
+		$options = array(
+			'direction'      => 'parents',
+			'person_control' => static function ( $id ) use ( $name, $selected, $labels, &$seen ) {
+				$text = $labels[ $id ] ?? Editor::label_for( $id );
+				$label = esc_html( $text );
+				$row = '<span class="familypedia-sharing-row" data-sharing-row data-person-id="' . esc_attr( $id ) . '" data-person-label="' . esc_attr( $text ) . '">';
+				if ( isset( $seen[ $id ] ) ) {
+					return $row . $label . ' <em class="familypedia-tree__seen">' . esc_html__( '(see above)', 'family-wiki' ) . '</em></span>';
+				}
+				$seen[ $id ] = true;
+				return $row . '<label><input type="checkbox" name="' . esc_attr( $name ) . '[]" value="' . esc_attr( $id ) . '"'
+					. ( in_array( (int) $id, $selected, true ) ? ' checked' : '' ) . ' /> ' . $label . '</label></span>';
+			},
+		);
+		// Start from the youngest generation and indent parents beneath their
+		// children, then cover disconnected people and cycles.
+		$roots = array_keys(
+			array_filter(
+				$people,
+				static function ( $person ) {
+					return empty( $person['children'] );
+				}
+			)
+		);
+		self::reset_expanded();
+		$out = '';
+		foreach ( array_merge( isset( $people[ $origin ] ) ? array( $origin ) : array(), $roots, array_keys( $people ) ) as $id ) {
+			if ( ! isset( $seen[ $id ] ) ) {
+				$out .= self::render_list( $id, $options );
+			}
+		}
+		self::reset_expanded();
+		return '<div class="familypedia-tree familypedia-tree--checkboxes">' . $out . '</div>';
+	}
+
+	/**
 	 * Forget which people were already drawn, so a second tree in the same
 	 * request starts fresh.
 	 */
@@ -238,11 +285,26 @@ class Tree {
 		$person = $people[ $id ];
 
 		if ( ! $options['expand_fully'] && isset( self::$expanded[ $id ] ) ) {
+			if ( isset( $options['person_control'] ) ) {
+				return '<li class="familypedia-tree__repeat">' . self::person_link( $id, $options ) . '</li>';
+			}
 			return '<li class="familypedia-tree__repeat">' . self::person_link( $id, $options )
 				. ' <em class="familypedia-tree__seen">' . esc_html__( '(see above)', 'family-wiki' ) . '</em></li>';
 		}
 
 		self::$expanded[ $id ] = true;
+
+		if ( isset( $options['direction'] ) && 'parents' === $options['direction'] ) {
+			$line = self::person_link( $id, $options );
+			if ( ! $person['parents'] ) {
+				return '<li>' . $line . '</li>';
+			}
+			$out = '<li>' . $line . '<ul>';
+			foreach ( $person['parents'] as $parent_id ) {
+				$out .= self::render_person( $parent_id, $depth + 1, $options );
+			}
+			return $out . '</ul></li>';
+		}
 
 		$partner_ids = array();
 		foreach ( $person['partners'] as $partner ) {
@@ -354,6 +416,10 @@ class Tree {
 	}
 
 	private static function person_link( $id, $options ) {
+		if ( isset( $options['person_control'] ) && is_callable( $options['person_control'] ) ) {
+			return call_user_func( $options['person_control'], $id );
+		}
+
 		$people = self::get_people();
 		$person = $people[ $id ];
 		$stub   = (bool) Person::field( 'is_stub', $id );
@@ -363,7 +429,7 @@ class Tree {
 		if ( ! $stub ) {
 			$class = ' class="familypedia-link--complete"';
 		}
-		$label  = '<a' . $class . ' href="' . esc_url( $url ) . '">' . esc_html( $person['title'] ) . '</a>';
+		$label = '<a' . $class . ' href="' . esc_url( $url ) . '">' . esc_html( $person['title'] ) . '</a>';
 
 		if ( $options['show_dates'] ) {
 			$years = self::year_range( $person );
@@ -445,6 +511,10 @@ class Tree {
 	 * Index of every person on this site, with relationships made symmetric.
 	 */
 	public static function get_people() {
+		return apply_filters( 'familypedia_tree_people', self::unfiltered_people() );
+	}
+
+	private static function unfiltered_people() {
 		if ( isset( self::$people ) ) {
 			return self::$people;
 		}

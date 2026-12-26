@@ -92,6 +92,12 @@ namespace {
 	verify_highlight( strpos($html,'Private person') === false, 'Do not reveal unpublished attendee names.' );
 	$GLOBALS['posts'][20]->thumbnail = 88;
 	verify_highlight( Family_Wiki\Reunion::photo_id( $GLOBALS['posts'][20] ) === 88, 'Prefer the featured photo over gallery images.' );
+	$full_posts = $GLOBALS['posts'];
+	$full_cache = $GLOBALS['cache'];
+	$GLOBALS['posts'] = array();
+	verify_highlight( Family_Wiki\Highlights::render( false ) === '', 'Scoped highlights must not reuse cached highlights from the full family.' );
+	verify_highlight( $GLOBALS['cache'] === $full_cache, 'Scoped highlights must not overwrite the regular homepage cache.' );
+	$GLOBALS['posts'] = $full_posts;
 	$old_keys = array_keys($GLOBALS['cache']); $GLOBALS['now'] = $GLOBALS['now']->modify('+1 day'); Family_Wiki\Highlights::render();
 	verify_highlight( count(array_keys($GLOBALS['cache'])) > count($old_keys), 'Highlights use a new cache key after the site-local day changes.' );
 	echo "Reunion anniversary date windows, ranges, New Year, leap days, timezone, privacy and highlight rendering checks passed.\n";

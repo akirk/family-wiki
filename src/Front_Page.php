@@ -200,17 +200,22 @@ class Front_Page {
 		return get_post( $post_id );
 	}
 
+	/** Shared homes reuse the standard blocks rather than unrelated custom prose. */
+	private static function content_to_render() {
+		if ( Shared_View::can_read() ) {
+			return self::DEFAULT_CONTENT;
+		}
+		$post = self::get_post();
+		$content = $post ? $post->post_content : '';
+		return '' === trim( $content ) || self::LEGACY_CONTENT === trim( $content ) ? self::DEFAULT_CONTENT : $content;
+	}
+
 	/**
 	 * The rendered front page. An empty or missing post falls back to the
 	 * default content, so the home page is never blank.
 	 */
 	public static function render() {
-		$post    = self::get_post();
-		$content = $post ? $post->post_content : '';
-
-		if ( '' === trim( $content ) || self::LEGACY_CONTENT === trim( $content ) ) {
-			$content = self::DEFAULT_CONTENT;
-		}
+		$content = self::content_to_render();
 
 		$content = apply_filters( 'the_content', $content );
 
@@ -222,14 +227,7 @@ class Front_Page {
 	 * the post is empty is the default content, so that is what gets asked.
 	 */
 	public static function has_tree() {
-		$post    = self::get_post();
-		$content = $post ? trim( $post->post_content ) : '';
-
-		if ( '' === $content ) {
-			$content = self::DEFAULT_CONTENT;
-		}
-
-		return self::blocks_have_tree( parse_blocks( $content ) );
+		return self::blocks_have_tree( parse_blocks( self::content_to_render() ) );
 	}
 
 	/** Explicit trees take precedence over the automatic homepage placeholder. */
@@ -321,7 +319,12 @@ class Front_Page {
 
 	/** Whether there are visible people to show on the homepage. */
 	public static function has_people() {
-		return (bool) Person::get_all( array( 'posts_per_page' => 1, 'fields' => 'ids' ) );
+		return (bool) Person::get_all(
+			array(
+				'posts_per_page' => 1,
+				'fields'         => 'ids',
+			)
+		);
 	}
 
 	public function render_highlights() {
@@ -329,7 +332,7 @@ class Front_Page {
 			return '';
 		}
 
-		$box = Highlights::render();
+		$box = Highlights::render( ! Shared_View::can_read() );
 
 		if ( $box || ! current_user_can( 'edit_pages' ) ) {
 			return $box;

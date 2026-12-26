@@ -61,6 +61,7 @@ $familypedia_breadcrumb_section = App::breadcrumb_section( $wp_app_route['templa
 			</form>
 		</header>
 
+
 		<?php if ( $familypedia_notice ) : ?>
 			<p class="familypedia-notice familypedia-notice--<?php echo esc_attr( $familypedia_notice['type'] ); ?>"><?php echo esc_html( $familypedia_notice['message'] ); ?></p>
 		<?php endif; ?>

@@ -125,13 +125,14 @@ class Links {
 			return $index;
 		}
 
+		$cacheable = apply_filters( 'familypedia_cache_browsing_data', true );
 		$cache_key = self::cache_key();
-		$index     = wp_cache_get( $cache_key, self::CACHE_GROUP );
+		$index     = $cacheable ? wp_cache_get( $cache_key, self::CACHE_GROUP ) : false;
 		if ( is_array( $index ) ) {
 			return $index;
 		}
 
-		$cached = get_transient( $cache_key );
+		$cached = $cacheable ? get_transient( $cache_key ) : false;
 		if ( is_array( $cached ) ) {
 			$index = $cached;
 			wp_cache_set( $cache_key, $index, self::CACHE_GROUP, HOUR_IN_SECONDS );
@@ -144,8 +145,10 @@ class Links {
 			$index[ Person::path( $post_id ) ]                = $post_id;
 		}
 
-		wp_cache_set( $cache_key, $index, self::CACHE_GROUP, HOUR_IN_SECONDS );
-		set_transient( $cache_key, $index, HOUR_IN_SECONDS );
+		if ( $cacheable ) {
+			wp_cache_set( $cache_key, $index, self::CACHE_GROUP, HOUR_IN_SECONDS );
+			set_transient( $cache_key, $index, HOUR_IN_SECONDS );
+		}
 
 		return $index;
 	}

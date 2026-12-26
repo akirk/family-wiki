@@ -45,7 +45,7 @@ class Contact {
 	/** Keep contact output behind the same capability as the family app. */
 	public static function render( $attributes, $content ) {
 		unset( $attributes );
-		return current_user_can( 'edit_others_pages' ) ? $content : '';
+		return ( current_user_can( 'edit_others_pages' ) || ( class_exists( Shared_View::class ) && Shared_View::can_read() ) ) ? $content : '';
 	}
 
 	/** Find contact blocks even when placed inside a Group or Columns block. */
@@ -83,12 +83,12 @@ class Contact {
 
 	/** Published, readable people with contact details, in name order. */
 	public static function entries( $search = '' ) {
-		if ( ! current_user_can( 'edit_others_pages' ) ) {
+		if ( ! current_user_can( 'edit_others_pages' ) && ! ( class_exists( Shared_View::class ) && Shared_View::can_read() ) ) {
 			return array();
 		}
 		$entries = array();
 		foreach ( Person::get_all() as $person ) {
-			if ( Wiki_Page::is_page( $person ) || post_password_required( $person ) || ! current_user_can( 'read_post', $person->ID ) ) {
+			if ( Wiki_Page::is_page( $person ) || post_password_required( $person ) || ( ! current_user_can( 'read_post', $person->ID ) && ! ( class_exists( Shared_View::class ) && Shared_View::can_read( $person->ID ) ) ) ) {
 				continue;
 			}
 			$blocks = self::blocks( parse_blocks( $person->post_content ) );

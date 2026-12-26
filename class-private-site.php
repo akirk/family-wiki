@@ -96,7 +96,15 @@ class Private_Site {
 		return array();
 	}
 
-	public function parse_request() {
+	public function parse_request( $wp = null ) {
+		// App requests have their own access policy, including the public snippet page.
+		if ( isset( $wp->query_vars['wp_app_path'], $wp->query_vars['wp_app_request'] ) && class_exists( App::class ) && App::URL_PATH === $wp->query_vars['wp_app_path'] ) {
+			return;
+		}
+		if ( class_exists( Shared_View::class ) && Shared_View::is_request() ) {
+			return;
+		}
+
 		if ( ! self::is_private() ) {
 			return;
 		}

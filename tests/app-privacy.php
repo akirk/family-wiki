@@ -21,6 +21,7 @@ namespace {
 	function verify_app_privacy( $condition, $message ) { if ( ! $condition ) { throw new RuntimeException( $message ); } }
 	require __DIR__ . '/../src/Person.php';
 	require __DIR__ . '/../src/Front_Page.php';
+	require __DIR__ . '/../src/Shared_View.php';
 	require __DIR__ . '/../src/App.php';
 	foreach ( array( -1, 0, 1 ) as $visibility ) {
 		$GLOBALS['app_privacy_options'] = array( 'blog_public' => $visibility, 'family_wiki_app_migration' => '2.0.0' );
@@ -35,4 +36,15 @@ namespace {
 		}
 	}
 	echo "App login, capability and REST protection survive disabling site privacy.\n";
+	$shared_session = array( 'key' => 'savedview', 'password' => 'stored-password-hash' );
+	$shared_record = array( 'password' => 'stored-password-hash', 'people' => array( 1 ) );
+	$GLOBALS['app_privacy_options'][ Family_Wiki\Shared_View::OPTION ] = array( 'savedview' => $shared_record );
+	verify_app_privacy( Family_Wiki\Shared_View::valid_session( $shared_session, 'savedview', $shared_record ), 'Sharing stays enabled by default for existing views and sessions.' );
+	$GLOBALS['app_privacy_options'][ Family_Wiki\Shared_View::ENABLED_OPTION ] = false;
+	verify_app_privacy( ! Family_Wiki\Shared_View::valid_session( $shared_session, 'savedview', $shared_record ), 'Pausing all sharing must reject an already authenticated visitor session.' );
+	verify_app_privacy( Family_Wiki\Shared_View::shares() === array( 'savedview' => $shared_record ), 'Pausing sharing keeps the saved view and its membership intact.' );
+	$GLOBALS['app_privacy_options'][ Family_Wiki\Shared_View::ENABLED_OPTION ] = true;
+	verify_app_privacy( Family_Wiki\Shared_View::valid_session( $shared_session, 'savedview', $shared_record ), 'Enabling sharing restores access using the unchanged view and password.' );
+	// Run sharing regressions through the existing privacy entry point in CI.
+	require __DIR__ . '/sharing.php';
 }
