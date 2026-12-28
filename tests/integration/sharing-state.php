@@ -141,6 +141,11 @@ switch ( $operation ) {
 		if ( false !== strpos( $get_page( $second, 'visitor-a' ), 'familypedia-you-badge' ) || (int) get_user_option( Family_Wiki\My_Person::OPTION, $admin->ID ) !== $first ) {
 			throw new RuntimeException( 'Clearing the shared viewpoint must not change the account identity.' );
 		}
+		$choose( $first );
+		$response = wp_remote_post( Family_Wiki\Person::url( $first ), array( 'redirection' => 0, 'cookies' => $cookies['visitor-a'], 'body' => array( 'familypedia_share_logout' => '1', '_wpnonce' => wp_create_nonce( 'familypedia_share_logout_fixture' ) ) ) );
+		if ( 302 !== wp_remote_retrieve_response_code( $response ) || false !== get_transient( 'fw_share_person_' . wp_hash( 'visitor-a' ) ) ) {
+			throw new RuntimeException( 'Closing the shared view must discard its temporary identity.' );
+		}
 		break;
 	case 'assert-landing':
 		$response = wp_remote_get( 'http://localhost:8888/familypedia/', array( 'redirection' => 0 ) );
