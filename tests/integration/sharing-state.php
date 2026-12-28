@@ -158,6 +158,39 @@ switch ( $operation ) {
 			throw new RuntimeException( 'Closing the shared view must hide its masterbar again.' );
 		}
 		break;
+	case 'assert-person-read-permissions':
+		$contact = '<!-- wp:family-wiki/contact --><div class="wp-block-family-wiki-contact"><p>Private contact fixture</p></div><!-- /wp:family-wiki/contact -->';
+		$allowed = wp_insert_post( array( 'post_type' => Family_Wiki\Person::POST_TYPE, 'post_status' => 'publish', 'post_title' => 'Readable person', 'post_content' => $contact ) );
+		$excluded = wp_insert_post( array( 'post_type' => Family_Wiki\Person::POST_TYPE, 'post_status' => 'publish', 'post_title' => 'Excluded person', 'post_content' => $contact ) );
+		$ordinary = wp_insert_post( array( 'post_type' => 'post', 'post_status' => 'publish', 'post_title' => 'Ordinary public post' ) );
+		$subscriber = wp_insert_user( array( 'user_login' => 'read-cap-subscriber', 'user_pass' => 'isolated-user-password', 'role' => 'subscriber' ) );
+		$editor = wp_insert_user( array( 'user_login' => 'read-cap-editor', 'user_pass' => 'isolated-user-password', 'role' => 'editor' ) );
+		if ( ! user_can( $editor, 'read_post', $allowed ) || user_can( $subscriber, 'read_post', $allowed ) || current_user_can( 'read_post', $allowed ) || ! user_can( $subscriber, 'read_post', $ordinary ) ) {
+			throw new RuntimeException( 'Person read permissions must require app access outside sharing and leave ordinary posts unchanged.' );
+		}
+		$share['people'] = array( $allowed );
+		update_option( Family_Wiki\Shared_View::OPTION, array( 'fixture' => $share ) );
+		Family_Wiki\Tree::flush_cache();
+		wp_set_current_user( 0 );
+		$_SERVER['REQUEST_URI'] = '/familypedia/';
+		$_COOKIE[ Family_Wiki\Shared_View::COOKIE ] = 'isolated-read-cap-session';
+		set_transient( 'fw_share_session_' . wp_hash( 'isolated-read-cap-session' ), $session, 60 );
+		$sharing = new Family_Wiki\Shared_View();
+		$sharing->authenticate();
+		if ( ! current_user_can( 'read_post', $allowed ) || current_user_can( 'read_post', $excluded ) || current_user_can( 'edit_post', $allowed ) || current_user_can( 'delete_post', $allowed ) || user_can( $editor, 'read_post', $allowed ) ) {
+			throw new RuntimeException( 'Shared read_post must grant only this visitor the selected posts while retaining read-only access.' );
+		}
+		$block_data = parse_blocks( $contact )[0];
+		foreach ( array( $allowed => true, $excluded => false ) as $id => $readable ) {
+			$block = new WP_Block( $block_data, array( 'postId' => $id ) );
+			if ( ( '' !== $block->render() ) !== $readable ) {
+				throw new RuntimeException( 'Contact rendering must use the block person context and its read_post permission.' );
+			}
+		}
+		if ( array( $allowed ) !== array_map( function ( $entry ) { return $entry['person']->ID; }, Family_Wiki\Contact::entries() ) ) {
+			throw new RuntimeException( 'The contact directory must render only readable people using each entry context.' );
+		}
+		break;
 	case 'assert-landing':
 		$response = wp_remote_get( 'http://localhost:8888/familypedia/', array( 'redirection' => 0 ) );
 		if ( is_wp_error( $response ) || 200 !== wp_remote_retrieve_response_code( $response ) || false === strpos( wp_remote_retrieve_body( $response ), 'wp-app-login-intro' ) ) {
