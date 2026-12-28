@@ -198,6 +198,18 @@ switch ( $operation ) {
 		if ( array( $allowed ) !== array_map( function ( $entry ) { return $entry['person']->ID; }, Family_Wiki\Contact::entries() ) ) {
 			throw new RuntimeException( 'The contact directory must render only readable people using each entry context.' );
 		}
+		$rejected = Family_Wiki\Shared_View::selection( array( 'base_person' => $allowed, 'side' => 'paternal' ) );
+		if ( ! is_wp_error( $rejected ) || 'invalid_selection_request' !== $rejected->get_error_code() ) {
+			throw new RuntimeException( 'Retired editor request formats must return a clear error without changing the saved selection.' );
+		}
+		$legacy_token = 'isolated-legacy-link-session';
+		set_transient( 'fw_share_session_' . wp_hash( $legacy_token ), $session, 60 );
+		$legacy_cookie = new WP_Http_Cookie( array( 'name' => 'familypedia_share_fixture', 'value' => $legacy_token ) );
+		$response = wp_remote_get( Family_Wiki\Shared_View::public_url( 'shared/fixture/' ), array( 'redirection' => 0, 'cookies' => array( $legacy_cookie ) ) );
+		$migrated = array_filter( wp_remote_retrieve_cookies( $response ), function ( $cookie ) use ( $legacy_token ) { return Family_Wiki\Shared_View::COOKIE === $cookie->name && $legacy_token === $cookie->value; } );
+		if ( 302 !== wp_remote_retrieve_response_code( $response ) || Family_Wiki\Shared_View::public_url() !== wp_remote_retrieve_header( $response, 'location' ) || ! $migrated ) {
+			throw new RuntimeException( 'Older links and cookies must still move visitors to the current shared URL.' );
+		}
 		$options = Family_Wiki\Highlights::family_history_person_options();
 		$random_card = Family_Wiki\Highlights::family_history_widget( array( 'images_only' => 'no', 'exclude_self' => 'no' ) );
 		$selected_card = Family_Wiki\Highlights::family_history_widget( array( 'person' => (string) $allowed ) );
@@ -206,6 +218,34 @@ switch ( $operation ) {
 		if ( array( 'random', $allowed ) !== array_keys( $options ) || $allowed !== ( $random_card['current'] ?? 0 ) || $allowed !== ( $selected_card['current'] ?? 0 ) || isset( $hidden_card['current'] ) || array( Family_Wiki\Person::url( $allowed ) ) !== array_column( $birthdays, 'url' ) ) {
 			throw new RuntimeException( 'Highlights must use per-person read access for choices, cards and cached birthday events without revealing excluded people.' );
 		}
+		break;
+	case 'save-explicit-share':
+		$person = wp_insert_post( array( 'post_type' => Family_Wiki\Person::POST_TYPE, 'post_status' => 'publish', 'post_title' => 'Explicit share fixture', 'post_name' => 'explicit-share-fixture' ) );
+		Family_Wiki\Tree::flush_cache();
+		$shares = Family_Wiki\Shared_View::shares();
+		$shares['legacy-fixture'] = array( 'label' => 'Legacy fixture', 'roots' => array( $person ), 'generations' => 0, 'excluded' => array(), 'password' => 'unused-legacy-fixture' );
+		update_option( Family_Wiki\Shared_View::OPTION, $shares );
+		$_POST = array( 'familypedia_manage_share' => '1', 'share_label' => 'Explicit fixture', 'base_person' => $person, 'people' => array( $person ), 'share_password' => 'isolated explicit share password' );
+		$_REQUEST['_wpnonce'] = wp_create_nonce( 'familypedia_manage_share' );
+		$sharing = new Family_Wiki\Shared_View();
+		$sharing->save();
+		throw new RuntimeException( 'Saving a share must redirect.' );
+	case 'assert-explicit-share':
+		$person = get_page_by_path( 'explicit-share-fixture', OBJECT, Family_Wiki\Person::POST_TYPE );
+		$shares = Family_Wiki\Shared_View::shares();
+		$saved = null;
+		foreach ( $shares as $record ) {
+			if ( 'Explicit fixture' === $record['label'] ) {
+				$saved = $record;
+			}
+		}
+		if ( ! $person || ! $saved || array( $person->ID ) !== $saved['people'] || $person->ID !== $saved['base_person'] || array_intersect( array( 'roots', 'generations', 'excluded', 'side' ), array_keys( $saved ) ) ) {
+			throw new RuntimeException( 'New shares must save explicit people and their base without obsolete selection fields.' );
+		}
+		if ( array( $person->ID ) !== Family_Wiki\Shared_View::selected_people( Family_Wiki\Tree::get_people(), $shares['legacy-fixture'] ) ) {
+			throw new RuntimeException( 'Existing rule-based shares must remain readable.' );
+		}
+		update_option( Family_Wiki\Shared_View::OPTION, array( 'fixture' => $share ) );
 		break;
 	case 'assert-landing':
 		$response = wp_remote_get( 'http://localhost:8888/familypedia/', array( 'redirection' => 0 ) );
