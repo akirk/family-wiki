@@ -95,6 +95,53 @@ switch ( $operation ) {
 			throw new RuntimeException( 'Shared menu links must separate the tree and closing action into visual groups.' );
 		}
 		break;
+	case 'assert-shared-identity':
+		$first = wp_insert_post( array( 'post_type' => Family_Wiki\Person::POST_TYPE, 'post_status' => 'publish', 'post_title' => 'Shared child' ) );
+		$second = wp_insert_post( array( 'post_type' => Family_Wiki\Person::POST_TYPE, 'post_status' => 'publish', 'post_title' => 'Shared parent' ) );
+		$outside = wp_insert_post( array( 'post_type' => Family_Wiki\Person::POST_TYPE, 'post_status' => 'publish', 'post_title' => 'Outside person' ) );
+		Family_Wiki\Person::update( 'father', $second, $first );
+		$share['people'] = array( $first, $second );
+		update_option( Family_Wiki\Shared_View::OPTION, array( 'fixture' => $share ) );
+		Family_Wiki\Tree::flush_cache();
+		$admin = get_user_by( 'login', 'admin' );
+		update_user_option( $admin->ID, Family_Wiki\My_Person::OPTION, $first );
+		require_once ABSPATH . WPINC . '/class-wp-http-cookie.php';
+		$cookies = array();
+		foreach ( array( 'visitor-a', 'visitor-b' ) as $visitor ) {
+			set_transient( 'fw_share_session_' . wp_hash( $visitor ), $session, 60 );
+			$cookies[ $visitor ] = array( new WP_Http_Cookie( array( 'name' => Family_Wiki\Shared_View::COOKIE, 'value' => $visitor ) ) );
+		}
+		$get_page = function ( $id, $visitor ) use ( $cookies ) {
+			$response = wp_remote_get( Family_Wiki\Person::url( $id ), array( 'cookies' => $cookies[ $visitor ], 'redirection' => 0 ) );
+			if ( 200 !== wp_remote_retrieve_response_code( $response ) ) {
+				throw new RuntimeException( 'A shared person page must remain readable.' );
+			}
+			return wp_remote_retrieve_body( $response );
+		};
+		$choose = function ( $id, $remove = false ) use ( $cookies, $get_page ) {
+			$html = $get_page( $id, 'visitor-a' );
+			if ( ! preg_match( '/<form class="familypedia-identity-form"[^>]*>(.*?)<\/form>/s', $html, $form ) || ! preg_match( '/name="_wpnonce" value="([^"]+)"/', $form[1], $nonce ) ) {
+				throw new RuntimeException( 'Shared visitors must be offered a nonce-protected identity action.' );
+			}
+			$response = wp_remote_post( Family_Wiki\Person::url( $id ), array( 'redirection' => 0, 'cookies' => $cookies['visitor-a'], 'body' => array( 'familypedia_action' => Family_Wiki\My_Person::ACTION, 'person_id' => $id, '_wpnonce' => $nonce[1], 'remove_identity' => $remove ? '1' : '' ) ) );
+			if ( 302 !== wp_remote_retrieve_response_code( $response ) ) {
+				throw new RuntimeException( 'A shared visitor must be able to choose or clear a temporary viewpoint.' );
+			}
+		};
+		$choose( $first );
+		if ( false === strpos( $get_page( $second, 'visitor-a' ), 'Your parent' ) || false !== strpos( $get_page( $second, 'visitor-b' ), 'data-relationship-summary' ) ) {
+			throw new RuntimeException( 'Relationships must use the chosen shared viewpoint and stay isolated between visitors.' );
+		}
+		$choose( $second );
+		$response = wp_remote_post( Family_Wiki\Person::url( $first ), array( 'redirection' => 0, 'cookies' => $cookies['visitor-a'], 'body' => array( 'familypedia_action' => Family_Wiki\My_Person::ACTION, 'person_id' => $outside, '_wpnonce' => wp_create_nonce( Family_Wiki\My_Person::ACTION . '_' . $outside ) ) ) );
+		if ( 403 !== wp_remote_retrieve_response_code( $response ) || false === strpos( $get_page( $second, 'visitor-a' ), 'familypedia-you-badge' ) ) {
+			throw new RuntimeException( 'Choosing someone outside the share must fail without changing the existing viewpoint.' );
+		}
+		$choose( $second, true );
+		if ( false !== strpos( $get_page( $second, 'visitor-a' ), 'familypedia-you-badge' ) || (int) get_user_option( Family_Wiki\My_Person::OPTION, $admin->ID ) !== $first ) {
+			throw new RuntimeException( 'Clearing the shared viewpoint must not change the account identity.' );
+		}
+		break;
 	case 'assert-landing':
 		$response = wp_remote_get( 'http://localhost:8888/familypedia/', array( 'redirection' => 0 ) );
 		if ( is_wp_error( $response ) || 200 !== wp_remote_retrieve_response_code( $response ) || false === strpos( wp_remote_retrieve_body( $response ), 'wp-app-login-intro' ) ) {
