@@ -273,9 +273,6 @@ class Highlights {
 	 * every page load: a page that changes under you is not a page you can share.
 	 */
 	public static function upcoming_birthdays( array $events ): array {
-		if ( ! current_user_can( 'edit_others_pages' ) ) {
-			return $events;
-		}
 		foreach ( self::get_upcoming_events( 'birth' ) as $event ) {
 			$person = $event['person'];
 			if ( ! current_user_can( 'read_post', $person->ID ) || post_password_required( $person ) ) {
@@ -299,9 +296,6 @@ class Highlights {
 	/** People offered by the picker, including a safe placeholder for stale saved choices. */
 	public static function family_history_person_options(): array {
 		$options = array( 'random' => __( 'Hourly random', 'family-wiki' ) );
-		if ( ! current_user_can( 'edit_others_pages' ) ) {
-			return $options;
-		}
 		$labels = array();
 		foreach ( Person::get_all( array( 'post_parent' => 0 ) ) as $person ) {
 			if ( self::history_person_available( $person ) ) {
@@ -326,7 +320,7 @@ class Highlights {
 	}
 
 	private static function history_person_available( $person ): bool {
-		return current_user_can( 'edit_others_pages' ) && $person
+		return $person
 			&& Person::POST_TYPE === $person->post_type && 'publish' === $person->post_status
 			&& 0 === (int) $person->post_parent
 			&& ! Wiki_Page::is_page( $person ) && ! Reunion::is_reunion( $person )
@@ -344,9 +338,6 @@ class Highlights {
 				);
 			}
 			return self::family_history_card( $person );
-		}
-		if ( ! current_user_can( 'edit_others_pages' ) ) {
-			return array();
 		}
 		$me = My_Person::get();
 		$people = Person::get_all(
