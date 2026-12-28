@@ -30,10 +30,8 @@ if ( $familypedia_key && ! isset( $familypedia_shares[ $familypedia_key ] ) ) {
 	return;
 }
 $familypedia_share = $familypedia_key ? $familypedia_shares[ $familypedia_key ] : array(
-	'label'       => '',
-	'roots'       => array(),
-	'generations' => 0,
-	'excluded'    => array(),
+	'label'  => '',
+	'people' => array(),
 );
 $familypedia_password = Shared_View::decrypt_password( $familypedia_share['password_display'] ?? '', wp_salt( 'auth' ) );
 $familypedia_other_passwords = array();
@@ -62,7 +60,6 @@ require __DIR__ . '/partials/header.php';
 	<form method="post" action="<?php echo esc_url( Shared_View::management_url() ); ?>" data-sharing-selection data-sharing-other-passwords="<?php echo esc_attr( wp_json_encode( $familypedia_other_passwords ) ); ?>" data-sharing-duplicate="<?php esc_attr_e( 'This password is already used by another shared view. Choose a different password.', 'family-wiki' ); ?>" data-selection-url="<?php echo esc_url( rest_url( 'familypedia/v1/sharing/selection' ) ); ?>" data-selection-nonce="<?php echo esc_attr( wp_create_nonce( 'wp_rest' ) ); ?>" data-selection-count="<?php /* translators: %d is the number of people selected for sharing. */ esc_attr_e( '%d people selected to share', 'family-wiki' ); ?>" data-selection-one="<?php esc_attr_e( '%d person selected to share', 'family-wiki' ); ?>" data-selection-loading="<?php esc_attr_e( 'Updating selection…', 'family-wiki' ); ?>" data-selection-required="<?php esc_attr_e( 'Select at least one person to share.', 'family-wiki' ); ?>" data-selection-error="<?php esc_attr_e( 'Unable to update the selection. Please try again.', 'family-wiki' ); ?>">
 		<?php wp_nonce_field( 'familypedia_manage_share' ); ?>
 		<input type="hidden" name="familypedia_manage_share" value="1" />
-		<input type="hidden" name="familypedia_checked_people" value="1" />
 		<input type="hidden" name="share_key" value="<?php echo esc_attr( $familypedia_key ); ?>" />
 		<div class="familypedia-settings__fields familypedia-sharing-details">
 			<div class="familypedia-settings__field">

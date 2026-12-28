@@ -20,6 +20,7 @@ class Shared_View {
 	private static $authenticated = false;
 	private static $path = '';
 	private static $access_error = '';
+	private static $session;
 
 	public function __construct() {
 		add_action( 'wp_loaded', array( $this, 'save' ) );
@@ -171,10 +172,9 @@ class Shared_View {
 				return false;
 			}
 			self::$path = $relative;
-			$token = isset( $_COOKIE[ self::COOKIE ] ) && is_string( $_COOKIE[ self::COOKIE ] ) ? sanitize_text_field( wp_unslash( $_COOKIE[ self::COOKIE ] ) ) : '';
-			$session = $token ? get_transient( 'fw_share_session_' . wp_hash( $token ) ) : false;
-			$key = is_array( $session ) ? ( $session['key'] ?? '' ) : '';
-			if ( isset( $shares[ $key ] ) && self::valid_session( $session, $key, $shares[ $key ] ) ) {
+			$session = self::session();
+			$key = $session['data']['key'] ?? '';
+			if ( isset( $shares[ $key ] ) && self::valid_session( $session['data'], $key, $shares[ $key ] ) ) {
 				self::$key = $key;
 				self::$share = $shares[ $key ];
 			}
@@ -209,13 +209,10 @@ class Shared_View {
 		}
 		$cookie = self::COOKIE;
 		$legacy_cookie = 'familypedia_share_' . self::$key;
-		$token = isset( $_COOKIE[ $cookie ] ) && is_string( $_COOKIE[ $cookie ] ) ? sanitize_text_field( wp_unslash( $_COOKIE[ $cookie ] ) ) : '';
-		if ( ! $token && self::$legacy && isset( $_COOKIE[ $legacy_cookie ] ) && is_string( $_COOKIE[ $legacy_cookie ] ) ) {
-			$token = sanitize_text_field( wp_unslash( $_COOKIE[ $legacy_cookie ] ) );
-		}
-		$session_key = 'fw_share_session_' . wp_hash( $token );
-		$session = $token ? get_transient( $session_key ) : false;
-		self::$authenticated = self::$share && self::valid_session( $session, self::$key, self::$share );
+		$session = self::session();
+		$token = $session['token'];
+		$session_key = $session['key'];
+		self::$authenticated = self::$share && self::valid_session( $session['data'], self::$key, self::$share );
 		if ( isset( $_POST['familypedia_share_logout'] ) ) {
 			check_admin_referer( 'familypedia_share_logout_' . self::$key );
 			delete_transient( $session_key );
@@ -277,10 +274,28 @@ class Shared_View {
 		}
 	}
 
+	/** Resolve the browser's sharing session once per request. */
+	private static function session() {
+		if ( null === self::$session ) {
+			$token = isset( $_COOKIE[ self::COOKIE ] ) && is_string( $_COOKIE[ self::COOKIE ] ) ? sanitize_text_field( wp_unslash( $_COOKIE[ self::COOKIE ] ) ) : '';
+			$legacy_cookie = 'familypedia_share_' . self::$key;
+			if ( ! $token && self::$legacy && isset( $_COOKIE[ $legacy_cookie ] ) && is_string( $_COOKIE[ $legacy_cookie ] ) ) {
+				$token = sanitize_text_field( wp_unslash( $_COOKIE[ $legacy_cookie ] ) );
+			}
+			$key = 'fw_share_session_' . wp_hash( $token );
+			self::$session = array(
+				'token' => $token,
+				'key'   => $key,
+				'data'  => $token ? get_transient( $key ) : false,
+			);
+		}
+		return self::$session;
+	}
+
 	/** A viewpoint belongs to one opaque sharing session, never to an account. */
 	private static function person_session_key() {
-		$token = isset( $_COOKIE[ self::COOKIE ] ) && is_string( $_COOKIE[ self::COOKIE ] ) ? sanitize_text_field( wp_unslash( $_COOKIE[ self::COOKIE ] ) ) : '';
-		return $token ? 'fw_share_person_' . wp_hash( $token ) : '';
+		$session = self::session();
+		return $session['token'] ? 'fw_share_person_' . wp_hash( $session['token'] ) : '';
 	}
 
 	public static function my_person() {
@@ -372,24 +387,6 @@ class Shared_View {
 		return in_array( $origin, $selected, true ) ? $origin : (int) ( $selected[0] ?? 0 );
 	}
 
-	/** Select a parent's ancestors and adjacent descendant branches, with the origin. */
-	public static function family_side( $people, $origin, $parent_id ) {
-		if ( ! isset( $people[ $origin ], $people[ $parent_id ] ) || ! in_array( $parent_id, $people[ $origin ]['parents'], true ) ) {
-			return array();
-		}
-		$ids = self::select_people( $people, array( $parent_id ), count( $people ) );
-		return array_values( array_unique( array_merge( array( $origin ), $ids ) ) );
-	}
-
-	/** Resolve the recorded parent by role, rather than guessing from sex or order. */
-	public static function side_people( $people, $origin, $side ) {
-		if ( ! in_array( $side, array( 'maternal', 'paternal' ), true ) || ! isset( $people[ $origin ] ) ) {
-			return array();
-		}
-		$parent = Person::to_id( Person::field( 'maternal' === $side ? 'mother' : 'father', $origin ) );
-		return self::family_side( $people, $origin, $parent );
-	}
-
 	/** Select a person's ancestors, descendants, or just that person. */
 	public static function selection_branch( $people, $person_id, $mode ) {
 		if ( ! isset( $people[ $person_id ] ) || ! in_array( $mode, array( 'parents', 'children', 'single' ), true ) ) {
@@ -415,7 +412,7 @@ class Shared_View {
 		if ( isset( $share['people'] ) ) {
 			return array_values( array_unique( array_intersect( array_map( 'intval', $share['people'] ), array_keys( $people ) ) ) );
 		}
-		return self::select_people( $people, $share['roots'], $share['generations'], $share['excluded'] );
+		return self::select_people( $people, $share['roots'] ?? array(), $share['generations'] ?? 0, $share['excluded'] ?? array() );
 	}
 
 	public function register_rest_routes() {
@@ -437,32 +434,19 @@ class Shared_View {
 		if ( isset( $request['person_id'] ) ) {
 			return self::selection_branch( Tree::get_people(), absint( $request['person_id'] ), sanitize_key( $request['mode'] ?? 'single' ) );
 		}
-		if ( isset( $request['base_person'] ) ) {
-			$origin = absint( $request['base_person'] );
-			$people = Tree::get_people();
-			if ( ! isset( $people[ $origin ] ) ) {
-				return new \WP_Error( 'invalid_base_person', __( 'Choose a base person from this tree.', 'family-wiki' ), array( 'status' => 400 ) );
-			}
-			if ( isset( $request['people'] ) ) {
-				$ids = self::selected_people( $people, array( 'people' => (array) $request['people'] ) );
-			} else {
-				// Retain the earlier side-selection API for already-open editor pages.
-				$ids = self::side_people( $people, $origin, sanitize_key( $request['side'] ?? '' ) );
-				if ( ! $ids ) {
-					return new \WP_Error( 'missing_family_side', __( 'Choose a base person with a recorded parent on that side.', 'family-wiki' ), array( 'status' => 400 ) );
-				}
-			}
-			return array(
-				'people'  => $ids,
-				'origin'  => $origin,
-				'outline' => Tree::render_checkboxes( 'people', $ids, self::person_choices(), $origin ),
-			);
+		if ( ! isset( $request['base_person'], $request['people'] ) || ! is_array( $request['people'] ) ) {
+			return new \WP_Error( 'invalid_selection_request', __( 'Reload the sharing editor and try again.', 'family-wiki' ), array( 'status' => 400 ) );
 		}
-		return self::select_people(
-			Tree::get_people(),
-			array_map( 'absint', (array) $request['roots'] ),
-			min( 10, max( 0, (int) $request['generations'] ) ),
-			array_map( 'absint', (array) $request['excluded'] )
+		$origin = absint( $request['base_person'] );
+		$people = Tree::get_people();
+		if ( ! isset( $people[ $origin ] ) ) {
+			return new \WP_Error( 'invalid_base_person', __( 'Choose a base person from this tree.', 'family-wiki' ), array( 'status' => 400 ) );
+		}
+		$ids = self::selected_people( $people, array( 'people' => $request['people'] ) );
+		return array(
+			'people'  => $ids,
+			'origin'  => $origin,
+			'outline' => Tree::render_checkboxes( 'people', $ids, self::person_choices(), $origin ),
 		);
 	}
 
@@ -599,11 +583,9 @@ class Shared_View {
 			'app_path' => App::URL_PATH,
 			'template' => 'shared.php',
 		);
-		if ( self::can_read() ) {
-			$masterbar = \WpApp\Masterbar::get_instance_for_app( App::URL_PATH );
-			if ( $masterbar ) {
-				$masterbar->show_for_anonymous( true );
-			}
+		$masterbar = \WpApp\Masterbar::get_instance_for_app( App::URL_PATH );
+		if ( $masterbar ) {
+			$masterbar->show_for_anonymous( true );
 		}
 		// Shared dispatch runs before core initializes the admin bar at priority 0.
 		_wp_admin_bar_init();
@@ -689,24 +671,13 @@ class Shared_View {
 			unset( $shares[ $key ] );
 		} else {
 			$people = Tree::get_people();
-			$roots = isset( $_POST['roots'] ) ? array_values( array_intersect( array_map( 'absint', (array) $_POST['roots'] ), array_keys( $people ) ) ) : array();
-			$excluded = isset( $_POST['excluded'] ) ? array_values( array_intersect( array_map( 'absint', (array) $_POST['excluded'] ), array_keys( $people ) ) ) : array();
-			$selected = null;
-			if ( isset( $_POST['familypedia_checked_people'] ) ) {
-				$selected = isset( $_POST['people'] ) ? array_values( array_unique( array_intersect( array_map( 'absint', (array) $_POST['people'] ), array_keys( $people ) ) ) ) : array();
-				$roots = array_values( array_intersect( $roots, $selected ) );
-				if ( ! $roots && $selected ) {
-					$roots = array( $selected[0] );
-				}
-			}
+			$selected = self::selected_people( $people, array( 'people' => (array) ( $_POST['people'] ?? array() ) ) );
 			$origin = isset( $_POST['base_person'] ) ? absint( $_POST['base_person'] ) : 0;
-			if ( $origin ) {
-				if ( ! isset( $people[ $origin ] ) ) {
-					wp_die( esc_html__( 'Choose a base person from this tree.', 'family-wiki' ) );
-				}
+			if ( $origin && ! isset( $people[ $origin ] ) ) {
+				wp_die( esc_html__( 'Choose a base person from this tree.', 'family-wiki' ) );
 			}
 			$password = isset( $_POST['share_password'] ) && is_string( $_POST['share_password'] ) ? wp_unslash( $_POST['share_password'] ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Preserve the password exactly before hashing.
-			if ( ! $roots || '' === $password ) {
+			if ( ! $selected || '' === $password ) {
 				wp_die( esc_html__( 'Choose at least one person and a password.', 'family-wiki' ) );
 			}
 			$label = isset( $_POST['share_label'] ) ? sanitize_text_field( wp_unslash( $_POST['share_label'] ) ) : '';
@@ -725,22 +696,11 @@ class Shared_View {
 			$key = isset( $shares[ $key ] ) ? $key : strtolower( wp_generate_password( 20, false ) );
 			$shares[ $key ] = array(
 				'label'            => $label,
-				'roots'            => $roots,
-				'generations'      => min( 10, max( 0, isset( $_POST['generations'] ) ? (int) $_POST['generations'] : 2 ) ),
-				'excluded'         => $excluded,
+				'people'           => $selected,
+				'base_person'      => $origin ?: $selected[0],
 				'password'         => $password_hash,
 				'password_display' => $encrypted,
 			);
-			if ( null !== $selected ) {
-				$shares[ $key ]['people'] = $selected;
-			}
-			if ( $origin ) {
-				$shares[ $key ]['base_person'] = $origin;
-				if ( isset( $_POST['family_side'] ) ) {
-					$side = sanitize_key( wp_unslash( $_POST['family_side'] ) );
-					$shares[ $key ]['side'] = in_array( $side, array( 'maternal', 'paternal' ), true ) ? $side : '';
-				}
-			}
 		}
 		update_option( self::OPTION, $shares, false );
 		wp_safe_redirect( self::management_url() );

@@ -23,7 +23,7 @@ class My_Person {
 	}
 
 	public static function get() {
-		$id = class_exists( Shared_View::class ) && Shared_View::is_request() ? Shared_View::my_person() : (int) get_user_option( self::OPTION );
+		$id = Shared_View::is_request() ? Shared_View::my_person() : (int) get_user_option( self::OPTION );
 		return $id && self::is_person( $id ) ? $id : 0;
 	}
 
@@ -34,7 +34,7 @@ class My_Person {
 		}
 		$id = isset( $_POST['person_id'] ) ? absint( $_POST['person_id'] ) : 0;
 		check_admin_referer( self::ACTION . '_' . $id );
-		if ( class_exists( Shared_View::class ) && Shared_View::is_request() ) {
+		if ( Shared_View::is_request() ) {
 			if ( ! current_user_can( 'read_post', $id ) || ! self::is_person( $id ) || ! Shared_View::set_my_person( empty( $_POST['remove_identity'] ) ? $id : 0 ) ) {
 				wp_die( esc_html__( 'You cannot select this person.', 'family-wiki' ), '', array( 'response' => 403 ) );
 			}

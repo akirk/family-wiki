@@ -73,7 +73,7 @@ class Person {
 		if ( $post && 'revision' === $post->post_type ) {
 			$post = get_post( $post->post_parent );
 		}
-		$shared = class_exists( Shared_View::class ) && Shared_View::is_request();
+		$shared = Shared_View::is_request();
 		if ( ! $post || self::POST_TYPE !== $post->post_type ) {
 			return $shared ? array( 'do_not_allow' ) : $caps;
 		}
