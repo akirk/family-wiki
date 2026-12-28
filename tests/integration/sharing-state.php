@@ -61,6 +61,9 @@ switch ( $operation ) {
 		if ( false !== strpos( $html, 'class="familypedia-page"' ) || false !== strpos( $html, 'familypedia-app-css' ) ) {
 			throw new RuntimeException( 'The snippet page must use the theme presentation, not Familypedia layout or styles.' );
 		}
+		if ( preg_match( '/<(?:div|nav)[^>]+(?:id="wpadminbar"|class="[^"]*wp-app-masterbar\b)/', $html ) ) {
+			throw new RuntimeException( 'The logged-out snippet page must not display a masterbar before sharing authentication.' );
+		}
 		break;
 	case 'assert-expired-form':
 		$response = wp_remote_post(
@@ -116,7 +119,11 @@ switch ( $operation ) {
 			if ( 200 !== wp_remote_retrieve_response_code( $response ) ) {
 				throw new RuntimeException( 'A shared person page must remain readable.' );
 			}
-			return wp_remote_retrieve_body( $response );
+			$html = wp_remote_retrieve_body( $response );
+			if ( false === strpos( $html, 'id="wpadminbar"' ) ) {
+				throw new RuntimeException( 'Authenticated shared pages must retain their masterbar.' );
+			}
+			return $html;
 		};
 		$choose = function ( $id, $remove = false ) use ( $cookies, $get_page ) {
 			$html = $get_page( $id, 'visitor-a' );
@@ -145,6 +152,10 @@ switch ( $operation ) {
 		$response = wp_remote_post( Family_Wiki\Person::url( $first ), array( 'redirection' => 0, 'cookies' => $cookies['visitor-a'], 'body' => array( 'familypedia_share_logout' => '1', '_wpnonce' => wp_create_nonce( 'familypedia_share_logout_fixture' ) ) ) );
 		if ( 302 !== wp_remote_retrieve_response_code( $response ) || false !== get_transient( 'fw_share_person_' . wp_hash( 'visitor-a' ) ) ) {
 			throw new RuntimeException( 'Closing the shared view must discard its temporary identity.' );
+		}
+		$response = wp_remote_get( Family_Wiki\Shared_View::public_url(), array( 'redirection' => 0, 'cookies' => $cookies['visitor-a'] ) );
+		if ( preg_match( '/<(?:div|nav)[^>]+(?:id="wpadminbar"|class="[^"]*wp-app-masterbar\b)/', wp_remote_retrieve_body( $response ) ) ) {
+			throw new RuntimeException( 'Closing the shared view must hide its masterbar again.' );
 		}
 		break;
 	case 'assert-landing':
