@@ -1,0 +1,81 @@
+body { font: 17px/1.6 Georgia, serif; color: #222; background: #fbfaf7; margin: 0; }
+nav { padding: .6em 1em; background: #eee8dc; font-size: .9em; }
+main { max-width: 46em; margin: 0 auto; padding: 1em 1.2em 4em; }
+h1 { line-height: 1.2; margin-bottom: .2em; }
+h2 { margin-top: 1.8em; border-bottom: 1px solid #ddd; }
+.life, .yr { color: #666; }
+.fam { background: #f1ede4; padding: .6em .9em; border-radius: 4px; }
+a { color: #1d4f8a; }
+img { max-width: 100%; height: auto; }
+figure { margin: 1.2em 0; }
+figcaption { font-size: .85em; color: #555; }
+.portrait img { max-height: 420px; width: auto; }
+.tree { width: 100vw; margin-left: calc(50% - 50vw); overflow-x: auto; padding: 1em 0 2em; }
+.tree ul { display: flex; flex-direction: column; justify-content: center; position: relative; margin: 0; padding: 0 0 0 22px; }
+.tree > ul { padding: 0 1em; width: max-content; }
+.tree li { list-style: none; display: flex; align-items: center; position: relative; padding: 5px 0 5px 22px; }
+.tree li::before, .tree li::after { content: ''; position: absolute; left: 0; width: 22px; border-color: #a99; border-style: solid; border-width: 0; }
+.tree li::before { top: 0; height: 50%; border-left-width: 1px; border-bottom-width: 1px; }
+.tree li::after { top: 50%; height: 50%; border-left-width: 1px; }
+.tree li:first-child::before { border-left-width: 0; border-radius: 6px 0 0 0; }
+.tree li:first-child::after { border-top-width: 1px; border-radius: 6px 0 0 0; }
+.tree li:first-child::before { border-bottom-width: 0; }
+.tree li:last-child::after { border-left-width: 0; }
+.tree li:only-child::after { display: none; }
+.tree li:only-child::before { border-left-width: 0; border-bottom-width: 1px; }
+.tree ul ul::before { content: ''; position: absolute; left: 0; top: 50%; width: 22px; border-top: 1px solid #a99; }
+.tree > ul > li { padding-left: 0; }
+.tree > ul > li::before, .tree > ul > li::after { display: none; }
+.box { width: 12em; padding: .35em .5em; background: #fff; border: 1px solid #d8d0c0; border-radius: 6px; font-size: .78em; line-height: 1.3; flex-shrink: 0; }
+.box > a { font-weight: bold; text-decoration: none; display: block; }
+.box .yr, .box .mar, .box .sib { display: block; color: #666; }
+.box .mar { color: #8a5a2b; }
+.box .sib { margin-top: .3em; padding-top: .3em; border-top: 1px dotted #ddd; font-size: .9em; }
+.tree ul > li:first-child > .box { border-left: 3px solid #7a9cc6; }
+.tree ul > li:last-child:not(:only-child) > .box { border-left: 3px solid #c98a9a; }
+h3 { margin-bottom: .2em; }
+/* Phone tree, drawn by tree.js. It replaces the wide chart on narrow screens. */
+#phone-tree { display: none; }
+@media (max-width: 700px) {
+.js .tree, .js .chart-help { display: none; }
+.js #phone-tree { display: block; font-size: 16px; line-height: 1.35; }
+h1 { font-size: 1.5em; }
+/* On the front page the tree comes straight after the title; the rest follows it. */
+.js main { display: flex; flex-direction: column; padding-top: .5em; }
+.js main > h1 { order: -2; margin: 0; font-size: min(4.5vw, 1.5em); }
+.js #phone-tree { order: -1; }
+}
+#phone-tree button { font: inherit; color: inherit; cursor: pointer; }
+#phone-tree b, #phone-tree small { display: block; }
+#phone-tree small { color: #666; font-size: 12px; }
+.pt-find { width: 100%; box-sizing: border-box; font: inherit; padding: .6em .8em; margin: .6em 0; border: 1px solid #cfc6b4; border-radius: 8px; background: #fff; }
+#phone-tree .pt-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; box-sizing: border-box; padding: 0 .8em; background: #fff; border: 1px solid #cfc6b4; border-radius: 8px; text-decoration: none; white-space: nowrap; }
+.pt-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: .4em 0 .8em; }
+#phone-tree .pt-chip { background: #fff; border: 1px solid #d8d0c0; border-radius: 8px; padding: .4em .7em; min-height: 44px; text-align: left; }
+#phone-tree .pt-chip b { color: #1d4f8a; }
+#phone-tree .pt-chips:empty { display: none; }
+.pt-view { position: relative; box-sizing: border-box; height: calc(100vh - var(--above, 120px) - 48px); height: calc(100svh - var(--above, 120px) - 48px); min-height: 340px; margin: 0 -14px 8px; border: 1px solid #d8d0c0; border-radius: 10px; background: #fff; overflow: hidden; }
+.pt-map { position: absolute; inset: 0; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; }
+.pt-world { position: absolute; transform-origin: 0 0; }
+.pt-wires { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.pt-wires path { fill: none; stroke: #a99; stroke-width: 2; }
+.pt-wires .f { stroke: #7a9cc6; }
+.pt-wires .m { stroke: #c98a9a; }
+.pt-node { position: absolute; box-sizing: border-box; display: flex; flex-direction: column; justify-content: center; background: #fbfaf7; border: 1px solid #cfc6b4; border-left: 5px solid #a99; border-radius: 6px; padding: 2px 6px; font-size: 14px; line-height: 1.1; overflow: hidden; color: #1d4f8a; }
+.pt-node.f { border-left-color: #7a9cc6; }
+.pt-node.m { border-left-color: #c98a9a; }
+.pt-node.sel { background: #fde9a8; border-color: #1d4f8a; box-shadow: 0 0 0 3px #1d4f8a; }
+#phone-tree .pt-sur, #phone-tree .pt-far .pt-full { display: none; }
+#phone-tree .pt-far .pt-sur { display: block; font-size: 19px; line-height: 1.2; letter-spacing: -.6px; white-space: nowrap; }
+.pt-far .pt-wires path { stroke-width: 4; }
+.pt-zoom { position: absolute; left: 8px; top: 8px; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+#phone-tree .pt-zoom .pt-btn { padding: 0; }
+.pt-panel { position: absolute; left: 0; right: 0; bottom: 0; max-height: 50%; display: flex; background: #f1ede4; border-top: 1px solid #cfc6b4; border-radius: 12px 12px 0 0; box-shadow: 0 -2px 10px #0002; }
+.pt-body { flex: 1; min-width: 0; box-sizing: border-box; overflow-y: auto; overscroll-behavior: contain; padding: 12px 14px; }
+.pt-panel[hidden] { display: none; }
+.pt-who { display: flex; gap: 12px; padding-right: 48px; }
+.pt-who img { width: 64px; height: 80px; object-fit: cover; border-radius: 6px; flex: none; }
+.pt-who b { font-size: 18px; }
+.pt-who .pt-btn { margin-top: 6px; }
+#phone-tree .pt-close { position: absolute; right: 8px; top: 8px; z-index: 1; font-size: 22px; box-shadow: 0 1px 5px #0003; }
+.pt-panel summary { padding: 12px 0 8px; cursor: pointer; }
