@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 
 const window = {};
-for (const path of ['lib/agentree/agentree.js', 'related-model.js', 'lib/agentree/fan.js']) {
+for (const path of ['lib/agentree/agentree.js', 'related-model.js', 'lib/agentree/fan.js', 'lib/donncha/horizontal.js']) {
  runInNewContext(readFileSync(new URL('../assets/' + path, import.meta.url), 'utf8'), { window });
 }
 const engine = window.FamilypediaKinship;
@@ -139,4 +139,19 @@ test('fan chart stops cyclic ancestry and retains ancestors shared by different 
  assert.equal(chart.slots.filter(s => s.n && s.n.id === '4').length, 2);
  assert.equal(Math.max(...chart.slots.map(s => s.g)), 3);
  assert.equal(/NaN|Infinity/.test(chart.svg), false);
+});
+
+
+test('horizontal ancestors keep repeated ancestry in both branches and stop loops', () => {
+ const p = (parents = [], children = []) => ({ parents, children, partners: [] });
+ const people = { root: p(['father', 'mother']), father: p(['shared']), mother: p(['shared']), shared: p(['root']), sibling: p(['father']), unrelated: p() };
+ people.father.children = ['root', 'sibling'];
+ const chart = window.FamilypediaHorizontal.layout(people, 'root');
+ assert.deepEqual(Array.from(chart.nodes, n => [n.id, n.x, n.y]), [
+  ['shared', 328, 0], ['father', 164, 0], ['shared', 328, 78], ['mother', 164, 78], ['root', 0, 39]
+ ]);
+ assert.equal(chart.width, 452);
+ assert.equal(chart.height, 146);
+ assert.equal(window.FamilypediaHorizontal.connection(people, chart.nodes, 'sibling'), 'father');
+ assert.equal(window.FamilypediaHorizontal.connection(people, chart.nodes, 'unrelated'), null);
 });

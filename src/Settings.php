@@ -5,6 +5,7 @@ class Settings {
 	const PAGE = 'family-wiki';
 	const INFOBOX_OPTION = 'familypedia_infobox_settings';
 	const APP_PAGES_OPTION = 'familypedia_app_pages';
+	const TREE_VIEW_OPTION = 'familypedia_tree_view';
 
 	public function __construct() {
 		add_action( 'admin_menu', array( $this, 'admin_menu' ) );
@@ -49,6 +50,7 @@ class Settings {
 		update_option( self::INFOBOX_OPTION, $this->sanitize_infobox_settings( isset( $_POST[ self::INFOBOX_OPTION ] ) ? wp_unslash( $_POST[ self::INFOBOX_OPTION ] ) : array() ) );
 		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- The custom sanitizer validates and sanitizes every setting below.
 		update_option( self::APP_PAGES_OPTION, $this->sanitize_app_pages_settings( isset( $_POST[ self::APP_PAGES_OPTION ] ) ? wp_unslash( $_POST[ self::APP_PAGES_OPTION ] ) : array() ) );
+		update_option( self::TREE_VIEW_OPTION, self::sanitize_tree_view( isset( $_POST[ self::TREE_VIEW_OPTION ] ) ? sanitize_text_field( wp_unslash( $_POST[ self::TREE_VIEW_OPTION ] ) ) : 'cards' ) );
 		if ( is_multisite() ) {
 			// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- The custom sanitizer validates and sanitizes every setting below.
 			update_option( Cross_Wiki::OPTION, $this->sanitize_cross_wiki_sites( isset( $_POST[ Cross_Wiki::OPTION ] ) ? wp_unslash( $_POST[ Cross_Wiki::OPTION ] ) : array() ) );
@@ -57,6 +59,15 @@ class Settings {
 		Editor::set_notice( __( 'Settings saved.', 'family-wiki' ), 'success' );
 		wp_safe_redirect( self::url() );
 		exit;
+	}
+
+	/** Validate the default interactive tree view. */
+	public static function sanitize_tree_view( $view ) {
+		return in_array( $view, array( 'cards', 'horizontal', 'fan' ), true ) ? $view : 'cards';
+	}
+
+	public static function get_tree_view() {
+		return self::sanitize_tree_view( get_option( self::TREE_VIEW_OPTION, 'cards' ) );
 	}
 
 	public static function get_infobox_settings() {
@@ -143,6 +154,24 @@ class Settings {
 							<?php esc_html_e( 'Collapse infoboxes by default on mobile screens', 'family-wiki' ); ?>
 						</label>
 					</div>
+				</section>
+
+				<section class="familypedia-settings__section">
+					<h2><?php esc_html_e( 'Family tree', 'family-wiki' ); ?></h2>
+					<label for="familypedia-tree-view"><?php esc_html_e( 'Default tree view', 'family-wiki' ); ?></label>
+					<select id="familypedia-tree-view" name="<?php echo esc_attr( self::TREE_VIEW_OPTION ); ?>">
+						<?php
+						$views = array(
+							'cards'      => __( 'Vertical cards', 'family-wiki' ),
+							'horizontal' => __( 'Horizontal ancestors', 'family-wiki' ),
+							'fan'        => __( 'Fan chart', 'family-wiki' ),
+						);
+						foreach ( $views as $view => $label ) :
+							?>
+							<option value="<?php echo esc_attr( $view ); ?>" <?php selected( self::get_tree_view(), $view ); ?>><?php echo esc_html( $label ); ?></option>
+						<?php endforeach; ?>
+					</select>
+					<p class="familypedia-settings__help"><?php esc_html_e( 'Visitors can switch views in the interactive tree. Links to a specific view take precedence over this default.', 'family-wiki' ); ?></p>
 				</section>
 
 				<section class="familypedia-settings__section">

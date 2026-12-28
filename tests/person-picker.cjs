@@ -1,3 +1,5 @@
+// Run the horizontal explorer checks through the existing browser CI entry point.
+require('./horizontal-tree.cjs');
 /** Real-browser checks against the existing synthetic PHP fixture; no site/database needed. */
 const { test } = require('node:test');
 const assert = require('node:assert/strict');

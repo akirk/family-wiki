@@ -79,7 +79,8 @@ class Interactive_Tree {
 			'familypedia-related-model'    => array( 'related-model.js', array( 'familypedia-kinship' ) ),
 			'familypedia-related-view'     => array( 'related-view.js', array( 'familypedia-related-model' ) ),
 			'familypedia-fan'              => array( 'lib/agentree/fan.js', array( 'familypedia-related-model' ) ),
-			'familypedia-interactive-tree' => array( 'interactive-tree.js', array( 'familypedia-related-view', 'familypedia-fan' ) ),
+			'familypedia-horizontal'       => array( 'lib/donncha/horizontal.js', array() ),
+			'familypedia-interactive-tree' => array( 'interactive-tree.js', array( 'familypedia-related-view', 'familypedia-fan', 'familypedia-horizontal' ) ),
 		);
 		foreach ( $scripts as $handle => $script ) {
 			wp_enqueue_script( $handle, Assets::url( $script[0] ), $script[1], Assets::version( $script[0] ), true );
@@ -203,12 +204,12 @@ class Interactive_Tree {
 		$me = $me && isset( $data[ $me ] ) ? $me : 0;
 		ob_start();
 		?>
-		<div class="familypedia-explorer" data-tree-explorer data-me="<?php echo esc_attr( $me ); ?>" data-example="<?php echo $example ? 'true' : 'false'; ?>" data-root="<?php echo esc_attr( $root ); ?>" data-mode="<?php echo esc_attr( $mode ); ?>">
+		<div class="familypedia-explorer" data-tree-explorer data-tree-view-default="<?php echo esc_attr( Settings::get_tree_view() ); ?>" data-me="<?php echo esc_attr( $me ); ?>" data-example="<?php echo $example ? 'true' : 'false'; ?>" data-root="<?php echo esc_attr( $root ); ?>" data-mode="<?php echo esc_attr( $mode ); ?>">
 			<script type="application/json" data-related-labels><?php echo wp_json_encode( $related_labels, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT ); ?></script>
 			<script type="application/json" data-tree-data><?php echo wp_json_encode( $data, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT ); ?></script>
 
 			<div class="familypedia-explorer__tools" hidden>
-				<label><?php esc_html_e( 'View', 'family-wiki' ); ?> <select data-tree-view><option value="cards"><?php esc_html_e( 'Cards', 'family-wiki' ); ?></option><option value="fan"><?php esc_html_e( 'Fan chart', 'family-wiki' ); ?></option></select></label>
+				<label><?php esc_html_e( 'View', 'family-wiki' ); ?> <select data-tree-view><option value="cards"><?php esc_html_e( 'Cards', 'family-wiki' ); ?></option><option value="horizontal"><?php esc_html_e( 'Horizontal ancestors', 'family-wiki' ); ?></option><option value="fan"><?php esc_html_e( 'Fan chart', 'family-wiki' ); ?></option></select></label>
 				<label><?php esc_html_e( 'Find a person', 'family-wiki' ); ?> <select data-tree-search><option value=""><?php esc_html_e( 'Choose a person', 'family-wiki' ); ?></option></select></label>
 				<div class="familypedia-explorer__zoom" role="group" aria-label="<?php esc_attr_e( 'Zoom', 'family-wiki' ); ?>">
 				<span><?php esc_html_e( 'Zoom:', 'family-wiki' ); ?></span>
@@ -226,7 +227,7 @@ class Interactive_Tree {
 				<div class="familypedia-explorer__viewport" tabindex="0" aria-label="<?php esc_attr_e( 'Family tree. Scroll to explore; select a card for details.', 'family-wiki' ); ?>"><div class="familypedia-explorer__canvas"></div></div>
 				<aside class="familypedia-explorer__details" aria-label="<?php esc_attr_e( 'Person details', 'family-wiki' ); ?>" hidden></aside>
 			</div>
-			<template data-tree-labels data-unknown="<?php esc_attr_e( 'Parent not yet found', 'family-wiki' ); ?>" data-parents="<?php esc_attr_e( 'Parents', 'family-wiki' ); ?>" data-children="<?php esc_attr_e( 'Children', 'family-wiki' ); ?>" data-partners="<?php esc_attr_e( 'Partners', 'family-wiki' ); ?>" data-center="<?php esc_attr_e( 'Center tree here', 'family-wiki' ); ?>" data-open="<?php esc_attr_e( 'Read story and full profile', 'family-wiki' ); ?>" data-close="<?php esc_attr_e( 'Close details', 'family-wiki' ); ?>" data-story="<?php esc_attr_e( 'Story', 'family-wiki' ); ?>" data-family="<?php esc_attr_e( 'Family', 'family-wiki' ); ?>"></template>
+			<template data-tree-labels data-connection="<?php esc_attr_e( 'Connected through', 'family-wiki' ); ?>" data-no-connection="<?php esc_attr_e( 'No connection to the ancestors shown on this map.', 'family-wiki' ); ?>" data-unknown="<?php esc_attr_e( 'Parent not yet found', 'family-wiki' ); ?>" data-parents="<?php esc_attr_e( 'Parents', 'family-wiki' ); ?>" data-children="<?php esc_attr_e( 'Children', 'family-wiki' ); ?>" data-partners="<?php esc_attr_e( 'Partners', 'family-wiki' ); ?>" data-center="<?php esc_attr_e( 'Center tree here', 'family-wiki' ); ?>" data-open="<?php esc_attr_e( 'Read story and full profile', 'family-wiki' ); ?>" data-close="<?php esc_attr_e( 'Close details', 'family-wiki' ); ?>" data-story="<?php esc_attr_e( 'Story', 'family-wiki' ); ?>" data-family="<?php esc_attr_e( 'Family', 'family-wiki' ); ?>"></template>
 			<div data-tree-fallback>
 			<?php
 			echo $fallback; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped by renderer.

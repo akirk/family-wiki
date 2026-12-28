@@ -584,3 +584,34 @@ html.familypedia-tree-fullscreen body { overflow: hidden; }
 
 /* Handle gestures inside the enhanced canvas; page gestures remain native. */
 .familypedia-explorer__viewport.has-touch-controls { touch-action: none; }
+
+/* Fixed ancestor map adapted from Donncha Ó Caoimh's GPL-2.0-or-later demo. */
+.familypedia-horizontal__node {
+	position: absolute;
+	box-sizing: border-box;
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+	width: 124px;
+	height: 68px;
+	background: var(--tree-paper);
+	color: var(--tree-text);
+	border: 1px solid var(--tree-ink);
+	border-left-width: 5px;
+	border-radius: 6px;
+	padding: 2px 6px;
+	font: inherit;
+	font-size: 14px;
+	line-height: 1.1;
+	overflow: hidden;
+}
+.familypedia-horizontal__node[aria-pressed="true"] { outline: 3px solid var(--tree-accent); }
+.familypedia-horizontal__surname,
+.is-horizontal-far .familypedia-horizontal__full { display: none; }
+.is-horizontal-far .familypedia-horizontal__surname { display: block; font-size: 19px; }
+.is-horizontal .familypedia-explorer__details > [data-tree-close] { position: sticky; top: 8px; z-index: 3; display: block; margin: 8px 8px -44px auto; min-width: 44px; min-height: 44px; font-size: 22px; border: 1px solid var(--tree-ink); border-radius: 6px; background: var(--tree-paper); color: var(--tree-text); }
+@media (max-width: 700px) {
+	.is-horizontal .familypedia-explorer__body { position: relative; }
+	.is-horizontal .familypedia-explorer__viewport { height: min(720px, calc(100svh - 160px)); min-height: 340px; }
+	.is-horizontal .familypedia-explorer__details { position: absolute; bottom: 0; left: 0; right: 0; max-width: none; max-height: 50%; min-width: 0; z-index: 2; }
+}
