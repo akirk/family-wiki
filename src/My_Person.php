@@ -35,7 +35,7 @@ class My_Person {
 		$id = isset( $_POST['person_id'] ) ? absint( $_POST['person_id'] ) : 0;
 		check_admin_referer( self::ACTION . '_' . $id );
 		if ( class_exists( Shared_View::class ) && Shared_View::is_request() ) {
-			if ( ! Shared_View::can_read( $id ) || ! self::is_person( $id ) || ! Shared_View::set_my_person( empty( $_POST['remove_identity'] ) ? $id : 0 ) ) {
+			if ( ! current_user_can( 'read_post', $id ) || ! self::is_person( $id ) || ! Shared_View::set_my_person( empty( $_POST['remove_identity'] ) ? $id : 0 ) ) {
 				wp_die( esc_html__( 'You cannot select this person.', 'family-wiki' ), '', array( 'response' => 403 ) );
 			}
 			wp_safe_redirect( Person::url( $id ) );

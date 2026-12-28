@@ -73,7 +73,7 @@ require __DIR__ . '/partials/header.php';
 	<?php endif; ?>
 
 	<?php
-	if ( ! $familypedia_facts_id && ! Wiki_Page::is_page( $familypedia_person ) && ! Reunion::is_reunion( $familypedia_person ) && ( Editor::can_edit( $familypedia_person->ID ) || ( Shared_View::can_read( $familypedia_person->ID ) && My_Person::is_person( $familypedia_person->ID ) ) ) ) {
+	if ( ! $familypedia_facts_id && ! Wiki_Page::is_page( $familypedia_person ) && ! Reunion::is_reunion( $familypedia_person ) && current_user_can( 'read_post', $familypedia_person->ID ) ) {
 		$familypedia_facts_id = $familypedia_person->ID;
 	}
 	if ( $familypedia_facts_id ) {

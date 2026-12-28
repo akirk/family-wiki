@@ -32,7 +32,7 @@ class Shared_View {
 		}
 		// Sharing never gives a visitor WordPress editing capabilities, including
 		// when an editor opens a shared URL in their existing browser session.
-		add_filter( 'map_meta_cap', array( __CLASS__, 'read_only_caps' ) );
+		add_filter( 'map_meta_cap', array( __CLASS__, 'read_only_caps' ), 10, 2 );
 		add_action( 'wp_loaded', array( $this, 'authenticate' ), 1 );
 		add_action( 'wp_app_login_landing_content', array( __CLASS__, 'password_form' ) );
 		add_action( 'template_redirect', array( __CLASS__, 'dispatch' ), -100 );
@@ -194,8 +194,9 @@ class Shared_View {
 		return $matches;
 	}
 
-	public static function read_only_caps( $caps ) {
-		return array( 'do_not_allow' );
+	public static function read_only_caps( $caps, $cap = '' ) {
+		// Person::map_read_cap handles scoped reads; every other permission stays denied.
+		return 'read_post' === $cap ? $caps : array( 'do_not_allow' );
 	}
 
 	public function authenticate() {

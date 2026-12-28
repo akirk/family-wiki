@@ -55,11 +55,36 @@ class Person {
 	);
 
 	public function __construct() {
+		add_filter( 'map_meta_cap', array( __CLASS__, 'map_read_cap' ), 20, 4 );
 		add_filter( 'post_type_link', array( __CLASS__, 'post_type_link' ), 10, 2 );
 		add_filter( 'preview_post_link', array( __CLASS__, 'preview_post_link' ), 10, 2 );
 		add_filter( 'post_row_actions', array( __CLASS__, 'post_row_actions' ), 10, 2 );
 		add_filter( 'enter_title_here', array( __CLASS__, 'enter_title_here' ), 10, 2 );
 		add_filter( 'rest_post_search_query', array( __CLASS__, 'link_search_query' ), 10, 2 );
+	}
+
+	/** Map native post reads to app access or the current sharing session. */
+	public static function map_read_cap( $caps, $cap, $user_id, $args ) {
+		if ( 'read_post' !== $cap ) {
+			return $caps;
+		}
+		$id = isset( $args[0] ) ? (int) $args[0] : 0;
+		$post = $id ? get_post( $id ) : null;
+		if ( $post && 'revision' === $post->post_type ) {
+			$post = get_post( $post->post_parent );
+		}
+		$shared = class_exists( Shared_View::class ) && Shared_View::is_request();
+		if ( ! $post || self::POST_TYPE !== $post->post_type ) {
+			return $shared ? array( 'do_not_allow' ) : $caps;
+		}
+		if ( $shared ) {
+			if ( get_current_user_id() !== (int) $user_id || 'publish' !== $post->post_status || ! Shared_View::can_read( $id ) ) {
+				return array( 'do_not_allow' );
+			}
+			// Guests gain this post read, without gaining the general read capability.
+			return array_values( array_diff( $caps, array( 'read' ) ) );
+		}
+		return array_values( array_unique( array_merge( $caps, array( 'edit_others_pages' ) ) ) );
 	}
 
 	/** Include wiki entries in the block editor's general link search. */

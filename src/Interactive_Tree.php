@@ -199,8 +199,8 @@ class Interactive_Tree {
 			'partner'                               => __( 'Partners / co-parents', 'family-wiki' ),
 			'connected'                             => __( 'Connected through partners or marriages', 'family-wiki' ),
 		);
-		$me = ! $example && ( ( is_user_logged_in() && current_user_can( 'edit_others_pages' ) ) || ( class_exists( Shared_View::class ) && Shared_View::can_read() ) ) ? My_Person::get() : 0;
-		$me = $me && isset( $data[ $me ] ) ? $me : 0;
+		$me = ! $example ? My_Person::get() : 0;
+		$me = $me && current_user_can( 'read_post', $me ) && isset( $data[ $me ] ) ? $me : 0;
 		ob_start();
 		?>
 		<div class="familypedia-explorer" data-tree-explorer data-tree-preview="<?php echo $preview ? 'true' : 'false'; ?>" data-me="<?php echo esc_attr( $me ); ?>" data-example="<?php echo $example ? 'true' : 'false'; ?>" data-root="<?php echo esc_attr( $root ); ?>" data-mode="<?php echo esc_attr( $mode ); ?>">

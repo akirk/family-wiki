@@ -165,7 +165,7 @@ class Infobox {
 		}
 
 		// Personal context belongs in the app and shared sessions, never in exports.
-		if ( $show_actions && ( current_user_can( 'edit_others_pages' ) || ( class_exists( Shared_View::class ) && Shared_View::can_read() ) ) && My_Person::is_person( $this->post_id ) ) {
+		if ( $show_actions && current_user_can( 'read_post', $this->post_id ) && My_Person::is_person( $this->post_id ) ) {
 			$me = My_Person::get();
 			if ( $me && $me !== (int) $this->post_id ) {
 				$connection = My_Person::connection( $me, $this->post_id );
