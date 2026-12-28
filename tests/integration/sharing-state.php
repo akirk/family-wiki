@@ -163,11 +163,19 @@ switch ( $operation ) {
 		$allowed = wp_insert_post( array( 'post_type' => Family_Wiki\Person::POST_TYPE, 'post_status' => 'publish', 'post_title' => 'Readable person', 'post_content' => $contact ) );
 		$excluded = wp_insert_post( array( 'post_type' => Family_Wiki\Person::POST_TYPE, 'post_status' => 'publish', 'post_title' => 'Excluded person', 'post_content' => $contact ) );
 		$ordinary = wp_insert_post( array( 'post_type' => 'post', 'post_status' => 'publish', 'post_title' => 'Ordinary public post' ) );
+		foreach ( array( $allowed, $excluded ) as $id ) {
+			Family_Wiki\Person::update( 'birth_date', '2000-' . wp_date( 'm-d' ), $id );
+			Family_Wiki\Person::update( 'alive', true, $id );
+		}
 		$subscriber = wp_insert_user( array( 'user_login' => 'read-cap-subscriber', 'user_pass' => 'isolated-user-password', 'role' => 'subscriber' ) );
 		$editor = wp_insert_user( array( 'user_login' => 'read-cap-editor', 'user_pass' => 'isolated-user-password', 'role' => 'editor' ) );
 		if ( ! user_can( $editor, 'read_post', $allowed ) || user_can( $subscriber, 'read_post', $allowed ) || current_user_can( 'read_post', $allowed ) || ! user_can( $subscriber, 'read_post', $ordinary ) ) {
 			throw new RuntimeException( 'Person read permissions must require app access outside sharing and leave ordinary posts unchanged.' );
 		}
+		// Warm the date list as an editor before entering the restricted share.
+		wp_set_current_user( $editor );
+		Family_Wiki\Highlights::upcoming_birthdays( array() );
+		wp_set_current_user( 0 );
 		$share['people'] = array( $allowed );
 		update_option( Family_Wiki\Shared_View::OPTION, array( 'fixture' => $share ) );
 		Family_Wiki\Tree::flush_cache();
@@ -189,6 +197,14 @@ switch ( $operation ) {
 		}
 		if ( array( $allowed ) !== array_map( function ( $entry ) { return $entry['person']->ID; }, Family_Wiki\Contact::entries() ) ) {
 			throw new RuntimeException( 'The contact directory must render only readable people using each entry context.' );
+		}
+		$options = Family_Wiki\Highlights::family_history_person_options();
+		$random_card = Family_Wiki\Highlights::family_history_widget( array( 'images_only' => 'no', 'exclude_self' => 'no' ) );
+		$selected_card = Family_Wiki\Highlights::family_history_widget( array( 'person' => (string) $allowed ) );
+		$hidden_card = Family_Wiki\Highlights::family_history_widget( array( 'person' => (string) $excluded ) );
+		$birthdays = Family_Wiki\Highlights::upcoming_birthdays( array() );
+		if ( array( 'random', $allowed ) !== array_keys( $options ) || $allowed !== ( $random_card['current'] ?? 0 ) || $allowed !== ( $selected_card['current'] ?? 0 ) || isset( $hidden_card['current'] ) || array( Family_Wiki\Person::url( $allowed ) ) !== array_column( $birthdays, 'url' ) ) {
+			throw new RuntimeException( 'Highlights must use per-person read access for choices, cards and cached birthday events without revealing excluded people.' );
 		}
 		break;
 	case 'assert-landing':
