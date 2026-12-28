@@ -4,8 +4,7 @@
  *
  * A link to a person who exists points at their page in the app; one to a
  * person who does not is marked red, the way a wiki marks a page waiting to be
- * written; a link that leaves the site is marked green. Links that a peer wiki
- * can answer point there instead of being marked missing.
+ * written; a link that leaves the site is marked green.
  *
  * @package Familypedia
  */
@@ -67,11 +66,6 @@ class Links {
 
 		if ( isset( $index[ $path ] ) ) {
 			return self::replace_href( $tag, Person::url( $index[ $path ] ) );
-		}
-
-		$remote_page = Cross_Wiki::get_remote_page( $path );
-		if ( $remote_page ) {
-			return self::replace_href( $tag, $remote_page['url'] ) . ' class="familypedia-link familypedia-link--external"';
 		}
 
 		return self::replace_href( $tag, home_url( '/' . App::URL_PATH . '/new/?name=' . rawurlencode( $path ) ) ) . ' class="familypedia-link familypedia-link--missing"';

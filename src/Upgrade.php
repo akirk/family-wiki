@@ -358,7 +358,6 @@ class Upgrade {
 		foreach ( array(
 			'family_wiki_infobox_settings' => Settings::INFOBOX_OPTION,
 			'family_wiki_virtual_pages'    => Settings::APP_PAGES_OPTION,
-			'family_wiki_cross_wiki_sites' => Cross_Wiki::OPTION,
 		) as $old => $new ) {
 			if ( false !== get_option( $old, false ) ) {
 				add_option( $new, get_option( $old ) );

@@ -24,7 +24,6 @@ if ( ! current_user_can( 'edit_others_pages' ) ) {
 }
 
 wp_app_enqueue_style( 'familypedia-settings', Assets::url( 'settings.css' ), array(), Assets::version( 'settings.css' ), App::URL_PATH );
-wp_app_enqueue_script( 'familypedia-settings', Assets::url( 'settings.js' ), array(), Assets::version( 'settings.js' ), true, App::URL_PATH );
 require __DIR__ . '/partials/header.php';
 ?>
 <h1><?php esc_html_e( 'Settings', 'family-wiki' ); ?></h1>

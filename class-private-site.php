@@ -41,8 +41,7 @@ class Private_Site {
 	 * on a multisite network a caller can move with switch_to_blog() before
 	 * asking) is private to the current user.
 	 *
-	 * Cached per blog id, since Cross_Wiki asks this about more than one
-	 * blog within a single request.
+	 * Cached per blog ID so multisite callers keep their privacy checks separate.
 	 */
 	public static function is_private() {
 		static $is_private = array();
