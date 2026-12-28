@@ -218,6 +218,10 @@ class Shared_View {
 		if ( isset( $_POST['familypedia_share_logout'] ) ) {
 			check_admin_referer( 'familypedia_share_logout_' . self::$key );
 			delete_transient( $session_key );
+			$person_key = self::person_session_key();
+			if ( $person_key ) {
+				delete_transient( $person_key );
+			}
 			self::$authenticated = false;
 			setcookie( $cookie, '', $this->cookie_options( time() - HOUR_IN_SECONDS ) );
 			setcookie( $legacy_cookie, '', $this->cookie_options( time() - HOUR_IN_SECONDS ) );
@@ -270,6 +274,32 @@ class Shared_View {
 			wp_app_enqueue_style( 'wp-app-menu-separators', wp_app_get_asset_url( 'wp-app-menu-separators.css' ), array(), WP_APP_VERSION, App::URL_PATH );
 			$this->scope();
 		}
+	}
+
+	/** A viewpoint belongs to one opaque sharing session, never to an account. */
+	private static function person_session_key() {
+		$token = isset( $_COOKIE[ self::COOKIE ] ) && is_string( $_COOKIE[ self::COOKIE ] ) ? sanitize_text_field( wp_unslash( $_COOKIE[ self::COOKIE ] ) ) : '';
+		return $token ? 'fw_share_person_' . wp_hash( $token ) : '';
+	}
+
+	public static function my_person() {
+		$key = self::person_session_key();
+		$id = $key && self::can_read() ? (int) get_transient( $key ) : 0;
+		return $id && self::can_read( $id ) && My_Person::is_person( $id ) ? $id : 0;
+	}
+
+	public static function set_my_person( $id ) {
+		$id = (int) $id;
+		$key = self::person_session_key();
+		if ( ! $key || ! self::can_read() || ( $id && ( ! self::can_read( $id ) || ! My_Person::is_person( $id ) ) ) ) {
+			return false;
+		}
+		if ( $id ) {
+			set_transient( $key, $id, WEEK_IN_SECONDS );
+		} else {
+			delete_transient( $key );
+		}
+		return true;
 	}
 
 	/** The current nonce remains valid through the next WordPress nonce tick. */

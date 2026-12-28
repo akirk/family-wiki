@@ -199,7 +199,7 @@ class Interactive_Tree {
 			'partner'                               => __( 'Partners / co-parents', 'family-wiki' ),
 			'connected'                             => __( 'Connected through partners or marriages', 'family-wiki' ),
 		);
-		$me = ! $example && is_user_logged_in() && current_user_can( 'edit_others_pages' ) ? My_Person::get() : 0;
+		$me = ! $example && ( ( is_user_logged_in() && current_user_can( 'edit_others_pages' ) ) || ( class_exists( Shared_View::class ) && Shared_View::can_read() ) ) ? My_Person::get() : 0;
 		$me = $me && isset( $data[ $me ] ) ? $me : 0;
 		ob_start();
 		?>
