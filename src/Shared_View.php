@@ -671,7 +671,7 @@ class Shared_View {
 			unset( $shares[ $key ] );
 		} else {
 			$people = Tree::get_people();
-			$selected = self::selected_people( $people, array( 'people' => (array) ( $_POST['people'] ?? array() ) ) );
+			$selected = self::selected_people( $people, array( 'people' => array_map( 'absint', wp_unslash( (array) ( $_POST['people'] ?? array() ) ) ) ) );
 			$origin = isset( $_POST['base_person'] ) ? absint( $_POST['base_person'] ) : 0;
 			if ( $origin && ! isset( $people[ $origin ] ) ) {
 				wp_die( esc_html__( 'Choose a base person from this tree.', 'family-wiki' ) );
