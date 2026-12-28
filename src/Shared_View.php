@@ -530,7 +530,7 @@ class Shared_View {
 
 	/** Use the existing WpApp toolbar, restricted to this shared app's read links. */
 	public static function shared_masterbar( $bar ) {
-		if ( ! self::is_request() ) {
+		if ( ! self::can_read() ) {
 			return;
 		}
 		foreach ( (array) $bar->get_nodes() as $node ) {
@@ -546,9 +546,6 @@ class Shared_View {
 				'meta'  => array( 'class' => 'wp-app-main-menu-item' ),
 			)
 		);
-		if ( ! self::can_read() ) {
-			return;
-		}
 		$masterbar = \WpApp\Masterbar::get_instance_for_app( App::URL_PATH );
 		$items = $masterbar ? $masterbar->get_preview_menu_items() : array();
 		$groups = array(
@@ -601,6 +598,12 @@ class Shared_View {
 			'app_path' => App::URL_PATH,
 			'template' => 'shared.php',
 		);
+		if ( self::can_read() ) {
+			$masterbar = \WpApp\Masterbar::get_instance_for_app( App::URL_PATH );
+			if ( $masterbar ) {
+				$masterbar->show_for_anonymous( true );
+			}
+		}
 		// Shared dispatch runs before core initializes the admin bar at priority 0.
 		_wp_admin_bar_init();
 		self::render();
