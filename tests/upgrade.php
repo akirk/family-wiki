@@ -13,9 +13,6 @@ namespace Family_Wiki {
 		const INFOBOX_OPTION = 'familypedia_infobox_settings';
 		const APP_PAGES_OPTION = 'familypedia_app_pages';
 	}
-	class Cross_Wiki {
-		const OPTION = 'familypedia_cross_wiki_sites';
-	}
 }
 namespace WpApp {
 	class Registry {

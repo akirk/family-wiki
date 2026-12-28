@@ -357,9 +357,8 @@ class Tree {
 		$people = self::get_people();
 		$person = $people[ $id ];
 		$stub   = (bool) Person::field( 'is_stub', $id );
-		$remote = $stub ? Cross_Wiki::get_remote_page( Person::path( $id ) ) : false;
-		$url    = $remote ? $remote['url'] : $person['url'];
-		$class  = $stub && ! $remote ? ' class="familypedia-link--stub" title="' . esc_attr__( 'Stub: this person’s page still needs stories or details.', 'family-wiki' ) . '"' : '';
+		$url    = $person['url'];
+		$class  = $stub ? ' class="familypedia-link--stub" title="' . esc_attr__( 'Stub: this person’s page still needs stories or details.', 'family-wiki' ) . '"' : '';
 		if ( ! $stub ) {
 			$class = ' class="familypedia-link--complete"';
 		}

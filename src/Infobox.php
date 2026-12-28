@@ -130,10 +130,6 @@ class Infobox {
 			$rows[] = array( __( 'Related pages', 'family-wiki' ), $this->related_pages_links() );
 		}
 
-		if ( $settings['show_cross_wiki'] ) {
-			$rows[] = array( __( 'Also on', 'family-wiki' ), $this->cross_wiki_value() );
-		}
-
 		$return = array();
 		foreach ( $rows as $row ) {
 			if ( '' === $row[1] || null === $row[1] || false === $row[1] ) {
@@ -367,25 +363,6 @@ class Infobox {
 		}
 
 		return '';
-	}
-
-	private function cross_wiki_value() {
-		$pages = Cross_Wiki::get_remote_pages( get_post_field( 'post_name', $this->post_id ) );
-		if ( empty( $pages ) ) {
-			return '';
-		}
-
-		$links = array();
-		foreach ( $pages as $page ) {
-			$links[] = sprintf(
-				'%1$s: <a href="%2$s">%3$s</a>',
-				esc_html( $page['label'] ),
-				esc_url( $page['url'] ),
-				esc_html( $page['title'] )
-			);
-		}
-
-		return implode( '<br />', $links );
 	}
 
 	private function related_pages_links() {
