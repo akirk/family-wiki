@@ -33,6 +33,7 @@ jobs:
           php tests/reunions.php
           php tests/reunion-highlights.php
           php tests/settings.php
+          php tests/sharing.php
           php tests/contacts.php
           php tests/relatives.php
           php tests/my-person.php
@@ -78,7 +79,7 @@ jobs:
         uses: actions/checkout@v6
         with:
           repository: akirk/wp-app
-          ref: feature/logged-out-intro-hook
+          ref: 7ebbe0b1a6e458947dc39f65238f182a61b86fad # akirk/wp-app#87
           path: .wp-app-integration
       - name: Use the companion framework sources for this integration test
         run: cp -R .wp-app-integration/src/. vendor/akirk/wp-app/src/

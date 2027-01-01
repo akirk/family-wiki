@@ -36,7 +36,12 @@ class Shared_View {
 		add_filter( 'map_meta_cap', array( __CLASS__, 'read_only_caps' ), 10, 2 );
 		add_action( 'wp_loaded', array( $this, 'authenticate' ), 1 );
 		add_action( 'wp_app_login_landing_content', array( __CLASS__, 'password_form' ) );
-		add_action( 'template_redirect', array( __CLASS__, 'dispatch' ), -100 );
+		if ( defined( 'WpApp\Registry::BEFORE_ACCESS_CHECK' ) ) {
+			add_action( 'wp_app_before_access_check', array( __CLASS__, 'dispatch' ) );
+		} else {
+			// Older bundled wp-app versions check access during template_redirect.
+			add_action( 'wp', array( __CLASS__, 'dispatch' ), 10, 0 );
+		}
 		add_action( 'admin_bar_menu', array( __CLASS__, 'shared_masterbar' ), PHP_INT_MAX );
 	}
 
@@ -569,8 +574,8 @@ class Shared_View {
 	}
 
 	/** Render only the shared dispatcher, regardless of query-string route overrides. */
-	public static function dispatch() {
-		if ( ! self::can_read() ) {
+	public static function dispatch( $app_path = App::URL_PATH ) {
+		if ( App::URL_PATH !== $app_path || ! self::can_read() ) {
 			return;
 		}
 		global $wp_app_route;
@@ -587,8 +592,9 @@ class Shared_View {
 		if ( $masterbar ) {
 			$masterbar->show_for_anonymous( true );
 		}
-		// Shared dispatch runs before core initializes the admin bar at priority 0.
-		_wp_admin_bar_init();
+		if ( empty( $GLOBALS['wp_admin_bar'] ) ) {
+			_wp_admin_bar_init();
+		}
 		self::render();
 		exit;
 	}

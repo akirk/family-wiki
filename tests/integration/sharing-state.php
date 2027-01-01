@@ -40,7 +40,7 @@ switch ( $operation ) {
 		wp_set_current_user( 0 );
 		$_SERVER['REQUEST_URI'] = '/familypedia/';
 		$sharing = new Family_Wiki\Shared_View();
-		if ( Family_Wiki\Shared_View::is_request() || false !== has_action( 'template_redirect', array( Family_Wiki\Shared_View::class, 'dispatch' ) ) ) {
+		if ( Family_Wiki\Shared_View::is_request() || false !== has_action( 'wp_app_before_access_check', array( Family_Wiki\Shared_View::class, 'dispatch' ) ) ) {
 			throw new RuntimeException( 'Paused sharing must leave routing to wp-app without installing the shared dispatcher.' );
 		}
 		break;
