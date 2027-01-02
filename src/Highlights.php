@@ -12,28 +12,31 @@ class Highlights {
 	const UPCOMING_LIMIT = 5;
 	const CACHE_GROUP = 'family-wiki';
 
-	public static function render() {
+	public static function render( $cacheable = true ) {
 		$cache_key = self::cache_key();
-		$cached    = wp_cache_get( $cache_key, self::CACHE_GROUP );
-		if ( false === $cached ) {
-			$cached = get_transient( $cache_key );
-			if ( false !== $cached ) {
-				wp_cache_set( $cache_key, $cached, self::CACHE_GROUP, 15 * MINUTE_IN_SECONDS );
+		if ( $cacheable ) {
+			$cached = wp_cache_get( $cache_key, self::CACHE_GROUP );
+			if ( false === $cached ) {
+				$cached = get_transient( $cache_key );
+				if ( false !== $cached ) {
+					wp_cache_set( $cache_key, $cached, self::CACHE_GROUP, 15 * MINUTE_IN_SECONDS );
+				}
+			}
+			if ( is_string( $cached ) ) {
+				return $cached;
 			}
 		}
 
-		if ( is_string( $cached ) ) {
-			return $cached;
-		}
-
-		$random_person = self::get_random_person();
-		$birthdays     = self::get_upcoming_events( 'birth' );
-		$death_dates   = self::get_upcoming_events( 'death' );
+		$random_person = self::get_random_person( $cacheable );
+		$birthdays     = self::get_upcoming_events( 'birth', $cacheable );
+		$death_dates   = self::get_upcoming_events( 'death', $cacheable );
 		$reunions      = Reunion::anniversaries();
 
 		if ( ! $random_person && empty( $birthdays ) && empty( $death_dates ) && empty( $reunions ) ) {
-			wp_cache_set( $cache_key, '', self::CACHE_GROUP, 15 * MINUTE_IN_SECONDS );
-			set_transient( $cache_key, '', 15 * MINUTE_IN_SECONDS );
+			if ( $cacheable ) {
+				wp_cache_set( $cache_key, '', self::CACHE_GROUP, 15 * MINUTE_IN_SECONDS );
+				set_transient( $cache_key, '', 15 * MINUTE_IN_SECONDS );
+			}
 			return '';
 		}
 
@@ -52,8 +55,10 @@ class Highlights {
 		$return .= '</div>';
 		$return .= '</section>';
 
-		wp_cache_set( $cache_key, $return, self::CACHE_GROUP, 15 * MINUTE_IN_SECONDS );
-		set_transient( $cache_key, $return, 15 * MINUTE_IN_SECONDS );
+		if ( $cacheable ) {
+			wp_cache_set( $cache_key, $return, self::CACHE_GROUP, 15 * MINUTE_IN_SECONDS );
+			set_transient( $cache_key, $return, 15 * MINUTE_IN_SECONDS );
+		}
 
 		return $return;
 	}
@@ -268,9 +273,6 @@ class Highlights {
 	 * every page load: a page that changes under you is not a page you can share.
 	 */
 	public static function upcoming_birthdays( array $events ): array {
-		if ( ! current_user_can( 'edit_others_pages' ) ) {
-			return $events;
-		}
 		foreach ( self::get_upcoming_events( 'birth' ) as $event ) {
 			$person = $event['person'];
 			if ( ! current_user_can( 'read_post', $person->ID ) || post_password_required( $person ) ) {
@@ -294,9 +296,6 @@ class Highlights {
 	/** People offered by the picker, including a safe placeholder for stale saved choices. */
 	public static function family_history_person_options(): array {
 		$options = array( 'random' => __( 'Hourly random', 'family-wiki' ) );
-		if ( ! current_user_can( 'edit_others_pages' ) ) {
-			return $options;
-		}
 		$labels = array();
 		foreach ( Person::get_all( array( 'post_parent' => 0 ) ) as $person ) {
 			if ( self::history_person_available( $person ) ) {
@@ -321,7 +320,7 @@ class Highlights {
 	}
 
 	private static function history_person_available( $person ): bool {
-		return current_user_can( 'edit_others_pages' ) && $person
+		return $person
 			&& Person::POST_TYPE === $person->post_type && 'publish' === $person->post_status
 			&& 0 === (int) $person->post_parent
 			&& ! Wiki_Page::is_page( $person ) && ! Reunion::is_reunion( $person )
@@ -339,9 +338,6 @@ class Highlights {
 				);
 			}
 			return self::family_history_card( $person );
-		}
-		if ( ! current_user_can( 'edit_others_pages' ) ) {
-			return array();
 		}
 		$me = My_Person::get();
 		$people = Person::get_all(
@@ -409,8 +405,8 @@ class Highlights {
 		);
 	}
 
-	private static function get_random_person() {
-		$people = self::get_people_with_dates();
+	private static function get_random_person( $cacheable = true ) {
+		$people = self::get_people_with_dates( $cacheable );
 		if ( empty( $people ) ) {
 			return null;
 		}
@@ -422,11 +418,11 @@ class Highlights {
 		return $people[ $index ];
 	}
 
-	private static function get_upcoming_events( $type ) {
+	private static function get_upcoming_events( $type, $cacheable = true ) {
 		$events = array();
 		$now    = new \DateTime( 'today', wp_timezone() );
 
-		foreach ( self::get_people_with_dates() as $person ) {
+		foreach ( self::get_people_with_dates( $cacheable ) as $person ) {
 			$date = self::get_person_date( $person->ID, $type );
 			if ( ! $date ) {
 				continue;
@@ -476,14 +472,14 @@ class Highlights {
 		return array_slice( $events, 0, self::UPCOMING_LIMIT );
 	}
 
-	private static function get_people_with_dates() {
+	private static function get_people_with_dates( $cacheable = true ) {
 		static $people;
 
-		if ( isset( $people ) ) {
+		if ( $cacheable && isset( $people ) ) {
 			return $people;
 		}
 
-		$people = Person::get_all(
+		$visible_people = Person::get_all(
 			array(
 				'post_parent' => 0,
 				'orderby'     => 'ID',
@@ -502,7 +498,10 @@ class Highlights {
 			)
 		);
 
-		return $people;
+		if ( $cacheable ) {
+			$people = $visible_people;
+		}
+		return $visible_people;
 	}
 
 	private static function get_person_date( $post_id, $type ) {

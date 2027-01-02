@@ -33,6 +33,7 @@ class Contact {
 				'icon'            => 'id-alt',
 				'editor_script'   => 'familypedia-contact-block',
 				'supports'        => array( 'html' => false ),
+				'uses_context'    => array( 'postId' ),
 				'render_callback' => array( __CLASS__, 'render' ),
 			)
 		);
@@ -43,9 +44,10 @@ class Contact {
 	}
 
 	/** Keep contact output behind the same capability as the family app. */
-	public static function render( $attributes, $content ) {
+	public static function render( $attributes, $content, $block = null ) {
 		unset( $attributes );
-		return current_user_can( 'edit_others_pages' ) ? $content : '';
+		$id = $block->context['postId'] ?? get_the_ID();
+		return Person::POST_TYPE === get_post_type( $id ) && current_user_can( 'read_post', $id ) ? $content : '';
 	}
 
 	/** Find contact blocks even when placed inside a Group or Columns block. */
@@ -83,9 +85,6 @@ class Contact {
 
 	/** Published, readable people with contact details, in name order. */
 	public static function entries( $search = '' ) {
-		if ( ! current_user_can( 'edit_others_pages' ) ) {
-			return array();
-		}
 		$entries = array();
 		foreach ( Person::get_all() as $person ) {
 			if ( Wiki_Page::is_page( $person ) || post_password_required( $person ) || ! current_user_can( 'read_post', $person->ID ) ) {
@@ -94,7 +93,7 @@ class Contact {
 			$blocks = self::blocks( parse_blocks( $person->post_content ) );
 			$html = '';
 			foreach ( $blocks as $block ) {
-				$html .= render_block( $block );
+				$html .= ( new \WP_Block( $block, array( 'postId' => $person->ID ) ) )->render();
 			}
 			if ( '' === trim( wp_strip_all_tags( $html ) ) ) {
 				continue;

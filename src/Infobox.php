@@ -160,8 +160,8 @@ class Infobox {
 			$rows[] = $this->row( $row['label'], $row['value'] );
 		}
 
-		// Personal context belongs only in the signed-in app, never in exports.
-		if ( $show_actions && current_user_can( 'edit_others_pages' ) && My_Person::is_person( $this->post_id ) ) {
+		// Personal context belongs in the app and shared sessions, never in exports.
+		if ( $show_actions && current_user_can( 'read_post', $this->post_id ) && My_Person::is_person( $this->post_id ) ) {
 			$me = My_Person::get();
 			if ( $me && $me !== (int) $this->post_id ) {
 				$connection = My_Person::connection( $me, $this->post_id );

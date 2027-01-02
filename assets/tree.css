@@ -584,3 +584,20 @@ html.familypedia-tree-fullscreen body { overflow: hidden; }
 
 /* Handle gestures inside the enhanced canvas; page gestures remain native. */
 .familypedia-explorer__viewport.has-touch-controls { touch-action: none; }
+
+/* Sharing uses the outline's existing relationships and indentation. */
+.familypedia-tree--checkboxes {
+	max-height: 28rem;
+	overflow: auto;
+	padding: 0.5rem;
+}
+
+.familypedia-tree--checkboxes label {
+	cursor: pointer;
+	display: inline-block;
+	padding: 0.2rem 0;
+}
+
+.familypedia-tree--checkboxes input[type="checkbox"] {
+	margin-inline-end: 0.25rem;
+}

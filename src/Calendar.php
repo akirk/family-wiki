@@ -131,9 +131,10 @@ class Calendar {
 
 	private function get_dates() {
 		if ( is_null( $this->all_dates ) ) {
+			$cacheable = apply_filters( 'familypedia_cache_browsing_data', true );
 			$cache_key = self::get_dates_cache_key();
-			$cached    = wp_cache_get( $cache_key, 'family-wiki' );
-			if ( false === $cached ) {
+			$cached    = $cacheable ? wp_cache_get( $cache_key, 'family-wiki' ) : false;
+			if ( $cacheable && false === $cached ) {
 				$cached = get_transient( $cache_key );
 				if ( false !== $cached ) {
 					wp_cache_set( $cache_key, $cached, 'family-wiki', HOUR_IN_SECONDS );
@@ -249,8 +250,10 @@ class Calendar {
 				}
 			}
 			ksort( $this->all_dates );
-			wp_cache_set( $cache_key, $this->all_dates, 'family-wiki', HOUR_IN_SECONDS );
-			set_transient( $cache_key, $this->all_dates, HOUR_IN_SECONDS );
+			if ( $cacheable ) {
+				wp_cache_set( $cache_key, $this->all_dates, 'family-wiki', HOUR_IN_SECONDS );
+				set_transient( $cache_key, $this->all_dates, HOUR_IN_SECONDS );
+			}
 		}
 
 		return $this->all_dates;

@@ -153,3 +153,45 @@ For a visual check of apostrophes in the interactive tree, select Louise d'Orlé
 Add a **Contact** block to a person’s page for addresses, phone numbers, email, links and notes. Its contents are ordinary paragraphs and lists, with no required fields or format rules. Select existing paragraphs and choose the Contact transform to wrap them.
 
 **Contacts** in the app menu lists contact blocks from published person pages in name order. Search by name or any contact text. Changes on the person’s page appear in the directory automatically. The directory uses the app’s family access requirement and excludes password-protected pages until unlocked.
+
+### Shared family views
+
+Administrators can open **Sharing** in the Familypedia menu to see a table of
+saved views. Search for a person to find views that include them. Click a view’s
+name to edit it, use **Copy password** to copy its password, or choose **New shared view** to create a password-protected, read-only
+view without WordPress accounts. Choose a base person to position the selectable tree. Your own person page is the default base
+when you have selected “This is me.” Changing the base never changes which people
+are shared.
+The selectable tree starts from the base person, and checkboxes show who is shared.
+Each person has a compact actions menu to add or remove their ancestors or descendants,
+and Undo restores previous selection changes. Filter by name, show only selected
+people, or collapse branches without changing who is shared. Adjust individual
+people before saving. The base person can remain unchecked.
+A live interactive tree below the selector previews the checked people. Saving
+stores exactly the checked people.
+
+The editor displays the share password so you can send it to relatives, with a
+Show/Hide control and guidance for longer passphrases. Passwords saved before
+this display was added must be entered once (or replaced) to make them visible.
+Retrievable passwords are encrypted with the site secret; visitor login still
+uses the password hash. Saving an unchanged password keeps existing sessions.
+
+Save the view, then send relatives the normal `/familypedia/` address and the
+view’s password. Logged-out visitors enter the password there; it selects their
+shared view. Every share must have a different password. Signed-in editors keep
+the regular full app. Open the address in an incognito window to try a share.
+Visitors can browse the existing tree, profiles,
+related pages, contacts, calendar, and reunions attended by included people.
+Shared pages use wp-app’s existing logged-out header with only Familypedia’s
+read-only navigation, its usual app icon, and **Close shared view** in the menu.
+The shared homepage uses the standard highlights, family tree and recent updates
+for the selected people. Older generated share URLs continue to work and move
+to the normal app address.
+Use **Pause all sharing** on the overview to block all shared links, including
+existing visitor sessions, while keeping the saved views. **Enable sharing**
+restores access. **Delete shared view** in the editor removes that view and
+disables its link. Changing the password invalidates existing sessions. Browser sessions last one week and can be closed from the shared view.
+
+The selection controls which records are browsable. Article text, photos, and
+reunion descriptions are shared as written, including references to other people;
+this feature does not redact content or protect direct WordPress upload URLs.
