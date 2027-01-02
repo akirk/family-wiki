@@ -75,11 +75,11 @@ jobs:
           extensions: mysqli, mbstring
           tools: composer, wp-cli
       - run: composer install --prefer-dist --no-interaction --no-progress
-      - name: Check out the companion wp-app action hook
+      - name: Check out the companion wp-app cache policy
         uses: actions/checkout@v6
         with:
           repository: akirk/wp-app
-          ref: 7ebbe0b1a6e458947dc39f65238f182a61b86fad # akirk/wp-app#87
+          ref: 58c5d987b500d7218257af8b4dae586b0afd3c3d # akirk/wp-app#88
           path: .wp-app-integration
       - name: Use the companion framework sources for this integration test
         run: cp -R .wp-app-integration/src/. vendor/akirk/wp-app/src/

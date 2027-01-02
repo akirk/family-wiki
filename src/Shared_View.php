@@ -28,9 +28,6 @@ class Shared_View {
 		if ( ! self::is_request() ) {
 			return;
 		}
-		if ( ! defined( 'DONOTCACHEPAGE' ) ) {
-			define( 'DONOTCACHEPAGE', true ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedConstantFound -- Standard WordPress cache-plugin opt-out constant.
-		}
 		// Sharing never gives a visitor WordPress editing capabilities, including
 		// when an editor opens a shared URL in their existing browser session.
 		add_filter( 'map_meta_cap', array( __CLASS__, 'read_only_caps' ), 10, 2 );
@@ -206,7 +203,6 @@ class Shared_View {
 
 	public function authenticate() {
 		nocache_headers();
-		header( 'Cache-Control: private, no-store, max-age=0' );
 		header( 'X-Robots-Tag: noindex, nofollow, noarchive' );
 		if ( ! self::is_enabled() ) {
 			self::$authenticated = false;
@@ -575,14 +571,19 @@ class Shared_View {
 
 	/** Render only the shared dispatcher, regardless of query-string route overrides. */
 	public static function dispatch( $app_path = App::URL_PATH ) {
-		if ( App::URL_PATH !== $app_path || ! self::can_read() ) {
+		if ( App::URL_PATH !== $app_path ) {
+			return;
+		}
+		// Older wp-app copies do not opt private apps out of page caching.
+		if ( ! defined( 'DONOTCACHEPAGE' ) ) {
+			define( 'DONOTCACHEPAGE', true ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedConstantFound -- Standard WordPress cache-plugin opt-out constant.
+		}
+		if ( ! self::can_read() ) {
 			return;
 		}
 		global $wp_app_route;
 		set_query_var( 'wp_app_request', true );
 		set_query_var( 'wp_app_path', App::URL_PATH );
-		set_query_var( 'share_key', self::$key );
-		set_query_var( 'shared_path', self::$path );
 		// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound, WordPress.WP.GlobalVariablesOverride.Prohibited -- Provide WpApp's required template context.
 		$wp_app_route = array(
 			'app_path' => App::URL_PATH,
@@ -606,12 +607,8 @@ class Shared_View {
 		}
 	}
 
-	public static function render() {
-		if ( ! self::can_read() ) {
-			status_header( 404 );
-			return;
-		}
-		$path = trim( wp_app_get_route_var( 'shared_path', '' ), '/' );
+	private static function render() {
+		$path = trim( self::$path, '/' );
 		$routes = array(
 			''                 => 'index',
 			'all'              => 'all',
